@@ -1,0 +1,40 @@
+{
+  "id": "workbenches",
+  "order": 7,
+  "code": "07",
+  "title": "Workbenches & Data Science IDEs",
+  "shortTitle": "Workbenches",
+  "category": "Developer UX",
+  "href": "guides/workbenches-runbook.html",
+  "icon": "ICO_STD_DEVELOPER",
+  "badgeType": "comp",
+  "status": "Launch prerequisites missing",
+  "statusClass": "tp",
+  "duration": "30–40 min",
+  "summary": "Launch minimal multi-arch workbenches (ARM64/x86), GitHub Copilot in code-server, and preview Workbenches 2.0.",
+  "capabilities": [
+    "Minimal Multi-Arch",
+    "GitHub Copilot (GA)",
+    "Connection Verify (GA)",
+    "Workbenches 2.0 (DP)"
+  ],
+  "prerequisites": [
+    "RHOAI 3.5 Dashboard",
+    "HardwareProfile",
+    "RWX/RWO Storage"
+  ],
+  "storageKey": "rh_ai_poc_v1_workbenches",
+  "totalSteps": 8,
+  "navLabel": "07 · Workbenches & IDEs",
+  "art": "people",
+  "owner": "unassigned",
+  "source": "build.py",
+  "verification": {
+    "status": "needs-review",
+    "rhoai": null,
+    "date": null,
+    "by": null,
+    "environment": null,
+    "evidence": "The notebook controller is ready. The demo project was absent, and a retry in an existing project failed the connection webhook. The image-import example also needs a real registry organization. IDE launch, CA injection and SDK access remain unverified."
+  }
+}

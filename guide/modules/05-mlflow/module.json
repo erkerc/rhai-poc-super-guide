@@ -1,0 +1,51 @@
+{
+  "id": "mlflow",
+  "order": 5,
+  "code": "05",
+  "title": "MLflow & Model Registry",
+  "shortTitle": "MLflow & Registry",
+  "category": "MLOps & Governance",
+  "href": "guides/mlflow-runbook.html",
+  "icon": "ICO_STD_AI_EXP",
+  "badgeType": "comp",
+  "status": "Tracking, artifacts and model version passed",
+  "statusClass": "tp",
+  "duration": "30–45 min",
+  "summary": "Track experiments & Agent Observability in MLflow 3.17, Skill Registry (TP), and AI Hub / Data Registry.",
+  "capabilities": [
+    "MLflow 3.17 & Traces",
+    "Skill Registry (TP)",
+    "AI Hub Catalog",
+    "Data Registry (TP)"
+  ],
+  "prerequisites": [
+    "RHOAI 3.5",
+    "PostgreSQL + S3",
+    "MaaS API Key"
+  ],
+  "storageKey": "rh_ai_poc_v1_mlflow",
+  "totalSteps": 7,
+  "clusterFiles": [
+    "00-projects.yaml",
+    "01-storage.yaml",
+    "02-mlflow.yaml.in",
+    "03-model-registry.yaml"
+  ],
+  "clusterCommands": "oc apply -f manifests/00-projects.yaml\npython3 scripts/prepare_poc_credentials.py\noc apply -f manifests/01-storage.yaml\noc -n redhat-ods-applications wait --for=jsonpath='{.status.phase}'=Bound obc/super-guide-mlflow --timeout=5m\nexport POC_BUCKET=$(oc -n redhat-ods-applications get cm super-guide-mlflow -o jsonpath='{.data.BUCKET_NAME}')\nexport POC_S3_HOST=$(oc -n openshift-storage get route s3 -o jsonpath='{.spec.host}')\nenvsubst < manifests/02-mlflow.yaml.in | oc apply -f -\noc -n rhoai-model-registries rollout status deploy/poc-registry-db\noc apply -f manifests/03-model-registry.yaml\noc -n redhat-ods-applications rollout status deploy/mlflow --timeout=10m\noc -n rhoai-model-registries rollout status deploy/poc-registry\n# The API needs X-MLFLOW-WORKSPACE: llm-eval on tracking and artifact requests.\n# The registry database is project-local with ingress restricted to that project.\n# For production, use a TLS-verified external database.\nREGISTRY=$(oc -n rhoai-model-registries get route poc-registry-https -o jsonpath='{.spec.host}')\ncurl -fsS -H \"Authorization: Bearer $(oc whoami -t)\" \"https://$REGISTRY/api/model_registry/v1alpha3/registered_models/1/versions\" | jq '.items[] | {id,name,registeredModelId}'\n# On a fresh registry, substitute the ID returned when you create the registered model.",
+  "consoleLinks": {
+    "MLflow": "https://demo-route-4.apps.example.com/k8s/ns/redhat-ods-applications/deployments/mlflow",
+    "Model Registry": "https://demo-route-4.apps.example.com/k8s/ns/rhoai-model-registries/deployments/poc-registry"
+  },
+  "navLabel": "05 · MLflow & Model Registry",
+  "art": "people",
+  "owner": "unassigned",
+  "source": "build.py",
+  "verification": {
+    "status": "needs-review",
+    "rhoai": null,
+    "date": null,
+    "by": null,
+    "environment": null,
+    "evidence": "The single-replica MLflow server persists metadata on a PVC and proxies artifacts to a dedicated NooBaa bucket. A tracking run wrote and retrieved identical artifact JSON. A separate Model Registry backed by PostgreSQL stored the Qwen model. Model version nvfp4-super-guide (ID 2) was created and read back under Qwen38-PoC (ID 1). Include registeredModelId in the version request body."
+  }
+}

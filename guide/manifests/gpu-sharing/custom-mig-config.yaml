@@ -1,0 +1,44 @@
+version: v1
+mig-configs:
+  all-disabled:
+    - devices: all
+      mig-enabled: false
+
+  # ... keep the generated all-* and all-balanced entries here ...
+
+  # One large + one medium slice per GPU: 4/7+3/7 compute, 4/8+4/8 memory
+  inference-4g-3g:
+    - device-filter: ["0x233010DE", "0x233110DE"]   # H100 80GB
+      devices: all
+      mig-enabled: true
+      mig-devices:
+        "4g.40gb": 1
+        "3g.40gb": 1
+    - device-filter: ["0x232110DE"]                 # H100 NVL 94GB
+      devices: all
+      mig-enabled: true
+      mig-devices:
+        "4g.47gb": 1
+        "3g.47gb": 1
+    - device-filter: ["0x233510DE", "0x233B10DE"]   # H200, H200 NVL
+      devices: all
+      mig-enabled: true
+      mig-devices:
+        "4g.71gb": 1
+        "3g.71gb": 1
+    - device-filter: ["0x318210DE"]                 # B300
+      devices: all
+      mig-enabled: true
+      mig-devices:
+        "4g.135gb": 1
+        "3g.135gb": 1
+
+  # 8-GPU B300 node: GPUs 0-3 stay whole (for tensor-parallel serving),
+  # GPUs 4-7 become 7 x 1g.34gb each. Requires the mixed strategy.
+  b300-half-1g:
+    - devices: [0, 1, 2, 3]
+      mig-enabled: false
+    - devices: [4, 5, 6, 7]
+      mig-enabled: true
+      mig-devices:
+        "1g.34gb": 7

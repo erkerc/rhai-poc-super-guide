@@ -1,0 +1,41 @@
+{
+  "id": "my-topic",
+  "order": 11,
+  "code": "11",
+  "title": "Title on the Hub Card",
+  "shortTitle": "Short Title",
+  "navLabel": "11 · Short Title",
+  "category": "Serving",
+  "href": "guides/my-topic-runbook.html",
+  "icon": "ICO_STD_CHECKLIST",
+  "art": "platform",
+  "badgeType": "comp",
+  "status": "Draft",
+  "statusClass": "tp",
+  "duration": "30 min",
+  "summary": "One sentence: what the reader will have at the end.",
+  "capabilities": ["First capability", "Second capability"],
+  "prerequisites": ["Module 01 MaaS"],
+  "storageKey": "rh_ai_poc_v1_my-topic",
+  "totalSteps": 2,
+  "owner": "your-github-handle",
+  "source": "content.md",
+  "page": {
+    "h1": "Page heading",
+    "subtitle": "One or two sentences under the heading.",
+    "badges": [["", "30 min"], ["tp", "Not run on a cluster yet"]],
+    "products": [["ICO_RH_OPENSHIFT", "OpenShift 4.22"], ["ICO_RH_AI", "OpenShift AI 3.6"]],
+    "components": [["ICO_COMP_OPERATOR", "Operator that you need"]]
+  },
+  "variables": {
+    "domain": {"label": "Apps domain", "default": "apps.cluster.example.com"}
+  },
+  "verification": {
+    "status": "not-run",
+    "rhoai": null,
+    "date": null,
+    "by": null,
+    "environment": null,
+    "evidence": ""
+  }
+}

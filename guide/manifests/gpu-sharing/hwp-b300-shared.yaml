@@ -1,0 +1,39 @@
+apiVersion: infrastructure.opendatahub.io/v1
+kind: HardwareProfile
+metadata:
+  name: b300-shared
+  namespace: redhat-ods-applications
+  annotations:
+    opendatahub.io/display-name: B300, shared (time-sliced)
+    opendatahub.io/description: A time-sliced B300 replica. No memory isolation; for notebooks and experiments only.
+    opendatahub.io/disabled: "false"
+    opendatahub.io/dashboard-feature-visibility: "[]"
+spec:
+  identifiers:
+    - displayName: CPU
+      identifier: cpu
+      resourceType: CPU
+      minCount: 2
+      defaultCount: 4
+      maxCount: 8
+    - displayName: Memory
+      identifier: memory
+      resourceType: Memory
+      minCount: 8Gi
+      defaultCount: 16Gi
+      maxCount: 64Gi
+    - displayName: Shared B300
+      identifier: nvidia.com/gpu
+      resourceType: Accelerator
+      minCount: 1
+      defaultCount: 1
+      maxCount: 1
+  scheduling:
+    type: Node
+    node:
+      nodeSelector:
+        nvidia.com/gpu.product: B300_PRODUCT_LABEL-SHARED
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule

@@ -1,0 +1,23 @@
+apiVersion: serving.kserve.io/v1alpha1
+kind: LLMInferenceService
+metadata:
+  name: gemma-4-26b-coder
+  namespace: navigator-demo
+  annotations: {security.opendatahub.io/enable-auth: "true"}
+  labels: {opendatahub.io/dashboard: "true", opendatahub.io/genai-asset: "true"}
+spec:
+  replicas: 1
+  model:
+    name: gemma-4-26b-coder
+    uri: oci://registry.redhat.io/rhai/modelcar-redhatai-gemma-4-26b-a4b-it-fp8-dynamic:3.0
+  router:
+    route: {}
+    scheduler: {}          # llm-d endpoint picker
+    gateway:
+      refs: [{name: maas-default-gateway, namespace: openshift-ingress}]
+  template:
+    containers:
+      - name: main           # no image: OpenShift AI injects its llm-d vLLM image
+        resources:
+          requests: {cpu: "4", memory: 32Gi, nvidia.com/gpu: "1"}
+          limits:   {cpu: "8", memory: 48Gi, nvidia.com/gpu: "1"}

@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "2.0",
+  "release": {
+    "rhoaiMinor": "3.6",
+    "revision": 1,
+    "status": "in-verification"
+  },
+  "repoUrl": "https://github.com/YOUR-ORG/rhai-poc-super-guide.git",
+  "title": "Red Hat AI Enterprise PoC",
+  "subtitle": "Choose a track or open a module to build your OpenShift AI proof of concept.",
+  "platformBaseline": {
+    "ocp": "4.22",
+    "rhoai": "3.6.0",
+    "rhcl": "1.5.1",
+    "coo": "1.5.5",
+    "loki": "6.7.0",
+    "otel": "0.158.0"
+  },
+  "tracks": [
+    {
+      "id": "all",
+      "name": "All Capabilities (Full E2E PoC)",
+      "duration": "~6 hrs",
+      "summary": "Install operators, then run every PoC module.",
+      "modules": [
+        "operators",
+        "gpu",
+        "gpu-sharing",
+        "maas",
+        "external-models",
+        "mcp",
+        "agents",
+        "mlflow",
+        "evalhub",
+        "workbenches",
+        "navigator"
+      ]
+    },
+    {
+      "id": "governed-serving",
+      "name": "Governed Model Serving",
+      "duration": "~3.5 hrs",
+      "summary": "Serve local and external models (OpenAI/Claude) through MaaS and measure latency.",
+      "modules": [
+        "gpu",
+        "gpu-sharing",
+        "maas",
+        "external-models",
+        "mlflow",
+        "evalhub",
+        "navigator"
+      ]
+    },
+    {
+      "id": "agentic-ai",
+      "name": "Enterprise Agentic AI",
+      "duration": "~2.5 hrs",
+      "summary": "Connect a Playground or coding agent to local/external models and MCP tools.",
+      "modules": [
+        "maas",
+        "external-models",
+        "mcp",
+        "agents",
+        "mlflow"
+      ]
+    },
+    {
+      "id": "mlops-dev",
+      "name": "Data Science & MLOps Lifecycle",
+      "duration": "~2 hrs",
+      "summary": "Track experiments and compare models from a workbench.",
+      "modules": [
+        "workbenches",
+        "gpu",
+        "mlflow",
+        "evalhub"
+      ]
+    }
+  ]
+}

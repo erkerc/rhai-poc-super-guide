@@ -1,0 +1,48 @@
+{
+  "id": "gpu",
+  "order": 2,
+  "code": "02",
+  "title": "GPU Management & Serving",
+  "shortTitle": "GPU & llm-d",
+  "category": "Infrastructure",
+  "href": "guides/gpu-management-runbook.html",
+  "icon": "ICO_STD_GPU",
+  "badgeType": "comp",
+  "status": "Qwen automatic tool calling passed",
+  "statusClass": "v",
+  "duration": "35–50 min",
+  "summary": "Stage model weights on shared RWX cache, serve Qwen via llm-d 1.0 & ClusterServingRuntimes, scale with KEDA.",
+  "capabilities": [
+    "ClusterServingRuntimes",
+    "KEDA & KV Tiering",
+    "Kueue / DRA MIG",
+    "llm-d 1.0 & Batch API"
+  ],
+  "prerequisites": [
+    "NFD Operator",
+    "NVIDIA GPU Operator",
+    "RWX StorageClass"
+  ],
+  "storageKey": "rh_ai_poc_v1_gpu",
+  "totalSteps": 8,
+  "clusterFiles": [
+    "qwen38-single-gpu.yaml",
+    "qwen38-ha.yaml"
+  ],
+  "clusterCommands": "oc -n llm get llminferenceservice qwen3-8-27b-nvfp4\noc -n llm get deploy qwen3-8-27b-nvfp4-kserve\noc -n llm get pod -l app.kubernetes.io/name=qwen3-8-27b-nvfp4\n# Existing one-GPU installations need a maintenance window for a restart.\n# Check for other customizations before applying the full example.\n# On a fresh single-GPU deployment after staging the weights:\n# oc apply -f manifests/qwen38-single-gpu.yaml\noc -n llm get llminferenceservice qwen3-8-27b-nvfp4 -o json | jq -r '.spec.template.containers[] | .env[]? | select(.name==\"VLLM_ADDITIONAL_ARGS\") | .value'\n# Existing NVFP4 instance: compare before applying. Keep any cluster-specific settings.\noc diff -f manifests/qwen38-single-gpu.yaml\n# For this configuration the serving env includes:\n# --enable-prefix-caching --enable-auto-tool-choice --tool-call-parser=qwen3_coder --reasoning-parser=qwen3\n# Follow the Agent Management cluster check for a structured chat call and a complete tool turn.\n\n# On a matching installation, after reviewing the diff:\noc apply -f manifests/qwen38-single-gpu.yaml\n# If the replacement is Pending for Insufficient nvidia.com/gpu while the old replica\n# holds the only GPU, use a maintenance window for this workload. Save its current strategy.\nDEPLOY=qwen3-8-27b-nvfp4-kserve\nORIG=$(oc -n llm get deploy \"$DEPLOY\" -o json | jq -c '{spec:{strategy:.spec.strategy}}')\n# The next patch briefly stops Qwen to release its GPU. Use it only for that scheduling condition.\noc -n llm patch deploy \"$DEPLOY\" --type=merge -p '{\"spec\":{\"strategy\":{\"type\":\"RollingUpdate\",\"rollingUpdate\":{\"maxSurge\":0,\"maxUnavailable\":1}}}}'\noc -n llm rollout status deploy/\"$DEPLOY\" --timeout=12m\noc -n llm patch deploy \"$DEPLOY\" --type=merge -p \"$ORIG\"\noc -n llm get llminferenceservice qwen3-8-27b-nvfp4\n",
+  "consoleLinks": {
+    "Qwen": "https://demo-route-4.apps.example.com/k8s/ns/llm/deployments/qwen3-8-27b-nvfp4-kserve"
+  },
+  "navLabel": "02 · GPU Management & Serving",
+  "art": "platform",
+  "owner": "unassigned",
+  "source": "build.py",
+  "verification": {
+    "status": "needs-review",
+    "rhoai": null,
+    "date": null,
+    "by": null,
+    "environment": null,
+    "evidence": "On the single L40S, Qwen3.8 returned structured poc_status calls with empty JSON arguments and finish_reason=tool_calls for two ordinary requests and one streaming request. The shipped XML template matched vLLM 0.24.0+rhaiv.16 with qwen3_coder. The HA example passed strict admission only."
+  }
+}

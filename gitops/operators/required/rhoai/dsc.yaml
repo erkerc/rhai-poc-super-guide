@@ -1,0 +1,64 @@
+# Red Hat OpenShift AI 3.6+ DataScienceCluster v3 API (storage version in 3.6).
+# Breaking changes vs DSC v2 (RHOAI 3.5):
+#   - dashboard.managementState        -> dashboard.standard.managementState + dashboard.maasPortal
+#   - modelregistry                    -> aiHub (instancesNamespace)
+#   - feastoperator + dataRegistry     -> data.featureStore + data.dataRegistry
+#   - kserve.modelsAsService           -> aigateway.modelsAsAService (kserve path removed)
+#   - trainingoperator, llamastackoperator, kserve.wva -> REMOVED in v3
+# (For RHOAI 3.5 clusters, use apiVersion: datasciencecluster.opendatahub.io/v2; see Module 00.)
+apiVersion: datasciencecluster.opendatahub.io/v3
+kind: DataScienceCluster
+metadata:
+  name: default-dsc
+spec:
+  components:
+    aiHub:
+      managementState: Managed
+      instancesNamespace: rhoai-model-registries
+    aigateway:
+      managementState: Managed
+      modelsAsAService:
+        managementState: Managed
+    aipipelines:
+      managementState: Managed
+    dashboard:
+      standard:
+        managementState: Managed
+      maasPortal:
+        managementState: Removed
+    data:
+      featureStore:
+        managementState: Removed
+      dataRegistry:
+        managementState: Removed
+    kserve:
+      managementState: Managed
+      nim:
+        managementState: Managed
+      rawDeploymentServiceConfig: Headless
+    kueue:
+      autoCreateQueues: false
+      managementState: Removed
+    mcplifecycleoperator:
+      managementState: Managed
+    mlflowoperator:
+      managementState: Managed
+    ogx:
+      managementState: Managed
+    ray:
+      managementState: Managed
+    sparkoperator:
+      managementState: Removed
+    trainer:
+      managementState: Removed
+    trustyai:
+      managementState: Managed
+      eval:
+        lmeval:
+          permitCodeExecution: deny
+          permitOnline: deny
+    workbenches:
+      managementState: Managed
+      workbenchNamespace: rhods-notebooks
+      workbenchesV2:
+        managementState: Removed

@@ -1,0 +1,53 @@
+{
+  "id": "mcp",
+  "order": 3,
+  "code": "03",
+  "title": "MCP Management",
+  "shortTitle": "MCP Gateway",
+  "category": "Agents & Tools",
+  "href": "guides/mcp-management-runbook.html",
+  "icon": "ICO_RH_CONNECTIVITY_LINK",
+  "badgeType": "sku",
+  "status": "OGX gateway tool invocation verified",
+  "statusClass": "v",
+  "duration": "40–55 min",
+  "summary": "Deploy MCP servers (Lifecycle Operator GA), Feast MCP, and enforce RHCL gateway guardrails.",
+  "capabilities": [
+    "MCP Lifecycle (GA)",
+    "MCP Gateway & Audit",
+    "Feast MCP Server",
+    "NetworkPolicy Ingress"
+  ],
+  "prerequisites": [
+    "RHOAI 3.5",
+    "RHCL / Kuadrant",
+    "Gateway API"
+  ],
+  "storageKey": "rh_ai_poc_v1_mcp",
+  "totalSteps": 9,
+  "clusterFiles": [
+    "00-projects.yaml",
+    "07-mcp-server.yaml",
+    "08-mcp-gateway.yaml",
+    "09-mcp-authorino-tls.yaml",
+    "11-ogx-poc-status.json"
+  ],
+  "clusterCommands": "oc apply -f manifests/00-projects.yaml\noc patch datasciencecluster.v2 default-dsc --type=merge -p '{\"spec\":{\"components\":{\"mcplifecycleoperator\":{\"managementState\":\"Managed\"}}}}'\noc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications --type=merge -p '{\"spec\":{\"dashboardConfig\":{\"mcpCatalog\":true}}}'\noc wait --for=condition=Established crd/mcpservers.mcp.x-k8s.io --timeout=5m\noc -n openshift-operators get deploy mcp-gateway-controller\noc apply -f manifests/08-mcp-gateway.yaml -f manifests/07-mcp-server.yaml\noc -n mcp-test get mcpserver,pod,svc,mcpsr\noc -n mcp-system get mcpgatewayextension,mcpvirtualserver,deploy\noc -n gateway-system get gateway,authpolicy\noc apply -f manifests/09-mcp-authorino-tls.yaml\noc -n mcp-test wait --for=condition=Ready mcpserverregistration/poc-status --timeout=10m\n# Terminal 1\noc -n gateway-system port-forward svc/mcp-gateway-openshift-default 18993:8001\n# Terminal 2\nexport POC_MCP_TOKEN=$(oc -n my-agent-project create token poc-client --audience=poc-mcp-gateway --duration=10m)\npython3 scripts/check_mcp.py\nunset POC_MCP_TOKEN\n# End-to-end check with the deployed Qwen, OGX and MCP modules ready.\n# Terminal 1: start this forward if one is not already running.\noc -n my-agent-project port-forward svc/agent-ogx-server-service 18321:8321\n# Terminal 2: from rhoai-poc-super-guide, run the native Responses API test.\npython3 scripts/check_ogx_mcp.py\n# Expected: structuredAutoCall.name=poc_status, responseStatus=completed,\n# toolResult=\"PoC tool online\" and a matching gatewayAuditRequestId.\n# The check mints a 10-minute poc-client token for audience poc-mcp-gateway.\n# It supplies the raw token in the MCP tool's authorization field at request time.\n# The internal service DNS address and Host header select the PoC gateway listener.\n# The virtual-server header, allowed_tools and require_approval apply to this single read-only tool.\n# The caller needs permission to create this service-account token, port-forward OGX,\n# and read the gateway proxy and broker logs for the audit check.",
+  "consoleLinks": {
+    "MCP gateway": "https://demo-route-4.apps.example.com/k8s/ns/mcp-system/deployments/mcp-gateway",
+    "Status tool": "https://demo-route-4.apps.example.com/k8s/ns/mcp-test/deployments/poc-status"
+  },
+  "verificationScript": "check_ogx_mcp.py",
+  "navLabel": "03 · MCP Management",
+  "art": "governed",
+  "owner": "unassigned",
+  "source": "build.py",
+  "verification": {
+    "status": "needs-review",
+    "rhoai": null,
+    "date": null,
+    "by": null,
+    "environment": null,
+    "evidence": "The gateway rejected anonymous initialization with HTTP 401. OGX authenticated as the scoped PoC client, discovered only poc_status through the poc-tools virtual server and invoked it. The gateway access log and broker audit shared the request ID for a successful call to mcp-test/poc-status."
+  }
+}

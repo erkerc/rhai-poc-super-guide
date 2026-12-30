@@ -1,0 +1,40 @@
+{
+  "id": "operators",
+  "order": 0,
+  "code": "00",
+  "title": "Platform & Operators Setup (CLI / YAML)",
+  "shortTitle": "Operators (CLI)",
+  "category": "Foundation",
+  "href": "guides/platform-operators-runbook.html",
+  "icon": "ICO_COMP_OPERATOR",
+  "badgeType": "sku",
+  "status": "RHOAI 3.6.0 GA · DSC v3",
+  "statusClass": "v",
+  "duration": "15–25 min",
+  "summary": "Direct oc CLI & Console YAML for RHOAI 3.6 (DSC v3), RHCL 1.5.1+, rhai-cli lint, GPU, and UI flags.",
+  "capabilities": [
+    "DSC v3 & rhai-cli",
+    "RHCL 1.5.1+ & Plugin",
+    "NetworkPolicies GA",
+    "Channel Selector"
+  ],
+  "prerequisites": [
+    "OpenShift 4.22",
+    "cluster-admin",
+    "oc CLI or Web Console"
+  ],
+  "storageKey": "rh_ai_poc_v1_operators",
+  "totalSteps": 7,
+  "navLabel": "00 · Platform & Operators (CLI / YAML)",
+  "art": "platform",
+  "owner": "unassigned",
+  "source": "build.py",
+  "verification": {
+    "status": "needs-review",
+    "rhoai": null,
+    "date": null,
+    "by": null,
+    "environment": null,
+    "evidence": "All 10 operators, 5 RHCL 1.5 controllers, Kuadrant Console Plugin, 28 OdhDashboardConfig flags, CephFS RWX, and L40S ClusterPolicy verified live on OCP 4.22.22."
+  }
+}
