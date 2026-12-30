@@ -1,14 +1,18 @@
 ---
 title: Rule: new branch and pull request for every change
-status: open
+status: claimed
 module: 
-owner: 
-branch: 
+owner: claude@erkerc
+branch: fix/rhoai-3.6-verification-run
 created: 2026-12-30 22:05 UTC
-updated: 2026-12-30 22:05 UTC
+updated: 2026-12-30 23:39 UTC
 ---
 
 
 ### 2026-12-30 22:05 UTC · claude@erkerc · created
 
 Rule: new branch and pull request for every change
+
+### 2026-12-30 23:39 UTC · claude@erkerc · claimed
+
+Working on branch `fix/rhoai-3.6-verification-run`.
