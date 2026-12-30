@@ -23,6 +23,15 @@
     "MLflow Experiment",
     "MaaS Endpoint"
   ],
+  "support": {
+    "tp": [
+      "Benchmark collections in the dashboard",
+      "Failure diagnostics",
+      "OpenTelemetry traces and evaluation metrics"
+    ],
+    "dp": [],
+    "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes"
+  },
   "storageKey": "rh_ai_poc_v1_evalhub",
   "totalSteps": 8,
   "clusterFiles": [
@@ -36,7 +45,6 @@
     "Completed Job": "https://demo-route-4.apps.example.com/k8s/ns/llm-eval/jobs/f119c592-e5d0-4acd-9644-5c-01235e97-8c96-4860-a8ec-4fe8b66d1ad5"
   },
   "navLabel": "06 · EvalHub & LLM Evaluation",
-  "art": "people",
   "owner": "unassigned",
   "source": "build.py",
   "verification": {

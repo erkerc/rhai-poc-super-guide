@@ -33,4 +33,4 @@ Each source keeps its own license. Red Hat documentation is published under a Cr
 
 The wiki and these snapshots come from two workspaces: a technical wiki for OpenShift AI, and a presales wiki. Copied were the technical pages on OpenShift AI, Connectivity Link, the MCP gateway, llm-d, the NVIDIA GPU Operator and the Red Hat documentation tools, plus only those snapshots that a page or module cites. The two pages on 3.6 feature status and Navigator were rewritten from the presales wiki.
 
-Left out on purpose: subscription and sizing pages, brand assets, presentations, roadmap statements, model-specific incident notes, and evidence from live environments.
+Left out on purpose: subscription and sizing pages, presentations, roadmap statements, model-specific incident notes, and evidence from live environments.

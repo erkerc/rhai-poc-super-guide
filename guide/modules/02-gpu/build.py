@@ -827,7 +827,7 @@ def build_sections() -> str:
 <table>
   <thead><tr><th>Mode</th><th>Isolation</th><th>Supported GPUs</th><th>Best PoC Use Case</th><th>Key Caveat</th></tr></thead>
   <tbody>
-    <tr><td><strong>Dedicated GPU</strong></td><td>Full SM + VRAM + Fault</td><td>All NVIDIA GPUs (L4, L40S, A100, H100, B200)</td><td>Production LLM serving (<code>vLLM</code>/<code>llm-d</code>), large fine-tuning</td><td>1 pod per physical GPU (unless using TP across multiple GPUs)</td></tr>
+    <tr><td><strong>Dedicated GPU</strong></td><td>Full SM + VRAM + Fault</td><td>All NVIDIA GPUs (L4, L40S, A100, H100, B200)</td><td>Production LLM serving (<code>vLLM</code>/<code>llm-d</code>), large fine-tuning</td><td>1 pod per physical GPU (unless using tensor parallelism across multiple GPUs)</td></tr>
     <tr><td><strong>Time-Slicing</strong></td><td>Compute slots only (shared VRAM)</td><td>All NVIDIA GPUs (including L40S, T4, L4)</td><td>Dev workbenches, lightweight embeddings, demo concurrency</td><td>No VRAM or fault isolation — one OOM kills sibling pods on the GPU</td></tr>
     <tr><td><strong>MIG Partitioning</strong></td><td>Hardware SM + HBM + Fault</td><td>A100, H100, H200, B200 only</td><td>Multi-tenant small LLMs / strict SLA isolation on 80GB+ GPUs</td><td><strong>Not supported on L40S (Ada SM89)</strong>; fixed slice profiles</td></tr>
   </tbody>
@@ -997,7 +997,7 @@ RHOAI 3.5 release notes flag <strong>RHOAIENG-87625</strong>: Kubeflow Trainer v
     <tr><td><strong>Multi-node Data-Parallel</strong> (<code>workload-multi-node-data-parallel</code>)</td><td>4&ndash;8+ GPUs · 50&ndash;100 Gbps</td><td>High QPS horizontal throughput for 7B&ndash;70B models</td><td>Requires admin <code>LLMInferenceServiceConfig</code> template</td></tr>
     <tr><td><strong>Single-node P/D Disagg</strong> (<code>workload-single-node-pd</code>)</td><td>2&ndash;4 GPUs · <strong>RDMA (RoCE v2 / IB)</strong></td><td>Latency-sensitive / long-context RAG (30B&ndash;70B)</td><td>RDMA required for NIXL KV transfer even on 1 node (pods cannot use NVLink across processes)</td></tr>
     <tr><td><strong>Multi-node P/D Disagg</strong> (<code>workload-multi-node-data-parallel-pd</code>)</td><td>8+ GPUs · <strong>200&ndash;400G RDMA</strong></td><td>70B+ frontier models needing both low TTFT and low ITL</td><td>Requires <code>LeaderWorkerSet</code> when single server &gt;8 GPUs</td></tr>
-    <tr><td><strong>WideEP (MoE)</strong> <span class="chip tp">Dev Preview</span></td><td>All GPUs/node · RDMA + NVLink</td><td>Very large MoE models (e.g., DeepSeek-R1) with DeepEP</td><td>1-pod-per-node + <code>LeaderWorkerSet</code>; not for production SLA</td></tr>
+    <tr><td><strong>WideEP (MoE)</strong> <span class="chip tp">Tech Preview</span></td><td>All GPUs/node · RDMA + NVLink</td><td>Very large MoE models (e.g., DeepSeek-R1) with DeepEP</td><td>1-pod-per-node + <code>LeaderWorkerSet</code>; not for production SLA</td></tr>
   </tbody>
 </table>
 </div>

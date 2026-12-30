@@ -5,7 +5,7 @@
     "revision": 1,
     "status": "in-verification"
   },
-  "repoUrl": "https://github.com/YOUR-ORG/rhai-poc-super-guide.git",
+  "repoUrl": "https://github.com/erkerc/rhai-poc-super-guide.git",
   "title": "Red Hat AI Enterprise PoC",
   "subtitle": "Choose a track or open a module to build your OpenShift AI proof of concept.",
   "platformBaseline": {

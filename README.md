@@ -9,7 +9,7 @@ An interactive, offline guide for OpenShift AI proofs of concept and demos, with
 ## Use the guide
 
 ```bash
-git clone https://github.com/YOUR-ORG/rhai-poc-super-guide.git
+git clone https://github.com/erkerc/rhai-poc-super-guide.git
 cd rhai-poc-super-guide
 make setup build
 open site/index.html        # Linux: xdg-open
@@ -32,6 +32,8 @@ You need Python 3.10 or later and Node.js. Releases also carry a zip file with t
 | 09 | GPU sharing: MIG, time-slicing and hardware profiles |
 | 10 | Navigator demo |
 
+Technology Preview and Developer Preview features are part of the guide. They carry a colored label on the hub and in each module.
+
 ## Improve the guide
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md). If you work with a coding agent, set up the documentation server first: [MCP setup](wiki/pages/docs-mcp-setup.md) covers Claude Code, Codex, Cursor, Antigravity, Gemini CLI, VS Code and OpenCode.
@@ -40,7 +42,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). If you work with a coding agent, set up
 AGENTS.md            rules for people and agents
 guide/               modules, theme, hub, manifests, scripts and the module template
 gitops/              Kustomize operators, overlays and one submodule per topic
-wiki/                sourced knowledge, process pages and the change log
+wiki/                sourced knowledge, process pages, Red Hat logos and icons, change log
 raw/                 snapshots of the sources that the wiki cites
-tools/               build, checks, wiki index and release helpers
+tools/               build, checks, team board, asset search and release helpers
 ```

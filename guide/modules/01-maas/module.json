@@ -24,10 +24,19 @@
     "RHCL 1.5.0",
     "COO 1.5.5"
   ],
+  "support": {
+    "tp": [
+      "Praxis ExtProc, which replaces IPP automatically",
+      "Inference priority for subscriptions"
+    ],
+    "dp": [
+      "External metering webhook, according to the 3.5 documentation"
+    ],
+    "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes"
+  },
   "storageKey": "maas_poc_rh_steps_v1",
   "totalSteps": 10,
   "navLabel": "01 · MaaS (Models-as-a-Service)",
-  "art": "governed",
   "owner": "unassigned",
   "source": "page.html",
   "verification": {

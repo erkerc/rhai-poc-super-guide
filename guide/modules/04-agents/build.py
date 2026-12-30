@@ -99,11 +99,11 @@ def build_svg_agentic_stack() -> str:
   <text x="531" y="256" text-anchor="start" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#666666">GUARDRAIL spans</text>
 
   <!-- Node 1: Gen AI Playground -->
-  <g class="arch-node" data-title="Gen AI Playground (Gen AI Studio)" data-sub="Tech Preview · OdhDashboardConfig genAiStudio: true" data-tip="Project-scoped prototyping UI with 5 Configure tabs (Model, Prompt, Knowledge, MCP, Guardrails). Persists prompts in MLflow, auto-provisions genai-pgvector-*, and saves Developer Preview Agents (excluding guardrails/credentials).">
+  <g class="arch-node" data-title="Gen AI Playground (Gen AI Studio)" data-sub="GA in 3.6 · OdhDashboardConfig genAiStudio: true" data-tip="Project-scoped prototyping UI with 5 Configure tabs (Model, Prompt, Knowledge, MCP, Guardrails). Persists prompts in MLflow, auto-provisions genai-pgvector-*, and saves Developer Preview Agents (excluding guardrails/credentials).">
     <rect x="16" y="38" width="166" height="86" rx="6" fill="#151515" stroke="#ee0000" stroke-width="1.6"/>
     <text x="99" y="64" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12.5" font-weight="700" fill="#ffffff">Gen AI Playground</text>
     <text x="99" y="83" text-anchor="middle" font-family="Red Hat Text, sans-serif" font-size="10.5" fill="#d5d5d5">Prompts · RAG · MCP</text>
-    <text x="99" y="100" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#f56e6e">gen-ai-bff · TP</text>
+    <text x="99" y="100" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#f56e6e">gen-ai-bff · GA</text>
   </g>
 
   <!-- Node 2: Agent Client / OpenShell -->
@@ -311,12 +311,12 @@ def build_sections() -> str:
       '''<div class="tw"><table>
         <thead><tr><th>Capability</th><th>RHOAI 3.5 State</th><th>Critical 3.5 Change / Caveat</th></tr></thead>
         <tbody>
-          <tr><td><strong>OGX Runtime</strong> (<code>OGXServer</code>)</td><td><span class="chip tp">Tech Preview</span></td><td><strong>Llama Stack renamed to OGX</strong> (<code>llamastack.io/v1alpha1 LlamaStackDistribution</code> → <code>ogx.io/v1beta1 OGXServer</code>; DSC <code>lls: Removed</code>, <code>ogx: Managed</code>; watch label <code>ogx.io/watch=true</code>).</td></tr>
-          <tr><td><strong>Gen AI Playground</strong></td><td><span class="chip tp">Tech Preview</span></td><td>Inline Milvus replaced by auto-provisioned <code>genai-pgvector-*</code> (PostgreSQL 16 + pgvector). Upgraded Milvus playgrounds fail and must be recreated.</td></tr>
-          <tr><td><strong>Playground Prompts / Agents</strong></td><td>Prompts <span class="chip tp">TP</span> · Agents <span class="chip dark">Dev Preview</span></td><td>Prompts persist in MLflow; Agents persist as namespace K8s resources via <code>agentConfigManagement</code>, but do <strong>not</strong> save guardrail settings or credentials.</td></tr>
+          <tr><td><strong>OGX Runtime</strong> (<code>OGXServer</code>)</td><td><span class="chip v">GA since 3.5</span></td><td><strong>Llama Stack renamed to OGX</strong> (<code>llamastack.io/v1alpha1 LlamaStackDistribution</code> → <code>ogx.io/v1beta1 OGXServer</code>; DSC <code>lls: Removed</code>, <code>ogx: Managed</code>; watch label <code>ogx.io/watch=true</code>).</td></tr>
+          <tr><td><strong>Gen AI Playground</strong></td><td><span class="chip v">GA in 3.6</span></td><td>Inline Milvus replaced by auto-provisioned <code>genai-pgvector-*</code> (PostgreSQL 16 + pgvector). Upgraded Milvus playgrounds fail and must be recreated.</td></tr>
+          <tr><td><strong>Playground Prompts / Agents</strong></td><td>Prompts <span class="chip v">GA in 3.6</span> · Agents <span class="chip dark">Dev Preview</span></td><td>Prompts persist in MLflow; Agents persist as namespace K8s resources via <code>agentConfigManagement</code>, but do <strong>not</strong> save guardrail settings or credentials.</td></tr>
           <tr><td><strong>NeMo Guardrails</strong></td><td><span class="chip v">Default · Included</span></td><td>Sole recommended guardrail framework in 3.5; included in RHOAI with <strong>no external NVIDIA subscription</strong>. MCP Gateway BBR integration is Tech Preview.</td></tr>
-          <tr><td><strong>FMS Guardrails Orchestrator</strong></td><td><span class="chip tp">Deprecated</span></td><td>Functional in 3.5 but deprecated (targeted for removal in 3.6). Reuse existing HF detector <code>InferenceService</code> pods via NeMo <code>hf_classifier</code> (<code>engine: fms</code>).</td></tr>
-          <tr><td><strong>OpenShell Agent Sandbox</strong></td><td><span class="chip dark">Dev Preview</span></td><td>CLI/Helm-driven on RHOAI 3.5 with Red Hat Build of Agent Sandbox v0.9.0; Dashboard <code>agentOps: true</code> provides a read-only Agent Deployments view.</td></tr>
+          <tr><td><strong>FMS Guardrails Orchestrator</strong></td><td><span class="chip dark">Removed in 3.6</span></td><td>Available up to 3.5 only. Reuse existing HF detector <code>InferenceService</code> pods via NeMo <code>hf_classifier</code> (<code>engine: fms</code>).</td></tr>
+          <tr><td><strong>OpenShell Agent Sandbox</strong></td><td><span class="chip tp">Tech Preview</span></td><td>CLI/Helm-driven on RHOAI 3.5 with Red Hat Build of Agent Sandbox v0.9.0; Dashboard <code>agentOps: true</code> provides a read-only Agent Deployments view.</td></tr>
         </tbody>
       </table></div>''',
       kind="warn",
@@ -452,9 +452,9 @@ oc get rolebindings -n <global-prompts-ns> | grep mlflow-view"""
   <div class="tw"><table>
     <thead><tr><th>Playground Artifact</th><th>Maturity</th><th>Backing Store</th><th>What It Captures</th><th>What It Omits (Gotcha)</th></tr></thead>
     <tbody>
-      <tr><td><strong>Saved Prompts</strong></td><td><span class="chip tp">Tech Preview</span></td><td>MLflow Prompt Registry (project or global)</td><td>Versioned system instructions + <code>{{{{variable}}}}</code> templates</td><td>Global prompts are read-only (use <strong>Save As</strong>); requires active MLflow server</td></tr>
+      <tr><td><strong>Saved Prompts</strong></td><td><span class="chip v">GA in 3.6</span></td><td>MLflow Prompt Registry (project or global)</td><td>Versioned system instructions + <code>{{{{variable}}}}</code> templates</td><td>Global prompts are read-only (use <strong>Save As</strong>); requires active MLflow server</td></tr>
       <tr><td><strong>Saved Agents</strong></td><td><span class="chip dark">Dev Preview</span></td><td>Kubernetes resources in project namespace</td><td>Model, inference params, MLflow prompt ref, RAG sources, MCP servers</td><td><strong>Excludes guardrail settings</strong>, chat history, and credentials!</td></tr>
-      <tr><td><strong>View Code Export</strong></td><td><span class="chip tp">Tech Preview</span></td><td>Generated Python template</td><td>Model, params, MCP tools, RAG files, vision/ASR snippets</td><td>Starting template for notebook/IDE—not a zero-edit runnable script</td></tr>
+      <tr><td><strong>View Code Export</strong></td><td><span class="chip v">Part of the playground</span></td><td>Generated Python template</td><td>Model, params, MCP tools, RAG files, vision/ASR snippets</td><td>Starting template for notebook/IDE—not a zero-edit runnable script</td></tr>
     </tbody>
   </table></div>
 
@@ -720,12 +720,12 @@ for item in response.output:
   <div class="tw"><table>
     <thead><tr><th>Dimension</th><th>NeMo Guardrails (<code>NemoGuardrails</code>)</th><th>FMS Orchestrator (<code>GuardrailsOrchestrator</code>)</th></tr></thead>
     <tbody>
-      <tr><td><strong>RHOAI 3.5 Status</strong></td><td><span class="chip v">Recommended Default</span> (included; no NVIDIA subscription)</td><td><span class="chip tp">Deprecated</span> (do not start new deployments; targeted for 3.6 removal)</td></tr>
+      <tr><td><strong>RHOAI 3.5 Status</strong></td><td><span class="chip v">Recommended Default</span> (included; no NVIDIA subscription)</td><td><span class="chip dark">Removed in 3.6</span></td></tr>
       <tr><td><strong>CR &amp; Config Shape</strong></td><td><code>spec.nemoConfigs[]</code> → ConfigMaps with <code>config.yaml</code>, Colang <code>rails.co</code>, <code>prompts.yml</code>, Python <code>actions.py</code></td><td><code>spec.orchestratorConfig</code> + optional <code>guardrailsGatewayConfig</code> ConfigMaps (Rust/Tokio)</td></tr>
       <tr><td><strong>Detection Mechanism</strong></td><td>In-pod Presidio PII &amp; regex (zero LLM), LLM self-check judge (e.g. <code>Qwen/Qwen3-14B</code>), <code>hf_classifier</code> (<code>local</code>/<code>vllm</code>/<code>kserve</code>/<code>fms</code>), custom <code>@action</code></td><td>External detector <code>InferenceService</code> pods (IBM <code>/detectors</code> API: <code>granite-guardian-hap-38m</code>, DeBERTa) + built-in regex/<code>file_type</code> sidecar</td></tr>
       <tr><td><strong>API Endpoints</strong></td><td>OpenAI <code>/v1/chat/completions</code>, <code>/v1/guardrail/checks</code> (multi-turn pass/fail), <code>/v1/checks</code> (masking/transform)</td><td><code>/api/v2/chat/completions-detection</code>, <code>/api/v2/text/detection/content</code>, Gateway <code>/&lt;route&gt;/v1/chat/completions</code></td></tr>
       <tr><td><strong>Multi-Policy Selection</strong></td><td>Built-in <code>guardrails.config_id</code> request field (alternatives, not layered)</td><td>Requires separate Guardrails Gateway preset route per pipeline</td></tr>
-      <tr><td><strong>MCP Tool-Call Rails</strong></td><td><span class="chip tp">Tech Preview</span> <code>spec.template.pod.mcpGateway</code> + BBR <code>ext_proc</code> + auto <code>mcp-sse-strip</code></td><td>Not supported</td></tr>
+      <tr><td><strong>MCP Tool-Call Rails</strong></td><td><span class="chip dark">Removed in 3.6</span> 3.5 used <code>spec.template.pod.mcpGateway</code> + BBR <code>ext_proc</code> + auto <code>mcp-sse-strip</code></td><td>Not supported</td></tr>
       <tr><td><strong>Migration Gaps (No NeMo Equivalent)</strong></td><td colspan="2">FMS features with <strong>no 1:1 NeMo equivalent</strong>: <code>autoConfig</code> auto-discovery, built-in <code>file_type</code> JSON/XML/YAML schema validators (write custom <code>@action</code>), legacy OGX <code>trustyai_fms</code> shield, and <code>trustyai_guardrails_*</code> Prometheus metrics (replace with OTel <code>spanmetrics</code> + Perses).</td></tr>
     </tbody>
   </table></div>
@@ -1386,7 +1386,7 @@ spec:
       <button type="button" class="tab-btn active" data-tab="nemo-presidio-poc">1. Presidio &amp; Enterprise PoC (3.6)</button>
       <button type="button" class="tab-btn" data-tab="nemo-core">2. NeMo Core &amp; Colang</button>
       <button type="button" class="tab-btn" data-tab="nemo-maas">3. MaaS Gateway Guardrails (GA 3.6)</button>
-      <button type="button" class="tab-btn" data-tab="nemo-mcp">4. MCP Gateway Rails (TP)</button>
+      <button type="button" class="tab-btn" data-tab="nemo-mcp">4. MCP Gateway Rails (3.5 only)</button>
       <button type="button" class="tab-btn" data-tab="fms-legacy">5. FMS Legacy (Removed in 3.6)</button>
     </div>
 
@@ -1436,7 +1436,8 @@ spec:
 
     <div class="tab-panel" data-panel="nemo-mcp">
       <p class="lede" style="margin-bottom:8px">Enforce guardrails centrally on every agent MCP tool call at the RHCL 1.4 MCP Gateway via BBR <code>ext_proc</code> plugins (<code>nemo-request-guard</code> / <code>nemo-response-guard</code>) and auto-provisioned <code>mcp-sse-strip</code>.</p>
-      {pt.fold_code("YAML &amp; CLI · NemoGuardrails MCP Gateway Integration (Tech Preview)", s6_t3_mcp, "YAML / Bash")}
+      <div class="mini-note warn"><h5>Removed in 3.6</h5>RHOAI 3.6 removed the MCP gateway settings of the <code>NemoGuardrails</code> resource. On 3.6, <a href="https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/secure-proc_mcp_gateway_configure_guardrails">configure guardrails for the MCP gateway</a> in Red Hat Connectivity Link 1.5.</div>
+      {pt.fold_code("YAML &amp; CLI · NemoGuardrails MCP Gateway Integration (3.5 only, removed in 3.6)", s6_t3_mcp, "YAML / Bash")}
     </div>
 
     <div class="tab-panel" data-panel="fms-legacy">
@@ -1532,7 +1533,7 @@ openshell term"""
     s7 = f"""
 <section id="s7" data-step="s7">
   {section_header("Step 07 · Sandboxed Agent Ops", "Isolate Autonomous Agents with OpenShell + MaaS &amp; MCP Governance", "__ICO_STD_CLUSTER__", "s7")}
-  <p class="lede">Use OpenShell (Developer Preview) to isolate agents that run commands or edit files.</p>
+  <p class="lede">Use OpenShell (Technology Preview) to isolate agents that run commands or edit files.</p>
 
   <div class="tw"><table>
     <thead><tr><th>Enforcement Tier</th><th>Mechanism</th><th>What It Prevents</th></tr></thead>

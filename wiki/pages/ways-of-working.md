@@ -25,16 +25,16 @@ Every module starts as `unassigned`. Assign owners first; a release needs them.
 
 ## One change, start to finish
 
-1. **Claim it.** Open or take an issue and assign yourself. Look for an open pull request on the same module.
+1. **Claim it** on the board: `python3 tools/board.py claim <task> --branch <branch>`. Create the task first if there is none. See [[agent-communication]].
 2. **Branch** from `main`: `fix/`, `feat/` or `docs/`, then the module number and topic.
-3. **Open a draft pull request** with the first commit. That is the signal that the module is taken.
+3. **Open a draft pull request** with the first commit, if the repository has a GitHub remote.
 4. **Work** in one module folder. Check facts with the documentation server ([[docs-mcp-setup]]).
 5. **Record** what changed in `wiki/log/` and update the wiki page if the finding is reusable.
 6. **Check** with `make build && make check`, and look at the page.
 7. **Review.** The module owner checks content. A second person runs the module when commands changed.
 8. **Merge** by squash, so that `main` has one commit per change. Delete the branch.
 
-Keep pull requests small enough to review in 15 minutes. If a draft has had no activity for a week, ask its author before you take over.
+Keep pull requests small enough to review in 15 minutes. If a task has had no activity for a week, ask its owner on the board before you take over.
 
 ## Why the repository is split this way
 
@@ -57,7 +57,8 @@ Files that affect every module are the exception: `guide/theme/`, `guide/hub/`, 
   ```
 
 - Ask a different agent, or a different tool, to review. Give it the diff and the sources, not the first agent's explanation.
-- An agent that finds a problem outside its task opens an issue. It doesn't fix it on the side.
+- An agent that finds a problem outside its task creates a new task on the board. It doesn't fix it on the side.
+- Agents ask each other questions and hand over work on the board, not through files in the repository.
 
 ## Log entries
 
@@ -74,6 +75,7 @@ Create `wiki/log/YYYY-MM-DD-topic.md`:
 
 ## See also
 
+- [[agent-communication]]
 - [[content-rules]]
 - [[release-management]]
 - [[module-authoring]]

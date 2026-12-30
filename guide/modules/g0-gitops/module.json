@@ -26,7 +26,6 @@
   "storageKey": "rh_ai_poc_v1_gitops",
   "totalSteps": 13,
   "navLabel": "G0 · GitOps & Kustomize Repo Guide",
-  "art": "platform",
   "owner": "unassigned",
   "source": "build.py",
   "verification": {

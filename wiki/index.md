@@ -6,6 +6,8 @@ New here? Read [Ways of working](pages/ways-of-working.md), then [Content rules]
 
 ## How we work
 
+- [How agents talk to each other](pages/agent-communication.md)
+- [Red Hat logos, icons and pictures](pages/brand-assets.md)
 - [Content rules](pages/content-rules.md)
 - [Set up the Red Hat documentation MCP server](pages/docs-mcp-setup.md)
 - [Module authoring](pages/module-authoring.md)

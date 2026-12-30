@@ -17,7 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import poc_theme as pt  # noqa: E402
 
 LANG_HINT = {"yaml": "YAML", "bash": "Shell", "json": "JSON", "python": "Python", "text": "Text", "toml": "TOML", "": "Text"}
-NOTE_KIND = {"NOTE": "", "TIP": "ok", "WARNING": "warn", "CAUTION": "stop", "SAY": "say"}
+NOTE_KIND = {"NOTE": "", "TIP": "ok", "WARNING": "warn", "CAUTION": "stop", "SAY": "say", "TP": "tp", "DP": "dp"}
+ASSETS = pt.GUIDE_DIR.parent / "wiki/assets"
 FENCE = re.compile(r"^(?P<ind>[ ]*)```(?P<info>[^\n`]*)\n(?P<body>.*?)^(?P=ind)```[ ]*$", re.M | re.S)
 HEADING = re.compile(r"^## (?P<title>.+?)\s*\{#(?P<id>[\w-]+)(?P<attrs>[^}]*)\}\s*$", re.M)
 
@@ -74,7 +75,8 @@ class Page:
         def note(m: re.Match) -> str:
             ind, kind, title = m.group("ind"), m.group("kind"), m.group("title").strip()
             body = re.sub(rf"^{ind}> ?", "", m.group("body"), flags=re.M)
-            head = f"<h5>{hlib.escape(title)}</h5>" if title else ""
+            pill = pt.support_pill(kind.lower()) if kind in ("TP", "DP") else ""
+            head = f"<h5>{pill}{hlib.escape(title)}</h5>" if title or pill else ""
             return f'\n{ind}{self.hold(f"""<div class="mini-note {NOTE_KIND[kind]}">{head}{self.md(body)}</div>""")}\n'
         return re.sub(
             r"^(?P<ind>[ ]*)> \[!(?P<kind>\w+)\](?P<title>[^\n]*)\n(?P<body>(?:(?P=ind)>[^\n]*\n?)*)", note, text, flags=re.M,
@@ -118,6 +120,8 @@ class Page:
         text = re.sub(r"\{\{(\w+)\}\}", lambda v: f"VAR0{v.group(1)}0VAR" if v.group(1) in self.vars else v.group(0), text)
         html = markdown.markdown(text, extensions=["tables", "sane_lists", "attr_list"])
         html = re.sub(r"<table>.*?</table>", lambda t: f'<div class="tw">{t.group(0)}</div>', html, flags=re.S)
+        html = re.sub(r'(<img [^>]*?src=")(?!data:|https?:|_)([^"]+)(")',  # pages work offline: embed local pictures
+                      lambda i: i[1] + pt.data_uri_file((self.dir / i[2]).resolve()) + i[3], html)
         return self.fill_vars(html)
 
     def body(self, text: str) -> str:
@@ -141,7 +145,10 @@ class Page:
             text = source[h.end(): heads[i + 1].start() if i + 1 < len(heads) else len(source)]
             step = re.search(r"\bstep\b", re.sub(r'"[^"]*"', "", attrs))
             steps += bool(step)
-            icon = f'<div class="sec-ico"><img class="rh-ico s24" src="__{opts["icon"]}__" alt=""></div>' if "icon" in opts else ""
+            src = f'__{opts["icon"]}__' if "icon" in opts and "/" not in opts["icon"] else ""
+            if "/" in opts.get("icon", ""):  # any icon from wiki/assets/icons, for example hardware/gpu
+                src = pt.data_uri_file(ASSETS / "icons" / f'{opts["icon"]}.png')
+            icon = f'<div class="sec-ico"><img class="rh-ico s24" src="{src}" alt=""></div>' if src else ""
             pill = '<label class="check-pill"><input type="checkbox"> Done</label>' if step else ""
             sid = h.group("id")
             sections.append(

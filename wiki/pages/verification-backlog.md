@@ -15,9 +15,8 @@ Known gaps of the guide on December 30, 2026, before `rhoai-3.6-r1`. Move items 
 
 ## Before the first release
 
-- [ ] Assign an owner to every module, and fill in `.github/CODEOWNERS`.
-- [ ] Set `repoUrl` in `guide/guide.json` and the clone URL in `README.md`.
-- [ ] Decide who can see the repository, and add a license.
+- [ ] Assign an owner to every module, and add them to `.github/CODEOWNERS`.
+- [ ] Decide who can see the repository, and add a license. Logos and icons are in it; check the brand rules before you make it public.
 - [ ] Verify each module on OpenShift AI 3.6.
 
 ## Content that still describes 3.5
@@ -30,7 +29,7 @@ Modules 00 to 08 were written for 3.5 and updated to 3.6 later. Titles, versions
 | 01 MaaS | 59 | The runbook says that it was validated on 3.5. Run it again on 3.6 |
 | 02 GPU | 44 | Diagram labels |
 | 03 MCP | 19 | `RHCL 1.4.1+` in 10 places. The 3.6 MaaS prerequisites ask for 1.5.1 or later; check the MCP gateway requirement too |
-| 04 Agents | 52 | Gen AI studio labeled Technology Preview; FMS guardrails shown as deprecated, although 3.6 removed them; the OGX box says 3.5 |
+| 04 Agents | 52 | Support labels were corrected on December 30, 2026. The steps for NeMo with the MCP gateway work on 3.5 only; 3.6 removed those settings. Write the 3.6 procedure with Connectivity Link 1.5. The FMS tab describes a removed feature; delete it |
 | 05 MLflow | 38 | The diagram shows MLflow 3.13 and 3.14. The module text says 3.17 |
 | 06 EvalHub | 25 | Diagram labels |
 | 07 Workbenches | 50 | Also incomplete: IDE launch, CA injection and SDK access were never verified |

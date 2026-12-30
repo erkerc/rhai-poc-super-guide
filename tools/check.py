@@ -45,7 +45,9 @@ def modules() -> list[str]:
                 errors.append(f"{name}/module.json: {key} '{m.get(key)}' is already used by {other}")
         ids.add(m.get("id"))
         support = m.get("support") or {}
-        if (support.get("tp") or support.get("dp")) and not support.get("source", "").startswith("https://"):
+        sources = support.get("source") or []
+        sources = [sources] if isinstance(sources, str) else sources
+        if (support.get("tp") or support.get("dp")) and not (sources and all(u.startswith("https://") for u in sources)):
             errors.append(f"{name}/module.json: support needs a source URL for its labels")
         page = SITE / m.get("href", "")
         written = set(re.findall(r'class="sup (tp|dp)"', re.sub(r"<aside.*?</aside>", "", page.read_text(encoding="utf-8"), flags=re.S))) if page.is_file() else set()

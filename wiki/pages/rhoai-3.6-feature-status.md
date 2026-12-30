@@ -43,7 +43,9 @@ Read from the 3.6 release notes and product documentation on December 21, 2026. 
 
 | Capability | 3.6 status | Note |
 |---|---|---|
-| Gen AI studio (playground, prompts, AI asset endpoints, inline RAG, MCP servers) | GA | Agent saving and deployment are DP. Custom endpoints are TP |
+| Gen AI studio: playground, prompt management, AI asset endpoints, inline RAG, MCP servers from a config map | GA | |
+| Gen AI studio: custom endpoints, MCP Registry discovery, guardrails, tracing, image and audio, document attachments | TP | |
+| Gen AI studio: external vector stores, saving and deploying agents | DP | |
 | Agent configurations as callable API services | DP | Needs Red Hat build of Agent Sandbox |
 | MCP Lifecycle Operator | GA | Lifecycle only |
 | MCP Gateway integration, MCP Catalog | TP | The gateway ships in Red Hat Connectivity Link |
@@ -60,6 +62,7 @@ Read from the 3.6 release notes and product documentation on December 21, 2026. 
 | EvalHub back end | GA | LightEval and Inspect AI providers are GA |
 | AI Evaluations UI, benchmark collections | TP | |
 | NeMo Guardrails preconfigured configurations | GA | CPU only, work disconnected |
+| NeMo Guardrails with the MCP gateway | The settings in the `NemoGuardrails` resource are removed | Configure it in Connectivity Link 1.5 |
 | FMS Guardrails | Removed | Move to NeMo Guardrails, see [[migrating-from-fms-to-nemo-guardrails]] |
 | Garak scans | `garak` and `garak-kfp` EvalHub providers | Risk-assessment jobs have a known issue reaching the pipelines API |
 

@@ -23,6 +23,17 @@
     "NVIDIA GPU Operator",
     "RWX StorageClass"
   ],
+  "support": {
+    "tp": [
+      "Wide expert parallelism with llm-d",
+      "DRA for MIG in hardware profiles",
+      "Kueue GPU showback metrics",
+      "Workloads tab in the dashboard",
+      "Confidential model serving"
+    ],
+    "dp": [],
+    "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes"
+  },
   "storageKey": "rh_ai_poc_v1_gpu",
   "totalSteps": 8,
   "clusterFiles": [
@@ -34,7 +45,6 @@
     "Qwen": "https://demo-route-4.apps.example.com/k8s/ns/llm/deployments/qwen3-8-27b-nvfp4-kserve"
   },
   "navLabel": "02 · GPU Management & Serving",
-  "art": "platform",
   "owner": "unassigned",
   "source": "build.py",
   "verification": {

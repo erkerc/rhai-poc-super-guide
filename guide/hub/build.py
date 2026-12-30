@@ -22,35 +22,31 @@ HUB_EXTRA_CSS = r"""
 .hub-body .topbar{padding:0 56px 0 128px;background:transparent;position:absolute;left:0;right:0;border:0}
 .hub-shell{position:relative;max-width:1400px;margin:0 auto;padding:0 56px 64px 128px}
 
-/* Cover */
-.hub-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,470px);gap:40px;align-items:center;min-height:640px;padding:92px 0 40px}
-.hub-lock{display:flex;align-items:center;gap:18px;margin-bottom:44px}
-.hub-lock img{width:112px;height:auto}
-.hub-lock i{width:2px;height:54px;background:var(--red)}
-.hub-lock b{font:600 32px/1 var(--font-display);color:var(--ink)}
-.hub-hero h1{font:500 clamp(40px,5vw,72px)/1.06 var(--font-display);margin:0;color:var(--ink);text-wrap:balance}
-.hub-sub{font-size:21px;line-height:1.45;color:var(--body);margin:24px 0 0;max-width:560px}
-.hub-progress{display:flex;align-items:center;gap:14px;margin-top:40px;font:600 16px var(--font-display);color:var(--ink)}
-.hub-progress .hub-pbar{width:220px;height:10px;border-radius:5px;background:var(--lav);overflow:hidden}
-.hub-progress .hub-pbar i{display:block;height:100%;width:0;background:var(--red);border-radius:5px;transition:width .3s ease}
+/* Banner */
+.hub-shell{padding-top:84px}
+.hub-shell .banner{margin:0 0 6px;min-height:206px}
+.hub-shell .banner h1{font-size:clamp(28px,2.9vw,38px)}
+.hub-progress{display:flex;align-items:center;gap:12px;margin-top:18px;font:600 14.5px var(--font-display);color:#fff}
+.hub-progress .hub-pbar{width:180px;height:8px;border-radius:4px;background:#3a3a3e;overflow:hidden}
+.hub-progress .hub-pbar i{display:block;height:100%;width:0;background:var(--red);border-radius:4px;transition:width .3s ease}
 .hub-progress strong{font-variant-numeric:tabular-nums}
-.hub-photo{width:100%;height:auto;display:block}
-.hub-tile{width:80%;justify-self:end}
-:root[data-theme="dark"] .hub-lock img{display:none}
+.mod-sup{display:inline-flex;gap:6px;margin-left:10px;vertical-align:1px}
+.mod-sup .sup{font-size:11.5px}
+.sup-legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;color:var(--muted);margin:0 0 18px;align-items:center}
 
 /* Tracks */
 .track-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:26px 0 24px}
-.track-btn{text-align:left;background:var(--card);border:0;border-radius:var(--radius);padding:22px 22px 24px;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;gap:8px;transition:background .15s ease}
+.track-btn{text-align:left;background:var(--card);border:0;border-radius:var(--radius);padding:15px 18px 16px;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;gap:8px;transition:background .15s ease}
 .track-btn:hover{background:var(--lav)}
 .track-btn.active{background:var(--purple)}
 :root[data-theme="dark"] .track-btn.active{background:#5e40be}
 .track-top{display:flex;flex-direction:column;gap:8px}
-.track-dur{order:-1;font:500 24px/1 var(--font-display);color:var(--red)}
+.track-dur{order:-1;font:500 18px/1 var(--font-display);color:var(--red)}
 .track-btn.active .track-dur{color:#ff9a9a}
 :root[data-theme="dark"] .track-dur{color:#ff9a9a}
 :root[data-theme="dark"] .track-btn.active .track-dur{color:#fff}
-.track-name{font:700 18px/1.2 var(--font-display);color:var(--head)}
-.track-desc{font:400 15px/1.42 var(--font-text);color:var(--body)}
+.track-name{font:700 16px/1.2 var(--font-display);color:var(--head)}
+.track-desc{font:400 14px/1.42 var(--font-text);color:var(--body)}
 .track-btn.active .track-name{color:#fff}
 .track-btn.active .track-desc{color:#e3def0}
 .track-order{display:none;background:var(--lav);border-radius:14px;padding:16px 22px;margin-bottom:22px;font:500 15px var(--font-text);align-items:center;flex-wrap:wrap;gap:10px}
@@ -63,22 +59,22 @@ HUB_EXTRA_CSS = r"""
 .hub-search{flex:0 1 270px}
 
 /* Modules */
-.mod-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-.mod-card{background:var(--card);border-radius:20px;padding:28px 30px 26px;display:grid;grid-template-columns:76px minmax(0,1fr) 64px;grid-template-rows:auto auto 1fr;column-gap:14px;position:relative;transition:background .15s ease,opacity .15s ease;outline:3px solid transparent}
+.mod-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.mod-card{background:var(--card);border-radius:20px;padding:20px 22px 18px;display:grid;grid-template-columns:56px minmax(0,1fr) 48px;grid-template-rows:auto auto 1fr;column-gap:14px;position:relative;transition:background .15s ease,opacity .15s ease;outline:3px solid transparent}
 .mod-card:hover{background:var(--lav)}
 .mod-card.dimmed{opacity:.35}
 .mod-card.hidden{display:none}
 .mod-card.found{outline-color:var(--red)}
-.mod-num{grid-row:1/4;font:400 46px/1 var(--font-display);color:var(--red);font-variant-numeric:tabular-nums}
+.mod-num{grid-row:1/4;font:400 34px/1 var(--font-display);color:var(--red);font-variant-numeric:tabular-nums}
 :root[data-theme="dark"] .mod-num{color:#ff6b6b}
-.mod-ico{grid-column:3;grid-row:1;width:64px;height:64px}
-.mod-ico img{width:64px;height:64px;object-fit:contain}
+.mod-ico{grid-column:3;grid-row:1;width:48px;height:48px}
+.mod-ico img{width:48px;height:48px;object-fit:contain}
 .mod-code{font:500 15px/1.3 var(--font-text);color:var(--red-deep);margin-bottom:4px}
-.mod-title{font:700 23px/1.18 var(--font-display);margin:0;color:var(--head);text-wrap:balance}
+.mod-title{font:700 19px/1.2 var(--font-display);margin:0;color:var(--head);text-wrap:balance}
 .mod-title a{color:inherit;text-decoration:none}
 .mod-title a::after{content:"";position:absolute;inset:0;border-radius:20px}
-.mod-sum{grid-column:2/4;font:400 16px/1.45 var(--font-text);color:var(--body);margin:12px 0 0}
-.mod-foot{grid-column:2/4;display:flex;align-items:center;gap:14px;margin-top:20px;font:500 14.5px var(--font-text);color:var(--muted);align-self:end}
+.mod-sum{grid-column:2/4;font:400 15px/1.45 var(--font-text);color:var(--body);margin:8px 0 0}
+.mod-foot{grid-column:2/4;display:flex;align-items:center;gap:14px;margin-top:14px;font:500 14px var(--font-text);color:var(--muted);align-self:end}
 .mod-bar{flex:1;max-width:150px;height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
 .mod-fill{height:100%;width:0%;background:#3e8635;transition:width .25s ease}
 .mod-pct{font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -87,20 +83,18 @@ HUB_EXTRA_CSS = r"""
 .mod-card:hover .mod-open{text-decoration:underline;text-underline-offset:4px}
 
 #modules{border-top:0;padding-top:20px}
-.hub-shell section h2{font-size:42px}
+.hub-shell section h2{font-size:28px}
 .hub-shell .sec-ico{display:none}
 .hub-kicker{font-size:19px;color:var(--red-deep);margin:8px 0 0}
 .hub-shell .rh-footer{margin:0}
 .hub-body .rh-footer{padding-left:128px}
 .hub-body .rh-footer .fmeta{margin:0 0 10px}
 
-@media(max-width:1180px){.track-bar{grid-template-columns:repeat(2,minmax(0,1fr))}.hub-hero{grid-template-columns:minmax(0,1fr) 340px}}
+@media(max-width:1180px){.track-bar{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){
   .hub-body::before{width:14px}
   .hub-body .topbar{padding-left:34px}
-  .hub-shell,.hub-body .rh-footer{padding-left:38px;padding-right:22px}
-  .hub-hero{grid-template-columns:1fr;min-height:0;padding:96px 0 28px}
-  .hub-photo{max-width:380px}
+  .hub-shell{padding-top:84px}.hub-shell,.hub-body .rh-footer{padding-left:38px;padding-right:22px}
   .mod-grid{grid-template-columns:1fr}
 }
 @media(max-width:600px){
@@ -113,8 +107,7 @@ HUB_EXTRA_CSS = r"""
   .hub-search{flex:1 1 100%}
   .hub-progress .hub-pbar{width:auto;flex:1}
   .hub-progress span{white-space:nowrap}
-  .hub-shell section h2{font-size:30px}
-  .hub-lock{margin-bottom:28px}
+  .hub-shell section h2{font-size:25px}
 }
 @media print{.hub-body::before{display:none}.hub-shell{padding:0}}
 """
@@ -245,13 +238,15 @@ def build_hub() -> Path:
             m["title"], m["category"], m["summary"],
             " ".join(m["capabilities"]), " ".join(m["prerequisites"]),
         ]).lower()
+        support = "".join(poc_theme.support_pill(k, short=True) for k in poc_theme.SUPPORT if (m.get("support") or {}).get(k))
+        support = f'<span class="mod-sup">{support}</span>' if support else ""
         cards_html.append(
             f'<article class="mod-card" id="card-{hlib.escape(m["id"])}" '
             f'data-id="{hlib.escape(m["id"])}" data-cat="{hlib.escape(m["category"])}" '
             f'data-search="{hlib.escape(search_blob)}" '
             f'data-storage="{hlib.escape(m["storageKey"])}" data-total="{int(m["totalSteps"])}">'
             f'<div class="mod-num">{hlib.escape(m["code"])}</div>'
-            f'<div><div class="mod-code">{hlib.escape(m["category"])}</div>'
+            f'<div><div class="mod-code">{hlib.escape(m["category"])}{support}</div>'
             f'<h3 class="mod-title"><a href="{hlib.escape(m["href"])}">{hlib.escape(m["title"])}</a></h3></div>'
             f'<div class="mod-ico"><img src="{ico_src}" alt=""></div>'
             f'<p class="mod-sum">{hlib.escape(m["summary"])}</p>'
@@ -297,8 +292,6 @@ make check
     )
 
     base = reg["platformBaseline"]
-    tile = poc_theme.data_uri("illustrations/red-hat-ai.webp", "image/webp")
-    photo = poc_theme.data_uri("illustrations/colleagues.webp", "image/webp")
     hub_js = f"""
 (function(){{
   var REG = {json.dumps(reg)};
@@ -493,16 +486,7 @@ make check
 </header>
 
 <div class="hub-shell">
-  <header class="hub-hero">
-    <div>
-      <div class="hub-lock rise"><img src="{tile}" alt=""><i></i><b>Red Hat AI</b></div>
-      <h1 class="rise" style="--i:1">{hlib.escape(reg["title"])}</h1>
-      <p class="hub-sub rise" style="--i:2">{hlib.escape(reg["subtitle"])}</p>
-      <div class="hub-progress rise" style="--i:3"><span>Your progress</span><span class="hub-pbar"><i id="hubBar"></i></span><strong id="hubKpiVal">0%</strong></div>
-    </div>
-    <img class="hub-photo on-light" src="{photo}" alt="Two Red Hat colleagues with laptops">
-    <img class="hub-photo hub-tile on-dark" src="{tile}" alt="">
-  </header>
+  {poc_theme.banner_html("", reg["title"], reg["subtitle"], '<div class="hub-progress"><span>Your progress</span><span class="hub-pbar"><i id="hubBar"></i></span><strong id="hubKpiVal">0%</strong></div>')}
 
   <section id="modules">
     <div class="sec-head">
@@ -522,6 +506,7 @@ make check
       <input class="hub-search" id="hubSearch" type="search" placeholder="Search modules…">
     </div>
 
+    <aside class="sup-legend"><span>{poc_theme.support_pill("tp", short=True)} includes Technology Preview features</span><span>{poc_theme.support_pill("dp", short=True)} includes Developer Preview features</span></aside>
     <div class="mod-grid">{"".join(cards_html)}</div>
   </section>
 
@@ -556,7 +541,7 @@ make check
 """
     out = poc_theme.SITE_DIR / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html_doc, encoding="utf-8")
+    out.write_text(poc_theme.mark_support(html_doc), encoding="utf-8")
     res = poc_theme.verify_html(out)
     print(json.dumps(res, indent=2))
     if res.get("status") != "PASS":

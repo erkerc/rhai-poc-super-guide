@@ -23,10 +23,16 @@
     "cluster-admin",
     "oc CLI or Web Console"
   ],
+  "support": {
+    "tp": [
+      "OLMv1 catalog, on by default in OpenShift 4.21 and later"
+    ],
+    "dp": [],
+    "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/installing_and_uninstalling_openshift_ai_self-managed/installing-and-deploying-openshift-ai_install"
+  },
   "storageKey": "rh_ai_poc_v1_operators",
   "totalSteps": 7,
   "navLabel": "00 · Platform & Operators (CLI / YAML)",
-  "art": "platform",
   "owner": "unassigned",
   "source": "build.py",
   "verification": {
