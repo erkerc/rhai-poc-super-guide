@@ -21,6 +21,7 @@ What may go into this repository, and how to support a claim. `make check` finds
 | Example values | `example.com`, `YOUR-ORG`, or a named placeholder |
 | Customer names, data, sizing, tickets or meeting notes | Never |
 | Credentials, kubeconfigs, pull secrets, API keys | Never, also not expired ones |
+| Preview features that are in the public documentation | Yes, with a label. See below |
 | Red Hat roadmaps, internal decks, unreleased features, internal pricing | Never |
 | Red Hat Knowledgebase solutions and articles | Link and summarize in your own words. Don't paste the text; it needs a subscription |
 | Personal or preview container images | Only when nothing supported works. Say so next to the image, and pin a digest |
@@ -54,4 +55,14 @@ Use these values in wiki frontmatter:
 
 ## Support labels
 
-Write Generally Available, Technology Preview or Developer Preview as the release notes do. If you can't find a label, say that you didn't find one. Never call a feature supported because it worked in a lab.
+Technology Preview and Developer Preview features may be in the guide, with a visible label. State the level that the release notes of the target release give:
+
+| Level | Meaning | How to mark it |
+| --- | --- | --- |
+| Generally Available | Supported for production | No label needed |
+| Technology Preview | No production SLA, might not be functionally complete | Write "Technology Preview" or "(TP)", or use a `[!TP]` box |
+| Developer Preview | Not supported by Red Hat, not for production | Write "Developer Preview" or "(DP)", or use a `[!DP]` box |
+
+The build turns the words into colored labels. Also list the features under `support` in `module.json`, with the source; `make check` fails if a page has a label and the list is empty. When a new release changes a level, update both.
+
+If you can't find a label, say that you didn't find one. Never call a feature supported because it worked in a lab.

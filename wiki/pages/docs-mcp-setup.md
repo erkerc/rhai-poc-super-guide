@@ -29,7 +29,7 @@ The repository already contains the configuration for most tools. Usually you on
 | Claude Code | `.mcp.json` | Start `claude` here, approve the server, type `/mcp`, choose **Authenticate** |
 | Codex | `.codex/config.toml` | Trust the project, then run `codex mcp login red-hat-documentation` |
 | Cursor | `.cursor/mcp.json` | Open the folder, enable the server in the MCP settings, sign in |
-| Antigravity | `.agents/mcp_config.json` | Open the folder as a trusted workspace, check **MCP Servers** or `/mcp`, sign in |
+| Antigravity | `.agents/mcp_config.json` | Open the folder as a trusted workspace, check **MCP Servers** or `/mcp`, sign in. It reads `AGENTS.md` by itself |
 | Gemini CLI | `.gemini/settings.json` | Start `gemini` here, run `/mcp auth red-hat-documentation` |
 | VS Code with GitHub Copilot | `.vscode/mcp.json` | Open the file, select **Start**, sign in |
 | OpenCode | None, see below | Add the server to your own configuration |

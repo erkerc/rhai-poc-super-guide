@@ -46,6 +46,8 @@ OpenShift AI ships a GA release about every three months. The [life-cycle page](
 | `partial` | Ran on the target release, with gaps listed in `knownGaps` | Yes. The gaps go into the release notes |
 | `verified` | A person ran every step on the target release | Yes |
 
+Preview features don't block a release. They need a correct label: compare `support` in `module.json` with the release notes.
+
 To verify a module:
 
 1. Compare it with the documentation of the target release. Fix what changed.
@@ -95,7 +97,7 @@ When a new minor release is GA:
 1. Release or close open work on the current minor.
 2. Create the branch for the old release: `git branch release-3.6 && git push origin release-3.6`.
 3. On a branch from `main`, run `python3 tools/release.py start 3.7`. It updates `guide.json` and sets every module to `needs-review`.
-4. Read the 3.7 release notes. Create a wiki page `rhoai-3.7-changes-from-3.6` and list the modules that each change affects.
+4. Read the 3.7 release notes, and update the preview labels in every `module.json`. Create a wiki page `rhoai-3.7-changes-from-3.6` and list the modules that each change affects.
 5. Check the supported OpenShift versions and the required operator versions. Update `platformBaseline` in `guide.json` and the channels in `gitops/versions.env`.
 6. Merge, then open one "Verify a module" issue per module.
 

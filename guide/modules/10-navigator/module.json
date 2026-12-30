@@ -8,14 +8,32 @@
   "category": "Demos",
   "href": "guides/navigator-demo-runbook.html",
   "icon": "ICO_STD_ARCHITECT",
-  "art": "people",
   "badgeType": "comp",
   "status": "Partly tested on RHOAI 3.6.0",
   "statusClass": "tp",
   "duration": "13 min live",
   "summary": "Size a coding assistant for 300 developers, review the plan, publish a model through MaaS and set a token limit. Works from the playground or any MCP client.",
-  "capabilities": ["Planner", "MCP clients", "MaaS publishing", "Demo script"],
-  "prerequisites": ["Module 01 MaaS", "A tool-calling model", "Cluster admin"],
+  "capabilities": [
+    "Planner",
+    "MCP clients",
+    "MaaS publishing",
+    "Demo script"
+  ],
+  "prerequisites": [
+    "Module 01 MaaS",
+    "A tool-calling model",
+    "Cluster admin"
+  ],
+  "support": {
+    "tp": [
+      "Custom endpoints in the playground",
+      "MCP gateway integration, if you use it"
+    ],
+    "dp": [
+      "Navigator, according to the Red Hat blog of August 7, 2026"
+    ],
+    "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes"
+  },
   "storageKey": "rh_ai_poc_v1_navigator",
   "totalSteps": 13,
   "owner": "unassigned",
@@ -23,17 +41,70 @@
   "page": {
     "h1": "Eight GPUs requested, one to order",
     "subtitle": "Run the Navigator demo: a sentence becomes a sized, governed model service on OpenShift AI.",
-    "badges": [["", "13 min live"], ["", "Nine preparation steps"], ["tp", "Partly tested"]],
-    "products": [["ICO_RH_OPENSHIFT", "OpenShift 4.22"], ["ICO_RH_AI", "OpenShift AI 3.6.0"]],
-    "components": [["ICO_COMP_PLUGIN", "rhoai-mcp (upstream)"], ["ICO_RH_CONNECTIVITY_LINK", "MaaS gateway"], ["ICO_STD_AI_EXP", "Gen AI studio"]]
+    "badges": [
+      [
+        "",
+        "13 min live"
+      ],
+      [
+        "",
+        "Nine preparation steps"
+      ],
+      [
+        "tp",
+        "Partly tested"
+      ]
+    ],
+    "products": [
+      [
+        "ICO_RH_OPENSHIFT",
+        "OpenShift 4.22"
+      ],
+      [
+        "ICO_RH_AI",
+        "OpenShift AI 3.6.0"
+      ]
+    ],
+    "components": [
+      [
+        "ICO_COMP_PLUGIN",
+        "rhoai-mcp (upstream)"
+      ],
+      [
+        "ICO_RH_CONNECTIVITY_LINK",
+        "MaaS gateway"
+      ],
+      [
+        "ICO_STD_AI_EXP",
+        "Gen AI studio"
+      ]
+    ]
   },
   "variables": {
-    "domain": {"label": "Apps domain", "default": "apps.cluster.example.com"},
-    "api": {"label": "API server host", "default": "api.cluster.example.com"},
-    "group": {"label": "Group and subscription name", "default": "navigator-demo-coders"},
-    "live": {"label": "Name of the model deployed live", "default": "coder-standin"},
-    "llmhost": {"label": "Host of the shared model", "default": "llm.example.com"},
-    "llmid": {"label": "Model id at that host", "default": "glm-5.3-flash"}
+    "domain": {
+      "label": "Apps domain",
+      "default": "apps.cluster.example.com"
+    },
+    "api": {
+      "label": "API server host",
+      "default": "api.cluster.example.com"
+    },
+    "group": {
+      "label": "Group and subscription name",
+      "default": "navigator-demo-coders"
+    },
+    "live": {
+      "label": "Name of the model deployed live",
+      "default": "coder-standin"
+    },
+    "llmhost": {
+      "label": "Host of the shared model",
+      "default": "llm.example.com"
+    },
+    "llmid": {
+      "label": "Model id at that host",
+      "default": "glm-5.3-flash"
+    }
   },
   "verification": {
     "status": "partial",

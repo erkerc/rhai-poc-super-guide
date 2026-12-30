@@ -41,6 +41,7 @@ The template shows every field. The ones that matter most:
 - `id` and `storageKey` never change after a release. Readers' progress is stored under them.
 - `totalSteps` must match the number of sections marked `step`.
 - `variables` creates input fields. `{{name}}` in the text and in code shows the value that the reader typed.
+- `support` lists the preview features that the module covers: `tp`, `dp` and the `source` URL. The page shows them under the banner, and the hub card gets a label.
 - `verification` is explained in [[release-management]].
 
 ## content.md
@@ -51,7 +52,7 @@ A section starts with a level 2 heading and attributes:
 ## Enable MIG {#mig step kicker="Partition" icon="ICO_STD_HIERARCHY" nav="Enable MIG" num="2"}
 ```
 
-`step` adds the Done box and counts toward progress. Leave it out for reference sections. `icon` is one of the `ICO_` names that `load_brand_assets()` in `poc_theme.py` returns.
+`step` adds the Done box and counts toward progress. Leave it out for reference sections. `icon` is a path under `wiki/assets/icons`, such as `hardware/gpu`; find one with `python3 tools/assets.py find gpu`. The older `ICO_` names still work.
 
 | You write | You get |
 | --- | --- |
@@ -60,6 +61,8 @@ A section starts with a level 2 heading and attributes:
 | `yaml title="x.yaml" file="../../manifests/topic/x.yaml"` with an empty body | The content of that file |
 | A fenced block with `prompt` | Text to paste into a chat |
 | `> [!NOTE] Title`, `TIP`, `WARNING`, `CAUTION` or `SAY` | A colored box. `SAY` is for presenter lines |
+| `> [!TP] Title` or `> [!DP] Title` | A box with the Technology Preview or Developer Preview label |
+| `![Text](path)` | A picture, built into the page. See [[brand-assets]] |
 | `<details><summary>Title</summary>` … `</details>` | A collapsed section. Don't nest them |
 | `<!-- tabs -->`, `#### Tab: Name`, `<!-- /tabs -->` | Tabs |
 | `<!-- diagram: diagram.svg \| Title \| Subtitle \| Text -->` | A diagram with an inspector bar |

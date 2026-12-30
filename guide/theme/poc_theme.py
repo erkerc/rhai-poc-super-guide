@@ -54,11 +54,6 @@ def load_brand_assets() -> dict[str, str]:
     return assets
 
 
-ILLUSTRATIONS = {
-    "platform": ("illustrations/red-hat-ai.webp", "tile"),
-    "governed": ("illustrations/shield.webp", ""),
-    "people": ("illustrations/workspace.webp", ""),
-}
 def data_uri(rel: str, mime: str) -> str:
     return f"data:{mime};base64," + base64.b64encode((BRAND_DIR / rel).read_bytes()).decode("ascii")
 
@@ -85,16 +80,66 @@ def font_css() -> str:
 SHARED_CSS = font_css() + (GUIDE_DIR / "theme/deck.css").read_text(encoding="utf-8")
 
 
-def module_art_html(module_id: str) -> str:
-    """Illustration for a module opening; dark theme swaps photos for the transparent Red Hat AI tile."""
-    rel, cls = ILLUSTRATIONS[next((m["art"] for m in load_registry()["modules"] if m["id"] == module_id), "platform")]
-    tile = data_uri(ILLUSTRATIONS["platform"][0], "image/webp")
-    if cls == "tile":
-        return f'<img class="mast-art tile" src="{tile}" alt="">'
+RELEASE_NOTES = "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes"
+
+
+def banner_html(code: str, title: str, subtitle: str, extra: str = "") -> str:
+    """Compact Red Hat AI banner: dark, with the product tile on the right."""
+    eye = f'<span class="bn-code">{hlib.escape(code)}</span>' if code else ""
     return (
-        f'<img class="mast-art on-light" src="{data_uri(rel, "image/webp")}" alt="">'
-        f'<img class="mast-art tile on-dark" src="{tile}" alt="">'
+        f'<header class="banner"><div class="bn-text"><p class="bn-eye">Red Hat AI{eye}</p>'
+        f'<h1>{hlib.escape(title)}</h1><p class="bn-sub">{hlib.escape(subtitle)}</p>{extra}</div>'
+        f'<img class="bn-art" src="{data_uri("illustrations/red-hat-ai-dark.webp", "image/webp")}" alt=""></header>'
     )
+
+
+SUPPORT = {
+    "tp": ("Technology Preview", "Not covered by production SLAs, and might not be functionally complete."),
+    "dp": ("Developer Preview", "Not supported by Red Hat. Don't use it for production."),
+}
+
+
+def support_pill(level: str, short: bool = False) -> str:
+    name = SUPPORT[level][0]
+    return f'<span class="sup {level}" title="{name}">{level.upper() if short else name}</span>'
+
+
+def support_html(module: dict) -> str:
+    """The preview features of a module, from "support" in module.json."""
+    support = module.get("support") or {}
+    rows = "".join(
+        f'<div class="sup-row {k}">{support_pill(k)}<div><p class="sup-list">{" · ".join(hlib.escape(x) for x in support[k])}</p>'
+        f'<p class="sup-why">{hlib.escape(SUPPORT[k][1])}</p></div></div>' for k in SUPPORT if support.get(k))
+    if not rows:
+        return ""
+    sources = [support["source"]] if isinstance(support["source"], str) else support["source"]
+    links = " ".join(f'<a href="{hlib.escape(u)}">Source{f" {i}" if len(sources) > 1 else ""}</a>' for i, u in enumerate(sources, 1))
+    return (f'<aside class="support" aria-label="Preview features"><p class="sup-h">Preview features in this module '
+            f'{links}</p>{rows}</aside>')
+
+
+_SUPPORT_WORDS = re.compile(r"(?P<tp>(?i:Tech(?:nology)? Preview)|\(TP\)|\bTP\b(?!=))|(?P<dp>(?i:Dev(?:eloper)? Preview)|\(DP\)|\bDP\b)")
+_SUPPORT_SKIP = {"pre", "code", "svg", "script", "style", "select", "title", "head", "aside", "textarea", "a"}
+
+
+def mark_support(doc: str) -> str:
+    """Turn every written support label into a colored pill, outside code, diagrams and existing chips."""
+    doc = re.sub(r'<span class="chip (?:tp|d|dark)">\s*(Tech(?:nology)? Preview|TP)\s*</span>', support_pill("tp"), doc)
+    doc = re.sub(r'<span class="chip (?:tp|d|dark)">\s*(Dev(?:eloper)? Preview|DP)\s*</span>', support_pill("dp"), doc)
+    out, skip = [], []
+    for part in re.split(r"(<!--.*?-->|<[^>]+>)", doc, flags=re.S):
+        tag = re.match(r"<(/?)([a-zA-Z][\w-]*)", part)
+        if tag:
+            name = tag[2].lower()
+            if skip and name == skip[-1]:
+                skip.append(name) if not tag[1] else skip.pop()
+            elif not skip and not tag[1] and not part.endswith("/>") and (
+                    name in _SUPPORT_SKIP or (name == "span" and re.search(r'class="(?:chip|sup)[ "]', part))):
+                skip.append(name)
+        elif not skip and part:
+            part = _SUPPORT_WORDS.sub(lambda m: support_pill(m.lastgroup, short=len(m[0]) <= 4), part)
+        out.append(part)
+    return "".join(out)
 
 
 # Diagram recolor: old palette -> session-deck palette. Labels and structure are untouched.
@@ -928,7 +973,8 @@ def render_subguide(
     sections_html = deck_svgs(_compact_sections(sections_html) if compact else sections_html)
 
     registry = load_registry()
-    module_code = next(m["code"] for m in registry["modules"] if m["id"] == module_id)
+    module = next(m for m in registry["modules"] if m["id"] == module_id)
+    module_code = module["code"]
     rhoai = registry["platformBaseline"]["rhoai"].rsplit(".", 1)[0]
 
     doc = f"""<!doctype html>
@@ -967,21 +1013,14 @@ def render_subguide(
     {rail_html}
   </aside>
   <main class="main">
-    <header class="mast">
-      <div>
-      <div class="mast-line"></div>
-      <p class="mast-num rise">{hlib.escape(module_code)}</p>
-      <h1 class="rise" style="--i:1">{hlib.escape(h1)}</h1>
-      <p class="mast-sub rise" style="--i:2">{hlib.escape(subtitle)}</p>
-      <details class="module-platform"><summary>Platform details</summary>
+    {banner_html(module_code, h1, subtitle)}
+    <details class="module-platform"><summary>Platform details</summary>
       <div class="mast-meta">{badges_html}</div>
       <div class="stack-strip">
         <div class="stack-grp"><span class="stack-lbl">Products</span>{sku_html}</div>
         <div class="stack-grp"><span class="stack-lbl">Components</span>{comp_html}</div>
       </div></details>
-      </div>
-      {module_art_html(module_id)}
-    </header>
+    {support_html(module)}
 
     {verified_html}
     {sections_html}
@@ -1016,7 +1055,7 @@ def render_subguide(
     )
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(doc, encoding="utf-8")
+    out_path.write_text(mark_support(doc), encoding="utf-8")
     return out_path
 
 

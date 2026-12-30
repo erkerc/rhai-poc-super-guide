@@ -23,10 +23,21 @@
     "Provider API Keys",
     "externalModels UI Flag"
   ],
+  "support": {
+    "tp": [
+      "Managing external models in the dashboard",
+      "External models for non-default tenants",
+      "MaaS Portal",
+      "Embedding models through MaaS",
+      "Inference priority for subscriptions",
+      "Praxis ExtProc"
+    ],
+    "dp": [],
+    "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes"
+  },
   "storageKey": "rh_ai_poc_v1_external-models",
   "totalSteps": 7,
   "navLabel": "08 · External Models (OpenAI & Claude)",
-  "art": "platform",
   "owner": "unassigned",
   "source": "build.py",
   "verification": {

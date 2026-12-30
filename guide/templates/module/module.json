@@ -8,14 +8,25 @@
   "category": "Serving",
   "href": "guides/my-topic-runbook.html",
   "icon": "ICO_STD_CHECKLIST",
-  "art": "platform",
   "badgeType": "comp",
   "status": "Draft",
   "statusClass": "tp",
   "duration": "30 min",
   "summary": "One sentence: what the reader will have at the end.",
-  "capabilities": ["First capability", "Second capability"],
-  "prerequisites": ["Module 01 MaaS"],
+  "capabilities": [
+    "First capability",
+    "Second capability"
+  ],
+  "prerequisites": [
+    "Module 01 MaaS"
+  ],
+  "support": {
+    "tp": [
+      "A Technology Preview feature that the module uses"
+    ],
+    "dp": [],
+    "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes"
+  },
   "storageKey": "rh_ai_poc_v1_my-topic",
   "totalSteps": 2,
   "owner": "your-github-handle",
@@ -23,12 +34,38 @@
   "page": {
     "h1": "Page heading",
     "subtitle": "One or two sentences under the heading.",
-    "badges": [["", "30 min"], ["tp", "Not run on a cluster yet"]],
-    "products": [["ICO_RH_OPENSHIFT", "OpenShift 4.22"], ["ICO_RH_AI", "OpenShift AI 3.6"]],
-    "components": [["ICO_COMP_OPERATOR", "Operator that you need"]]
+    "badges": [
+      [
+        "",
+        "30 min"
+      ],
+      [
+        "tp",
+        "Not run on a cluster yet"
+      ]
+    ],
+    "products": [
+      [
+        "ICO_RH_OPENSHIFT",
+        "OpenShift 4.22"
+      ],
+      [
+        "ICO_RH_AI",
+        "OpenShift AI 3.6"
+      ]
+    ],
+    "components": [
+      [
+        "ICO_COMP_OPERATOR",
+        "Operator that you need"
+      ]
+    ]
   },
   "variables": {
-    "domain": {"label": "Apps domain", "default": "apps.cluster.example.com"}
+    "domain": {
+      "label": "Apps domain",
+      "default": "apps.cluster.example.com"
+    }
   },
   "verification": {
     "status": "not-run",

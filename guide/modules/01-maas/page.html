@@ -74,12 +74,7 @@
 <main class="main">
 <div class="wrap">
 
-<header class="mast"><div>
-<div class="mast-line"></div>
-<p class="mast-num rise">01</p>
-<h1 class="rise" style="--i:1">Models as a Service</h1>
-<p class="mast-sub rise" style="--i:2">Publish a model and call it with a subscription key.</p>
-</div><img class="mast-art on-light" src="__ART_GOVERNED__" alt=""><img class="mast-art tile on-dark" src="__ART_PLATFORM__" alt=""></header>
+<!-- build:banner -->
 
 <details class="fold ok">
   <summary><span class="s-left"><span class="chev">▸</span><span>Live-cluster validated end-to-end — RHOAI 3.5.4 + OCP 4.22 + RHCL 1.5.0 + Loki 6.7.0 (2026-12-01) <span class="chip v">verified</span> <span class="chip d">docs 3.5</span></span></span><span class="s-hint">Details</span></summary>
@@ -216,7 +211,7 @@
       <g class="diag-node" tabindex="0" data-diag="d1" data-node="extmodel">
         <rect x="836" y="166" width="106" height="56" rx="9" fill="var(--warn-soft)" stroke="#a35200" stroke-dasharray="3 2"/>
         <text x="889" y="191" text-anchor="middle" class="svg-box-t" style="font-size:11.5px;fill:var(--warn-deep)">ExternalModel</text>
-        <text x="889" y="209" text-anchor="middle" class="svg-box-s">Cloud API (TP)</text>
+        <text x="889" y="209" text-anchor="middle" class="svg-box-s">Cloud API</text>
       </g>
 
       <!-- NS 4: Control & Tenant Plane -->
@@ -1126,7 +1121,7 @@ oc label namespace llm opendatahub.io/dashboard=true --overwrite</code></pre></d
   <div class="tab-bar">
     <button type="button" class="tab-btn active" data-tab="m-sim">Example A · CPU Simulator</button>
     <button type="button" class="tab-btn" data-tab="m-cpu">Example B · Real CPU LLM (Qwen3)</button>
-    <button type="button" class="tab-btn" data-tab="m-ext">Example C · External API (TP)</button>
+    <button type="button" class="tab-btn" data-tab="m-ext">Example C · External API</button>
   </div>
   <div class="tab-panel active" data-panel="m-sim">
 <details class="fold code-fold">
@@ -1222,8 +1217,8 @@ oc get pods -n llm</code></pre></div>
   </div>
   <div class="tab-panel" data-panel="m-ext">
     <details class="fold code-fold">
-  <summary><span class="s-left"><span class="chev">▸</span><span>ExternalProvider + ExternalModel — govern external Cloud APIs (TP)</span><span class="s-meta">(17 lines)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
-<div class="code"><div class="code-head"><span class="code-label">ExternalProvider + ExternalModel — govern external Cloud APIs (TP)</span><button class="copy">Copy</button></div><pre><code>oc create secret generic openai-provider-key -n llm --from-literal=api-key=<span class="t-s">"sk-REPLACE-ME"</span>
+  <summary><span class="s-left"><span class="chev">▸</span><span>ExternalProvider + ExternalModel — govern external Cloud APIs (GA in 3.6)</span><span class="s-meta">(17 lines)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
+<div class="code"><div class="code-head"><span class="code-label">ExternalProvider + ExternalModel — govern external Cloud APIs (GA in 3.6)</span><button class="copy">Copy</button></div><pre><code>oc create secret generic openai-provider-key -n llm --from-literal=api-key=<span class="t-s">"sk-REPLACE-ME"</span>
 oc apply -f - <span class="t-s">&lt;&lt;'EOF'</span>
 <span class="t-k">apiVersion</span>: inference.opendatahub.io/v1alpha1
 <span class="t-k">kind</span>: ExternalProvider
@@ -1908,7 +1903,7 @@ oc exec -n kuadrant-system statefulset/redis -- \
       <g class="diag-node" tabindex="0" data-diag="d3" data-node="o-logflag">
         <rect x="14" y="114" width="192" height="66" rx="9" fill="var(--warn-soft)" stroke="#a35200" stroke-dasharray="4 2"/>
         <text x="110" y="143" text-anchor="middle" class="svg-box-t" style="fill:var(--warn-deep)">usageLogging: true</text>
-        <text x="110" y="162" text-anchor="middle" class="svg-box-s">Optional (TP)</text>
+        <text x="110" y="162" text-anchor="middle" class="svg-box-s">Optional</text>
       </g>
 
       <g class="diag-node" tabindex="0" data-diag="d3" data-node="o-otel">
@@ -1987,7 +1982,7 @@ oc patch maastenantconfig default-tenant -n models-as-a-service --type=merge -p 
   }}
 }'</span>
 
-<span class="t-c"># 3. Optional: per-request usage logs (Tech Preview)</span>
+<span class="t-c"># 3. Optional: per-request usage logs (GA in 3.6)</span>
 oc patch configs.maas.opendatahub.io default --type=merge -p <span class="t-s">'{"spec":{"usageLogging":true}}'</span></code></pre></div>
 </details>
 
@@ -2152,7 +2147,7 @@ oc exec -n redhat-ods-monitoring statefulset/prometheus-data-science-monitorings
 </details>
 
 <details class="fold ok" id="enable-logging">
-  <summary><span class="s-left"><span class="chev">▸</span><span>Minimal Usage Logging · <code>LokiStack/usage</code> (<code>1x.demo</code> + NooBaa S3) <span class="chip v">verified</span> <span class="chip tp">Tech Preview</span></span></span><span class="s-hint">Expand full guide</span></summary>
+  <summary><span class="s-left"><span class="chev">▸</span><span>Minimal Usage Logging · <code>LokiStack/usage</code> (<code>1x.demo</code> + NooBaa S3) <span class="chip v">verified</span> <span class="chip v">GA in 3.6</span></span></span><span class="s-hint">Expand full guide</span></summary>
   <div class="fold-body">
 <p>Enabling <code>usageLogging: true</code> turns on per-request structured access logs (<code>EnvoyFilter/maas-model-access-logs</code> → <code>OpenTelemetryCollector/usage-logs</code> → <code>LokiStack/usage</code>), powering <code>dashboard-4-maas-usage-logs-admin</code> and <code>dashboard-5-maas-usage-logs</code> (multi-tenant). <strong>Live-validated 2026-12-01</strong> with minimal <code>size: 1x.demo</code> LokiStack + NooBaa S3 on RHOAI 3.5.4 + Loki Operator 6.7.0 + OTel Operator 0.158.0 (OpenShift Logging Operator is <em>not</em> needed; Loki Operator auto-creates <code>usage-gateway-ca-bundle</code> and MaaS auto-provisions collector RBAC).</p>
 <div class="mini-note ok">
@@ -2357,7 +2352,7 @@ echo <span class="t-s">"--- dashboards"</span>; oc get persesdashboard -A</code>
 <tr><td>Canonical model ID; dual <code>/v1</code> and <code>/maas-api/v1</code> paths</td><td><span class="chip v">verified</span></td><td><code>maasmodelref_types.go</code>; the HTTPRoute's four rules</td></tr>
 <tr><td>Limitador storage shape; Secret key <code>URL</code>; SSA does not revert</td><td><span class="chip v">verified</span></td><td>limitador-operator 0.17.4; kuadrant-operator 1.4.7 reconciler</td></tr>
 <tr><td>Metric names (<code>authorized_hits_total</code>, <code>authorized_calls_total</code>, <code>limited_calls_total</code>), TelemetryPolicy</td><td><span class="chip v">verified</span> <span class="chip d">docs 3.5</span></td><td>Live-validated 2026-12-01 via Thanos Querier (<code>141</code> tok, <code>5</code> calls, <code>1</code> limited) + Official 3.5 §1.18</td></tr>
-<tr><td>Minimal LokiStack (<code>1x.demo</code> + NooBaa S3 + <code>usageLogging: true</code>) &amp; Perses datasources</td><td><span class="chip v">verified</span> <span class="chip tp">TP</span></td><td>Live-validated 2026-12-01 on RHOAI 3.5.4 + Loki 6.7.0 + OTel 0.158.0 (real <code>hit</code> &amp; <code>rate_limit</code> records queried)</td></tr>
+<tr><td>Minimal LokiStack (<code>1x.demo</code> + NooBaa S3 + <code>usageLogging: true</code>) &amp; Perses datasources</td><td><span class="chip v">verified</span> <span class="chip v">GA in 3.6</span></td><td>Live-validated 2026-12-01 on RHOAI 3.5.4 + Loki 6.7.0 + OTel 0.158.0 (real <code>hit</code> &amp; <code>rate_limit</code> records queried)</td></tr>
 <tr><td>ClusterIP + <code>passthrough</code> Route, RHCL 1.5.0 CPU bump, Redis <code>run-redis</code>, 3.5.4 CEL</td><td><span class="chip v">verified</span></td><td>Live-validated 2026-12-01 on OCP 4.22.22 + RHOAI 3.5.4 + RHCL 1.5.0</td></tr>
 <tr><td>Two Perses UIs; RHOAI uses the <code>dashboard-</code> prefix</td><td><span class="chip v">verified</span></td><td><code>odh-dashboard</code> <code>packages/observability</code>; COO <code>uiplugin</code> types</td></tr>
 <tr><td><code>UIPlugin type: Dashboards</code> deprecated</td><td><span class="chip v">verified</span></td><td>COO source — auto-deleted on upgrade</td></tr>
@@ -2418,7 +2413,7 @@ echo <span class="t-s">"--- dashboards"</span>; oc get persesdashboard -A</code>
       'redis':      { tag:'kuadrant-system', title:'Redis 7 (RHEL 9 · AOF)', html:'StatefulSet backing <code>Limitador.spec.storage.redis</code> via Secret key <code>URL</code> so active token budgets survive pod restarts, rollouts, and node drains.' },
       'llmisvc':    { tag:'llm', title:'LLMInferenceService (KServe / llm-d)', html:'Serves either the instant CPU simulator (<code>llm-d-inference-sim:v0.8.2</code>, <code>storageInitializer: false</code>) or real vLLM CPU/GPU models. Points explicitly at <code>maas-default-gateway</code>.' },
       'modelref':   { tag:'llm', title:'MaaSModelRef', html:'Registers an on-cluster or external model with MaaS and carries catalog annotations (display name, capabilities). Moves from <code>Pending</code> to <code>Ready</code> once paired with Subscription + AuthPolicy.' },
-      'extmodel':   { tag:'llm · Tech Preview', title:'ExternalProvider & ExternalModel', html:'Routes third-party APIs (OpenAI, Azure OpenAI, AWS Bedrock, Vertex AI, Anthropic) through the exact same MaaS gateway, API keys, token budgets, and showback dashboards.' },
+      'extmodel':   { tag:'llm · GA in 3.6', title:'ExternalProvider & ExternalModel', html:'Routes third-party APIs (OpenAI, Azure OpenAI, AWS Bedrock, Vertex AI, Anthropic) through the exact same MaaS gateway, API keys, token budgets, and showback dashboards.' },
       'maas-api':   { tag:'redhat-ai-gateway-infra', title:'maas-api', html:'Handles API key mint/search/revoke, <code>/v1/models</code> discovery, SAR admin checks, and exports RHOAI 3.5 per-tenant metrics (<code>maas_api_http_requests_total</code>, <code>maas_api_key_validation_total</code>).' },
       'postgres':   { tag:'redhat-ai-gateway-infra', title:'PostgreSQL 16 (RHEL 9)', html:'Required (PG 14+) for API key hash &amp; audit persistence. Connected via Secret <code>maas-db-config</code> (<code>DB_CONNECTION_URL</code>) before enabling MaaS; migrations run automatically.' },
       'controller': { tag:'redhat-ai-gateway-infra', title:'maas-controller', html:'Reconciles <code>MaasTenantConfig</code>, <code>MaaSSubscription</code>, <code>MaaSAuthPolicy</code>, and <code>MaaSModelRef</code> into Kuadrant <code>AuthPolicy</code>, <code>TokenRateLimitPolicy</code>, <code>TelemetryPolicy</code>, and <code>HTTPRoute</code>.' },
@@ -2443,7 +2438,7 @@ echo <span class="t-s">"--- dashboards"</span>; oc get persesdashboard -A</code>
       'o-counters': { tag:'Metrics', title:'Limitador & maas-api Counters', html:'Always query <code>_total</code> names: <code>authorized_hits_total</code> (only one with <code>model</code> label), <code>authorized_calls_total</code>, <code>limited_calls_total</code>, and 3.5 per-tenant <code>maas_api_*</code>.' },
       'o-prom':     { tag:'redhat-ods-monitoring', title:'COO MonitoringStack', html:'Backed by DSCI <code>spec.monitoring.metrics</code>. Historical series are not rewritten after flipping <code>captureUser</code> — send fresh traffic and wait ~60s (2 scrapes).' },
       'o-perses':   { tag:'RHOAI Console', title:'data-science-perses (Usage Tab)', html:'Renders <code>dashboard-3-maas-usage-admin</code> under <em>Observe &amp; monitor → Dashboard → Usage</em>. Designed for showback + CSV export (not billing-grade invoicing).' },
-      'o-logflag':  { tag:'Tech Preview', title:'usageLogging: true', html:'Optional flag on <code>configs.maas.opendatahub.io/default</code> enabling per-request structured OTLP logs (<code>model</code>, <code>subscription</code>, <code>key_name</code>, <code>user_id</code>).' },
+      'o-logflag':  { tag:'GA in 3.6', title:'usageLogging: true', html:'Optional flag on <code>configs.maas.opendatahub.io/default</code> enabling per-request structured OTLP logs (<code>model</code>, <code>subscription</code>, <code>key_name</code>, <code>user_id</code>).' },
       'o-otel':     { tag:'redhat-ods-monitoring', title:'OTel Collector (usage-logs)', html:'Hardcoded to export OTLP HTTP to <code>https://usage-gateway-http.${NAMESPACE}.svc:8080/api/logs/v1/application/otlp</code> using ServiceAccount bearer auth.' },
       'o-loki':     { tag:'External Prerequisite', title:'LokiStack (Not Deployed by MaaS)', html:'Requires Loki Operator + OpenShift Logging Operator + S3 storage + a <code>LokiStack</code> (<code>1x.demo</code>) exposed as <code>usage-gateway-http</code> + <code>usage-gateway-ca-bundle</code> ConfigMap.' },
       'o-logdash':  { tag:'Log Dashboards', title:'dashboard-4 & 5 (usage-logs)', html:'Backed by <code>PersesDatasource/usage-logs-all</code>. Stays <code>Degraded (ca-bundle not found)</code> if no LokiStack is present — treat as a stretch goal for a 2h PoC.' }

@@ -23,6 +23,20 @@
     "MCP Gateway (optional)",
     "TrustyAI Operator"
   ],
+  "support": {
+    "tp": [
+      "OpenShell",
+      "Playground tracing, guardrails and custom endpoints",
+      "Document attachments in the playground",
+      "Graph-based retrieval and starter kits in AutoRAG"
+    ],
+    "dp": [
+      "Saving and deploying playground agents",
+      "External vector stores",
+      "OGX behind Praxis"
+    ],
+    "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes"
+  },
   "storageKey": "rh_ai_poc_v1_agents",
   "totalSteps": 7,
   "clusterFiles": [
@@ -39,7 +53,6 @@
   },
   "verificationScript": "check_ogx_mcp.py",
   "navLabel": "04 · Agent Management",
-  "art": "governed",
   "owner": "unassigned",
   "source": "build.py",
   "verification": {

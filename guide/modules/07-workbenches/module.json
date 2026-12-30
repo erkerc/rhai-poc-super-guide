@@ -23,10 +23,18 @@
     "HardwareProfile",
     "RWX/RWO Storage"
   ],
+  "support": {
+    "tp": [
+      "Gateway API ingress sharding"
+    ],
+    "dp": [
+      "Workbenches 2.0"
+    ],
+    "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes"
+  },
   "storageKey": "rh_ai_poc_v1_workbenches",
   "totalSteps": 8,
   "navLabel": "07 · Workbenches & IDEs",
-  "art": "people",
   "owner": "unassigned",
   "source": "build.py",
   "verification": {

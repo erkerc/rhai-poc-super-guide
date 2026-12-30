@@ -23,6 +23,16 @@
     "RHCL / Kuadrant",
     "Gateway API"
   ],
+  "support": {
+    "tp": [
+      "MCP Catalog in AI hub",
+      "MCP gateway integration"
+    ],
+    "dp": [
+      "Saved playground agents"
+    ],
+    "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes"
+  },
   "storageKey": "rh_ai_poc_v1_mcp",
   "totalSteps": 9,
   "clusterFiles": [
@@ -39,7 +49,6 @@
   },
   "verificationScript": "check_ogx_mcp.py",
   "navLabel": "03 · MCP Management",
-  "art": "governed",
   "owner": "unassigned",
   "source": "build.py",
   "verification": {

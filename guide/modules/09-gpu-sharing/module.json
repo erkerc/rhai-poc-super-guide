@@ -8,14 +8,34 @@
   "category": "Infrastructure",
   "href": "guides/gpu-sharing-runbook.html",
   "icon": "ICO_STD_HIERARCHY",
-  "art": "platform",
   "badgeType": "comp",
   "status": "Documentation-derived, not run on a cluster",
   "statusClass": "tp",
   "duration": "45–60 min",
   "summary": "Partition H100, H200 and B300 GPUs with MIG, oversubscribe them with time-slicing, and publish each slice as a hardware profile.",
-  "capabilities": ["MIG layouts", "Time-slicing", "Hardware profiles", "Slice explorer"],
-  "prerequisites": ["NFD Operator", "NVIDIA GPU Operator", "H100, H200 or B300 nodes"],
+  "capabilities": [
+    "MIG layouts",
+    "Time-slicing",
+    "Hardware profiles",
+    "Slice explorer"
+  ],
+  "prerequisites": [
+    "NFD Operator",
+    "NVIDIA GPU Operator",
+    "H100, H200 or B300 nodes"
+  ],
+  "support": {
+    "tp": [
+      "DRA for MIG in hardware profiles, mentioned but not used"
+    ],
+    "dp": [
+      "Kueue options in the dashboard"
+    ],
+    "source": [
+      "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes",
+      "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/reference-dashboard_reference_details"
+    ]
+  },
   "storageKey": "rh_ai_poc_v1_gpu-sharing",
   "totalSteps": 6,
   "owner": "unassigned",
@@ -23,14 +43,58 @@
   "page": {
     "h1": "Share H100, H200 and B300 GPUs",
     "subtitle": "Partition GPUs with MIG, oversubscribe them with time-slicing, and publish each slice as an OpenShift AI hardware profile.",
-    "badges": [["", "OpenShift 4.20+"], ["", "GPU Operator 25.10+ for B300"], ["tp", "Not run on a cluster yet"]],
-    "products": [["ICO_RH_OPENSHIFT", "OpenShift 4.20+"], ["ICO_RH_AI", "OpenShift AI 3.6"]],
-    "components": [["ICO_STD_GPU", "NVIDIA GPU Operator"], ["ICO_COMP_OPERATOR", "Node Feature Discovery"], ["ICO_COMP_ORCHESTRATOR", "Red Hat build of Kueue (optional)"]]
+    "badges": [
+      [
+        "",
+        "OpenShift 4.20+"
+      ],
+      [
+        "",
+        "GPU Operator 25.10+ for B300"
+      ],
+      [
+        "tp",
+        "Not run on a cluster yet"
+      ]
+    ],
+    "products": [
+      [
+        "ICO_RH_OPENSHIFT",
+        "OpenShift 4.20+"
+      ],
+      [
+        "ICO_RH_AI",
+        "OpenShift AI 3.6"
+      ]
+    ],
+    "components": [
+      [
+        "ICO_STD_GPU",
+        "NVIDIA GPU Operator"
+      ],
+      [
+        "ICO_COMP_OPERATOR",
+        "Node Feature Discovery"
+      ],
+      [
+        "ICO_COMP_ORCHESTRATOR",
+        "Red Hat build of Kueue (optional)"
+      ]
+    ]
   },
   "variables": {
-    "H100": {"label": "H100 product label", "default": "NVIDIA-H100-80GB-HBM3"},
-    "H200": {"label": "H200 product label", "default": "H200_PRODUCT_LABEL"},
-    "B300": {"label": "B300 product label", "default": "B300_PRODUCT_LABEL"}
+    "H100": {
+      "label": "H100 product label",
+      "default": "NVIDIA-H100-80GB-HBM3"
+    },
+    "H200": {
+      "label": "H200 product label",
+      "default": "H200_PRODUCT_LABEL"
+    },
+    "B300": {
+      "label": "B300 product label",
+      "default": "B300_PRODUCT_LABEL"
+    }
   },
   "verification": {
     "status": "not-run",

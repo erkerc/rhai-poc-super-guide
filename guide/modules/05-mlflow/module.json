@@ -23,6 +23,15 @@
     "PostgreSQL + S3",
     "MaaS API Key"
   ],
+  "support": {
+    "tp": [
+      "Skill Registry",
+      "Data Registry",
+      "Playground tracing"
+    ],
+    "dp": [],
+    "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes"
+  },
   "storageKey": "rh_ai_poc_v1_mlflow",
   "totalSteps": 7,
   "clusterFiles": [
@@ -37,7 +46,6 @@
     "Model Registry": "https://demo-route-4.apps.example.com/k8s/ns/rhoai-model-registries/deployments/poc-registry"
   },
   "navLabel": "05 · MLflow & Model Registry",
-  "art": "people",
   "owner": "unassigned",
   "source": "build.py",
   "verification": {

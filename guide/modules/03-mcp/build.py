@@ -409,8 +409,8 @@ def build_sections() -> str:
 </table>
 </div>
 <div class="mini-note warn">
-  <h5>Technology Preview Scope (State Upfront to Customers)</h5>
-  MCP Lifecycle Operator, AI Hub MCP Catalog, and MCP Gateway Operator are all <strong>Technology Preview</strong> in RHOAI 3.5 / RHCL 1.4 (no production SLA, <code>v1alpha1</code> CRDs without backwards-compatibility guarantee). Saved Gen AI Playground agents are <strong>Developer Preview</strong>.
+  <h5>What to tell customers about support</h5>
+  The MCP Lifecycle Operator is <strong>Generally Available</strong> in RHOAI 3.6, for lifecycle management only. Its MCP gateway integration and the AI Hub MCP Catalog are <strong>Technology Preview</strong>. In 3.5, all three were Technology Preview. Saved Gen AI Playground agents are <strong>Developer Preview</strong>.
 </div>
 """
 
