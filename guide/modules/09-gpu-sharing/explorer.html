@@ -1,0 +1,29 @@
+<style>
+.mig-x{background:var(--card);border-radius:var(--radius);padding:24px 26px 28px;margin:20px 0 26px}
+.mig-x .seg{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.mig-x .lbl{font:600 14px var(--font-display);color:var(--head);min-width:66px}
+.mig-x .seg button{font:500 14px var(--font-text);border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);border-radius:999px;padding:7px 15px;cursor:pointer}
+.mig-x .seg button[aria-pressed="true"]{background:var(--purple);border-color:var(--purple);color:#fff}
+.mig-x .lanes{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px 14px;align-items:center;margin:20px 0 6px}
+.mig-x .ln{font:500 13px/1.25 var(--font-text);color:var(--muted)}
+.mig-x .lane{display:grid;gap:4px;height:56px}
+.mig-x .c7{grid-template-columns:repeat(7,minmax(0,1fr))}
+.mig-x .m8{grid-template-columns:repeat(8,minmax(0,1fr))}
+.mig-x .cell{display:flex;align-items:center;justify-content:center;border-radius:8px;color:#fff;font:600 13px var(--font-mono);overflow:hidden;white-space:nowrap}
+.mig-x .cell.idle{background:none;border:1.5px dashed var(--line-strong);color:var(--muted)}
+.mig-x .readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px;margin-top:22px;font-size:14.5px}
+.mig-x .k{display:block;font:600 13px var(--font-display);color:var(--muted);margin-bottom:4px}
+.mig-x .big{font:600 30px/1 var(--font-display);color:var(--red)}
+[data-theme="dark"] .mig-x .seg button[aria-pressed="true"]{background:#5e40be;border-color:#5e40be}
+[data-theme="dark"] .mig-x .big{color:#ff9a9a}
+@media(max-width:640px){.mig-x .lanes{grid-template-columns:1fr}.mig-x .cell{font-size:11px}}
+</style>
+<div class="mig-x" id="explorer">
+  <div class="seg" role="group" aria-label="GPU"><span class="lbl">GPU</span></div>
+  <div class="seg" role="group" aria-label="Layout"><span class="lbl">Layout</span></div>
+  <div class="lanes" aria-live="polite">
+    <div class="ln">Compute<br>7 slices</div><div class="lane c7" id="laneC"></div>
+    <div class="ln">Memory<br>8 slices</div><div class="lane m8" id="laneM"></div>
+  </div>
+  <div class="readout" id="readout"></div>
+</div>
