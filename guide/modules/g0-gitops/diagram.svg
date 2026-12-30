@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 340" role="img" aria-label="rhai-poc-super-guide Kustomize Repository and Submodule Topology">
+  <defs>
+    <marker id="arr-g1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9 z" fill="#4d4d4f"/>
+    </marker>
+    <marker id="arr-g2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9 z" fill="#ee0000"/>
+    </marker>
+  </defs>
+
+  <text x="115" y="16" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#666666">1 · PARAMETERS</text>
+  <text x="345" y="16" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#a60000">2 · OPERATOR OVERLAYS</text>
+  <text x="575" y="16" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#151515">3 · PLATFORM ENGINE</text>
+  <text x="805" y="16" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#2e6b24">4 · PACKAGES (00..08)</text>
+
+  <line x1="214" y1="88" x2="246" y2="88" stroke="#ee0000" stroke-width="1.8" marker-end="url(#arr-g2)"/>
+  <line x1="214" y1="196" x2="246" y2="196" stroke="#4d4d4f" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-g1)"/>
+  <line x1="444" y1="120" x2="476" y2="120" stroke="#ee0000" stroke-width="1.8" marker-end="url(#arr-g2)"/>
+  <line x1="674" y1="120" x2="706" y2="70" stroke="#3e8635" stroke-width="1.6" marker-end="url(#arr-g1)"/>
+  <line x1="674" y1="120" x2="706" y2="152" stroke="#3e8635" stroke-width="1.6" marker-end="url(#arr-g1)"/>
+  <line x1="674" y1="120" x2="706" y2="234" stroke="#3e8635" stroke-width="1.6" marker-end="url(#arr-g1)"/>
+
+  <g class="arch-node" data-title="versions.env + configure.sh" data-sub="Channel &amp; Toggle Customization" data-tip="Single file controlling all operator channels (RHOAI, RHCL, Loki, cert-manager, NVIDIA GPU, Kueue), optional toggles, and DASHBOARD_CONFIG_OVERRIDE. Run ./scripts/configure.sh [--interactive] to regenerate overlays/custom.">
+    <rect x="16" y="34" width="198" height="104" rx="6" fill="#ffffff" stroke="#151515" stroke-width="1.6"/>
+    <rect x="16" y="34" width="198" height="22" rx="6" fill="#151515"/>
+    <text x="115" y="49" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">versions.env</text>
+    <text x="115" y="76" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">Channels &amp; Toggles</text>
+    <text x="115" y="96" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">configure.sh [--interactive]</text>
+    <text x="115" y="114" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#666666">DASHBOARD_CONFIG_OVERRIDE</text>
+  </g>
+
+  <g class="arch-node" data-title="Optional Kustomize Components" data-sub="operators/optional/*" data-tip="Five modular Kustomize Components (kind: Component): nfd, nvidia-gpu (auto-enables nfd), jobset, kueue, and servicemesh3.">
+    <rect x="16" y="156" width="198" height="84" rx="6" fill="#ffffff" stroke="#0066cc" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <rect x="16" y="156" width="198" height="20" rx="6" fill="#0066cc"/>
+    <text x="115" y="170" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#ffffff">operators/optional/*</text>
+    <text x="115" y="196" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="11.5" font-weight="700" fill="#151515">5 Kustomize Components</text>
+    <text x="115" y="216" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">nfd · gpu · jobset · kueue · sm3</text>
+  </g>
+
+  <g class="arch-node" data-title="3 Ready-to-Use Overlays" data-sub="overlays/poc-minimal | poc-gpu-full | custom" data-tip="Each overlay installs operators only: namespaces, operator groups and subscriptions.">
+    <rect x="248" y="34" width="196" height="206" rx="6" fill="#ffffff" stroke="#ee0000" stroke-width="1.6"/>
+    <rect x="248" y="34" width="196" height="22" rx="6" fill="#ee0000"/>
+    <text x="346" y="49" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">Kustomize Overlays</text>
+    <rect x="262" y="68" width="168" height="44" rx="5" fill="#f7f7f7" stroke="#d5d5d5"/>
+    <text x="346" y="87" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="11.5" font-weight="700" fill="#151515">overlays/poc-minimal</text>
+    <text x="346" y="103" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9" fill="#4d4d4f">Seven core operators</text>
+    <rect x="262" y="122" width="168" height="44" rx="5" fill="#f7f7f7" stroke="#d5d5d5"/>
+    <text x="346" y="141" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="11.5" font-weight="700" fill="#151515">overlays/poc-gpu-full</text>
+    <text x="346" y="157" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9" fill="#4d4d4f">Core + NFD + GPU + JobSet</text>
+    <rect x="262" y="176" width="168" height="48" rx="5" fill="#fcebeb" stroke="#ee0000"/>
+    <text x="346" y="196" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="11.5" font-weight="700" fill="#a60000">overlays/custom</text>
+    <text x="346" y="213" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9" fill="#a60000">Generated from versions.env</text>
+  </g>
+
+  <g class="arch-node" data-title="Idempotent Apply &amp; Dependency Gate" data-sub="apply-idempotent.sh + verify-deps.sh" data-tip="Wave-ordered idempotent apply checks existing Subscriptions/OperatorGroups/CRs (skip or merge-patch only), applies OdhDashboardConfig + kuadrant-console-plugin, then verify-deps.sh checks the result.">
+    <rect x="478" y="48" width="196" height="178" rx="6" fill="#151515" stroke="#ee0000" stroke-width="1.8"/>
+    <text x="576" y="76" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#f56e6e">INSTALL SCRIPT</text>
+    <text x="576" y="102" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="13" font-weight="700" fill="#ffffff">apply-idempotent.sh</text>
+    <text x="576" y="124" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#c7c7c7">Wave 1..4 · Skip / Patch</text>
+    <text x="576" y="144" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#c7c7c7">TLS and settings</text>
+    <line x1="498" y1="162" x2="654" y2="162" stroke="#3a3a3a"/>
+    <text x="576" y="184" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#8bc163">verify-deps.sh</text>
+    <text x="576" y="203" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#c7c7c7">Packages: oc or Argo CD</text>
+  </g>
+
+  <g class="arch-node" data-title="Projects, serving and external models" data-sub="00-base, 01-maas, 02-gpu, 08-external-models" data-tip="The projects and databases, the MaaS gateway with a simulator, Qwen on one L40S, and one external model.">
+    <rect x="708" y="34" width="196" height="66" rx="6" fill="#ffffff" stroke="#3e8635" stroke-width="1.5"/>
+    <text x="806" y="56" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="11.5" font-weight="700" fill="#151515">00 · 01 · 02 · 08</text>
+    <text x="806" y="74" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#2e6b24">Projects · MaaS · Qwen</text>
+    <text x="806" y="90" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9" fill="#4d4d4f">External models</text>
+  </g>
+
+  <g class="arch-node" data-title="MCP and agents" data-sub="03-mcp, 04-agents" data-tip="Three MCP servers in mcp-server behind an authenticated gateway, an OGX server and NeMo Guardrails.">
+    <rect x="708" y="116" width="196" height="66" rx="6" fill="#ffffff" stroke="#3e8635" stroke-width="1.5"/>
+    <text x="806" y="138" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="11.5" font-weight="700" fill="#151515">03-mcp · 04-agents</text>
+    <text x="806" y="156" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#2e6b24">MCP servers · Guardrails</text>
+    <text x="806" y="172" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9" fill="#4d4d4f">OGX</text>
+  </g>
+
+  <g class="arch-node" data-title="MLflow, EvalHub and workbenches" data-sub="05-mlflow, 06-evalhub, 07-workbenches" data-tip="MLflow and the model registry, EvalHub in its own project, and a workbench in llm. Apply MLflow before EvalHub.">
+    <rect x="708" y="198" width="196" height="66" rx="6" fill="#ffffff" stroke="#3e8635" stroke-width="1.5"/>
+    <text x="806" y="220" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="11.5" font-weight="700" fill="#151515">05-mlflow · 06-eval · 07-wb</text>
+    <text x="806" y="238" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#2e6b24">MLflow · EvalHub · IDE</text>
+    <text x="806" y="254" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9" fill="#4d4d4f">Model Registry</text>
+  </g>
+
+  <g class="arch-node" data-title="One source for the YAML" data-sub="guide/manifests" data-tip="The packages are copies of the manifests that the modules use.">
+    <rect x="16" y="282" width="888" height="44" rx="6" fill="#f2f2f2" stroke="#151515" stroke-width="1.4"/>
+    <text x="460" y="302" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">guide/manifests is the source of the packages</text>
+    <text x="460" y="318" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">make gitops copies the tested files · make check compares them</text>
+  </g>
+</svg>

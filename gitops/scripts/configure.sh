@@ -28,11 +28,11 @@ pick() {
 
 if [[ "${INTERACTIVE}" == "true" ]]; then
   echo "=== Red Hat AI PoC — Interactive Operator Version & Feature Selector ==="
-  pick RHOAI_CHANNEL "Red Hat OpenShift AI channel" "stable-3.6 (3.6.0 GA) | stable-3.x | stable-3.5 (3.5.6) | eus-3.5"
-  pick RHCL_CHANNEL "Red Hat Connectivity Link channel (1.5.1+ required for RHOAI 3.6)" "stable-1.5 (v1.5.1+) | stable-1.4 (v1.4.4)"
+  pick RHOAI_CHANNEL "Red Hat OpenShift AI channel" "stable-3.6 (3.6.0 GA)"
+  pick RHCL_CHANNEL "Red Hat Connectivity Link channel (1.5.1+ required for RHOAI 3.6)" "stable-1.5 (v1.5.3)"
   pick CERT_MANAGER_CHANNEL "cert-manager channel" "stable-v1 (v1.21.0) | stable-v1.21 | stable-v1.20 | stable-v1.19"
-  pick COO_CHANNEL "Cluster Observability Operator channel" "stable (v1.5.5) | fast (v1.5.5)"
-  pick LOKI_CHANNEL "Loki Operator channel (redhat-operators)" "stable-6.7 (v6.7.0) | stable-6.6 (v6.6.2) | stable-6.5 (v6.5.4)"
+  pick COO_CHANNEL "Cluster Observability Operator channel" "stable (v1.5.8) | fast"
+  pick LOKI_CHANNEL "Loki Operator channel (redhat-operators)" "stable-6.7 (v6.7.2) | stable-6.6 (v6.6.2) | stable-6.5 (v6.5.4)"
   pick ENABLE_NFD "Install Node Feature Discovery (NFD)?" "true | false"
   pick ENABLE_NVIDIA_GPU "Install NVIDIA GPU Operator (requires NFD)?" "true | false"
   if [[ "${ENABLE_NVIDIA_GPU}" == "true" ]]; then
@@ -81,7 +81,7 @@ emit_sub_patch "lws-sub.yaml" "leader-worker-set" "openshift-lws-operator" "${LW
 emit_sub_patch "coo-sub.yaml" "cluster-observability-operator" "openshift-cluster-observability-operator" "${COO_CHANNEL}" "${CATALOG_SOURCE}" "${COO_STARTING_CSV}"
 emit_sub_patch "loki-sub.yaml" "loki-operator" "openshift-operators-redhat" "${LOKI_CHANNEL}" "${CATALOG_SOURCE}" "${LOKI_STARTING_CSV}"
 emit_sub_patch "otel-sub.yaml" "opentelemetry-product" "openshift-opentelemetry-operator" "${OTEL_CHANNEL}" "${CATALOG_SOURCE}" "${OTEL_STARTING_CSV}"
-emit_sub_patch "rhcl-sub.yaml" "rhcl-operator" "kuadrant-system" "${RHCL_CHANNEL}" "${CATALOG_SOURCE}" "${RHCL_STARTING_CSV}"
+emit_sub_patch "rhcl-sub.yaml" "rhcl-operator" "openshift-operators" "${RHCL_CHANNEL}" "${CATALOG_SOURCE}" "${RHCL_STARTING_CSV}"
 emit_sub_patch "rhoai-sub.yaml" "rhods-operator" "redhat-ods-operator" "${RHOAI_CHANNEL}" "${CATALOG_SOURCE}" "${RHOAI_STARTING_CSV}"
 
 cat > "${OUT_DIR}/kustomization.yaml" <<EOF

@@ -1,0 +1,98 @@
+# Generated from guide/manifests/15-workbench.yaml.in by tools/sync_gitops.py. Edit that file.
+# A JupyterLab workbench on CPU with access to Qwen (MaaS), MLflow and EvalHub.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: poc-workbench
+  namespace: llm
+  labels:
+    opendatahub.io/dashboard: "true"
+  annotations:
+    openshift.io/display-name: poc-workbench
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: kubeflow.org/v1
+kind: Notebook
+metadata:
+  name: poc-workbench
+  namespace: llm
+  labels:
+    app: poc-workbench
+    opendatahub.io/dashboard: "true"
+    opendatahub.io/odh-managed: "true"
+  annotations:
+    openshift.io/display-name: PoC workbench
+    openshift.io/description: Calls Qwen, logs to MLflow and starts evaluations
+    notebooks.opendatahub.io/inject-auth: "true"
+    notebooks.opendatahub.io/last-image-selection: s2i-generic-data-science-notebook:3.6
+    # OpenShift AI adds the MLflow address and the permissions
+    opendatahub.io/mlflow-instance: mlflow
+spec:
+  template:
+    spec:
+      containers:
+        - name: poc-workbench
+          image: image-registry.openshift-image-registry.svc:5000/redhat-ods-applications/s2i-generic-data-science-notebook:3.6
+          workingDir: /opt/app-root/src
+          ports:
+            - name: notebook-port
+              containerPort: 8888
+              protocol: TCP
+          env:
+            - name: NOTEBOOK_ARGS
+              value: >-
+                --ServerApp.port=8888
+                --ServerApp.token=''
+                --ServerApp.password=''
+                --ServerApp.base_url=/notebook/llm/poc-workbench
+                --ServerApp.quit_button=False
+            - name: MAAS_BASE_URL
+              value: https://maas.REPLACE_CLUSTER_DOMAIN/v1
+            - name: MAAS_MODEL_ID
+              value: publishers/llm/models/RedHatAI/Qwen3.8-27B-INT4
+            # Use the routes. Network policies close the internal addresses to this project.
+            - name: MODEL_REGISTRY_URL
+              value: https://poc-registry-rest.REPLACE_CLUSTER_DOMAIN
+            - name: EVALHUB_URL
+              value: https://evalhub-evalhub.REPLACE_CLUSTER_DOMAIN
+            - name: MAAS_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: poc-qwen-key
+                  key: api-key
+          resources:
+            requests:
+              cpu: 500m
+              memory: 2Gi
+            limits:
+              cpu: "2"
+              memory: 8Gi
+          readinessProbe:
+            httpGet:
+              path: /notebook/llm/poc-workbench/api
+              port: notebook-port
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /notebook/llm/poc-workbench/api
+              port: notebook-port
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          volumeMounts:
+            - name: poc-workbench
+              mountPath: /opt/app-root/src
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: poc-workbench
+          persistentVolumeClaim:
+            claimName: poc-workbench
+        - name: shm
+          emptyDir:
+            medium: Memory

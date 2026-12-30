@@ -1,0 +1,76 @@
+# Fictional mortgage tools. The MCP Lifecycle Operator creates the Deployment, the Service
+# and the gateway registration.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mortgage-tools-gateway
+  namespace: mcp-server
+data:
+  extension-name: mcp-gateway-one
+  extension-namespace: mcp-system
+  section-name: mcps
+  prefix: mortgage_
+---
+apiVersion: mcp.x-k8s.io/v1beta1
+kind: MCPServer
+metadata:
+  name: mortgage-tools
+  namespace: mcp-server
+spec:
+  source:
+    type: ContainerImage
+    containerImage:
+      ref: registry.access.redhat.com/ubi9/python-311:latest
+  config:
+    port: 9090
+    path: /mcp
+    arguments:
+      - python3
+      - -B
+      - /demo/server.py
+    storage:
+      - path: /demo
+        permissions: ReadOnly
+        source:
+          type: ConfigMap
+          configMap:
+            name: mortgage-tool-source
+  mcp:
+    stateless: true
+  gateway:
+    provider: kuadrant
+    configRef: mortgage-tools-gateway
+  network:
+    # This list replaces the generated peers. Keep the operator, broker, gateway and Playground.
+    ingressFrom:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: redhat-ods-applications
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: mcp-system
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: gateway-system
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: llm
+  runtime:
+    replicas: 1
+    health:
+      readinessProbe:
+        httpGet:
+          path: /health
+          port: 9090
+---
+# Clients that send X-Mcp-Virtualserver: mcp-system/mortgage-3730 see only these two tools.
+apiVersion: mcp.kuadrant.io/v1
+kind: MCPVirtualServer
+metadata:
+  name: mortgage-3730
+  namespace: mcp-system
+spec:
+  description: Synthetic mortgage review
+  tools:
+    - mortgage_loan_scoring
+    - mortgage_compliance

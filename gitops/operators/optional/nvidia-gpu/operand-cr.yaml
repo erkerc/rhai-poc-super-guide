@@ -40,6 +40,8 @@ spec:
     enabled: true
   dcgmExporter:
     enabled: true
+    config:
+      name: dcgm-metrics-rhoai
     serviceMonitor:
       enabled: true
   gfd:

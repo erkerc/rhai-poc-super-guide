@@ -1,72 +1,59 @@
-# Navigator demo namespace: OpenShift AI MCP server (MaaS tools build) with least-privilege access.
+# Navigator: an OpenShift AI MCP server (MaaS tools build). It runs in mcp-server and may create models in llm.
 # Apply as a cluster admin:  oc apply -f navigator-demo.yaml
 # No Route on purpose: the playground reaches the Service in-cluster, laptops use `oc port-forward`.
 apiVersion: v1
-kind: Namespace
-metadata:
-  name: navigator-demo
-  annotations:
-    openshift.io/display-name: Navigator demo
-  labels:
-    opendatahub.io/dashboard: "true"
-    maas.opendatahub.io/gateway-access: "true"   # without it, MaaS calls return 404
----
-apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: rhoai-mcp
-  namespace: navigator-demo
+  name: navigator
+  namespace: mcp-server
 ---
 # Read: cluster-reader has no access to Secrets. Needed for nodes, projects, DSC, gateway and catalog lookups.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: navigator-demo-mcp-reader
+  name: navigator-reader
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
   name: cluster-reader
 subjects:
   - kind: ServiceAccount
-    name: rhoai-mcp
-    namespace: navigator-demo
+    name: navigator
+    namespace: mcp-server
 ---
-# Write: only model-serving objects, only in this namespace.
+# Write: it can create model-serving objects in llm. It can't change or delete the models that run there.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: rhoai-mcp-model-writer
-  namespace: navigator-demo
+  name: navigator-model-creator
+  namespace: llm
 rules:
   - apiGroups: ["serving.kserve.io"]
-    resources: ["llminferenceservices", "inferenceservices"]
-    verbs: ["get", "list", "watch", "create", "patch", "delete"]
-  - apiGroups: ["serving.kserve.io"]
-    resources: ["servingruntimes"]
-    verbs: ["get", "list", "create"]
+    resources: ["llminferenceservices", "inferenceservices", "servingruntimes"]
+    verbs: ["get", "list", "watch", "create"]
   - apiGroups: ["maas.opendatahub.io"]
     resources: ["maasmodelrefs"]
-    verbs: ["get", "list", "watch", "create", "delete"]
+    verbs: ["get", "list", "watch", "create"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: rhoai-mcp-model-writer
-  namespace: navigator-demo
+  name: navigator-model-creator
+  namespace: llm
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: rhoai-mcp-model-writer
+  name: navigator-model-creator
 subjects:
   - kind: ServiceAccount
-    name: rhoai-mcp
-    namespace: navigator-demo
+    name: navigator
+    namespace: mcp-server
 ---
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: rhoai-mcp-config
-  namespace: navigator-demo
+  name: navigator-config
+  namespace: mcp-server
 data:
   RHOAI_MCP_TRANSPORT: streamable-http
   RHOAI_MCP_HOST: 0.0.0.0
@@ -82,8 +69,8 @@ data:
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: rhoai-mcp-service-ca
-  namespace: navigator-demo
+  name: navigator-service-ca
+  namespace: mcp-server
   annotations:
     service.beta.openshift.io/inject-cabundle: "true"
 data: {}
@@ -91,8 +78,8 @@ data: {}
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: rhoai-mcp-start
-  namespace: navigator-demo
+  name: navigator-start
+  namespace: mcp-server
 data:
   start.py: |
     """Starts the unmodified rhoai-mcp image with two overrides for OpenShift AI 3.6."""
@@ -129,7 +116,7 @@ apiVersion: serving.kserve.io/v1alpha1
 kind: ServingRuntime
 metadata:
   name: vllm-cuda-runtime
-  namespace: navigator-demo
+  namespace: llm
   annotations:
     opendatahub.io/apiProtocol: REST
     opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
@@ -160,27 +147,27 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: rhoai-mcp
-  namespace: navigator-demo
-  labels: {app.kubernetes.io/name: rhoai-mcp}
+  name: navigator
+  namespace: mcp-server
+  labels: {app.kubernetes.io/name: navigator}
 spec:
   replicas: 1
   selector:
-    matchLabels: {app.kubernetes.io/name: rhoai-mcp}
+    matchLabels: {app.kubernetes.io/name: navigator}
   template:
     metadata:
-      labels: {app.kubernetes.io/name: rhoai-mcp}
+      labels: {app.kubernetes.io/name: navigator}
     spec:
-      serviceAccountName: rhoai-mcp
+      serviceAccountName: navigator
       securityContext:
         runAsNonRoot: true
         seccompProfile: {type: RuntimeDefault}
       containers:
-        - name: rhoai-mcp
+        - name: navigator
           image: quay.io/suhasvkashyap/rhoai-mcp:maas-tools-d52aece   # pinned build of opendatahub-io/rhoai-mcp PR 112
-          command: ["/opt/app-root/src/.venv/bin/python", "/opt/navigator/start.py"]   # see rhoai-mcp-start
+          command: ["/opt/app-root/src/.venv/bin/python", "/opt/navigator/start.py"]   # see navigator-start
           ports: [{name: http, containerPort: 8000}]
-          envFrom: [{configMapRef: {name: rhoai-mcp-config}}]
+          envFrom: [{configMapRef: {name: navigator-config}}]
           env:
             - {name: MODEL_CATALOG_CA_BUNDLE, value: /etc/pki/service-ca/service-ca.crt}
             # Red Hat AI Inference, the digest OpenShift AI 3.6.0 uses for its own NVIDIA runtime
@@ -205,32 +192,33 @@ spec:
             - {name: start, mountPath: /opt/navigator, readOnly: true}
       volumes:
         - {name: tmp, emptyDir: {}}
-        - {name: service-ca, configMap: {name: rhoai-mcp-service-ca}}
-        - {name: start, configMap: {name: rhoai-mcp-start}}
+        - {name: service-ca, configMap: {name: navigator-service-ca}}
+        - {name: start, configMap: {name: navigator-start}}
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: rhoai-mcp
-  namespace: navigator-demo
+  name: navigator
+  namespace: mcp-server
 spec:
-  selector: {app.kubernetes.io/name: rhoai-mcp}
+  selector: {app.kubernetes.io/name: navigator}
   ports: [{name: mcp, port: 8000, targetPort: http}]
   sessionAffinity: ClientIP
 ---
-# Only the playground (this namespace) and the OpenShift AI dashboard may call the MCP server.
+# Only the playground and agents in llm, and the OpenShift AI dashboard, may call the MCP server.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: rhoai-mcp-ingress
-  namespace: navigator-demo
+  name: navigator-ingress
+  namespace: mcp-server
 spec:
   podSelector:
-    matchLabels: {app.kubernetes.io/name: rhoai-mcp}
+    matchLabels: {app.kubernetes.io/name: navigator}
   policyTypes: [Ingress]
   ingress:
     - from:
-        - podSelector: {}
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: llm}
         - namespaceSelector:
             matchLabels: {kubernetes.io/metadata.name: redhat-ods-applications}
       ports: [{port: 8000, protocol: TCP}]
@@ -239,7 +227,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: allow-navigator-demo-mcp
+  name: allow-navigator
   namespace: rhoai-model-registries
 spec:
   podSelector:
@@ -249,7 +237,7 @@ spec:
   ingress:
     - from:
         - namespaceSelector:
-            matchLabels: {kubernetes.io/metadata.name: navigator-demo}
+            matchLabels: {kubernetes.io/metadata.name: mcp-server}
           podSelector:
-            matchLabels: {app.kubernetes.io/name: rhoai-mcp}
+            matchLabels: {app.kubernetes.io/name: navigator}
       ports: [{port: 8443, protocol: TCP}]

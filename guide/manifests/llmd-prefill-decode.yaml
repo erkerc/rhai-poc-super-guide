@@ -1,0 +1,51 @@
+# Separate prefill and decode pods. Needs RDMA (RoCE v2 or InfiniBand).
+# Example only: it was checked against the 3.6 API, not run on hardware.
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: llama-70b-prefill-decode
+  namespace: llm
+spec:
+  model:
+    uri: pvc://llama-70b-pvc/Llama-3.3-70B-Instruct-FP8-dynamic
+    name: RedHatAI/Llama-3.3-70B-Instruct-FP8-dynamic
+  router:
+    scheduler: {}
+    route: {}
+    gateway:
+      refs:
+        - name: maas-default-gateway
+          namespace: openshift-ingress
+  # Decode pods write the tokens.
+  replicas: 2
+  parallelism:
+    tensor: 2
+  template:
+    containers:
+      - name: main
+        resources:
+          requests:
+            cpu: "4"
+            memory: 64Gi
+            nvidia.com/gpu: "2"
+          limits:
+            cpu: "8"
+            memory: 96Gi
+            nvidia.com/gpu: "2"
+  # Prefill pods read the prompt.
+  prefill:
+    replicas: 2
+    parallelism:
+      tensor: 2
+    template:
+      containers:
+        - name: main
+          resources:
+            requests:
+              cpu: "4"
+              memory: 64Gi
+              nvidia.com/gpu: "2"
+            limits:
+              cpu: "8"
+              memory: 96Gi
+              nvidia.com/gpu: "2"

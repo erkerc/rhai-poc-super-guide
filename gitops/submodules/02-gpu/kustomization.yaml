@@ -1,8 +1,8 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - hardwareprofile-l40s.yaml
-  - rwx-pvc.yaml
-  - download-job.yaml
-  - qwen-llmisvc.yaml
-  - qwen-maas.yaml
+  - qwen38-hardware-profile.yaml
+  - qwen38-cache.yaml
+  - qwen38-download.yaml
+  - qwen38-single-gpu.yaml
+  - qwen38-maas.yaml

@@ -1,8 +1,8 @@
-apiVersion: serving.kserve.io/v1alpha1
+apiVersion: serving.kserve.io/v1alpha2
 kind: LLMInferenceService
 metadata:
   name: gemma-4-26b-coder
-  namespace: navigator-demo
+  namespace: llm
   annotations: {security.opendatahub.io/enable-auth: "true"}
   labels: {opendatahub.io/dashboard: "true", opendatahub.io/genai-asset: "true"}
 spec:

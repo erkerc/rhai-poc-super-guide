@@ -1,0 +1,42 @@
+# Guardrails inside the MaaS gateway. This creates the checks but attaches them to nothing.
+# TrustyAI runs the pods in redhat-ai-gateway-infra.
+apiVersion: trustyai.opendatahub.io/v1alpha1
+kind: NemoGuardrails
+metadata:
+  name: nemo-maas-guardrails
+  namespace: models-as-a-service
+  annotations:
+    security.opendatahub.io/enable-auth: "true"
+spec:
+  aiGatewayMode: true
+  exposeRoute: false
+  replicas: 1
+  nemoConfigs:
+    - name: default-pii
+      configMaps:
+        - trustyai-service-operator-nemo-guardrails-default-pii
+    - name: default-injection
+      default: true
+      configMaps:
+        - trustyai-service-operator-nemo-guardrails-default-injection
+---
+apiVersion: aigateway.opendatahub.io/v1alpha1
+kind: AIGuardrail
+metadata:
+  name: maas-poc-guardrail
+  namespace: models-as-a-service
+spec:
+  provider:
+    nemo:
+      ref:
+        name: nemo-maas-guardrails
+    timeout: 5s
+  checks:
+    # Add Output only when API translation is off for the tenant.
+    # Otherwise the policy is refused with OutputChecksUnsupported.
+    - name: pii
+      configId: default-pii
+      phases: [Input]
+    - name: prompt-injection
+      configId: default-injection
+      phases: [Input]

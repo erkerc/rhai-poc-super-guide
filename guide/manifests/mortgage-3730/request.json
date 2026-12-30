@@ -1,5 +1,5 @@
 {
-  "model": "maas-vllm-inference-1/publishers/llm/models/RedHatAI/Qwen3.8-27B-NVFP4",
+  "model": "vllm-inference/publishers/llm/models/RedHatAI/Qwen3.8-27B-INT4",
   "instructions": "You assist Maria, the underwriter at fictional Fed Aura Capital. Call loan scoring and compliance once each. Then give Maria a four-line handoff: loan amount, score and risk tier; recommendation; the two document checks with details from the tools; final decision owner. Be concise.",
   "input": "Maria: Review synthetic VA mortgage application #3730. /no_think",
   "tools": [{

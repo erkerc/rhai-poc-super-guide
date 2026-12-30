@@ -1,0 +1,44 @@
+{
+  "name": "qwen38-quality-smoke",
+  "model": {
+    "url": "https://${POC_MAAS_HOST}/v1",
+    "name": "publishers/llm/models/RedHatAI/Qwen3.8-27B-INT4",
+    "auth": {
+      "secret_ref": "poc-qwen-key"
+    }
+  },
+  "benchmarks": [
+    {
+      "provider_id": "lm_evaluation_harness",
+      "id": "arc_easy",
+      "parameters": {
+        "num_examples": 10,
+        "tokenizer": "RedHatAI/Qwen3.8-27B-INT4"
+      },
+      "pass_criteria": {
+        "threshold": 0.6
+      }
+    },
+    {
+      "provider_id": "lighteval",
+      "id": "arc:easy",
+      "parameters": {
+        "num_examples": 10
+      }
+    },
+    {
+      "provider_id": "inspect",
+      "id": "inspect/gsm8k",
+      "parameters": {
+        "num_examples": 10
+      }
+    },
+    {
+      "provider_id": "garak",
+      "id": "quick"
+    }
+  ],
+  "experiment": {
+    "name": "super-guide-evalhub"
+  }
+}

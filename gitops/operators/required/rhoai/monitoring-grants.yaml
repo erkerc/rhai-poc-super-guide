@@ -1,0 +1,85 @@
+# Cluster Observability Operator 1.5.8 checks who writes its resources.
+# Without these grants the DataScienceCluster stays Not Ready and dashboards are missing.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: rhoai-coo-dashboard-writer
+  namespace: redhat-ods-monitoring
+rules:
+  - apiGroups: ["authorization.observability.openshift.io"]
+    resources: ["persesdashboards", "persesdatasources"]
+    verbs: ["create", "update", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rhoai-coo-dashboard-writer
+  namespace: redhat-ods-monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: rhoai-coo-dashboard-writer
+subjects:
+  - kind: ServiceAccount
+    name: kserve-module-controller-manager
+    namespace: redhat-ods-applications
+  - kind: ServiceAccount
+    name: dashboard-operator
+    namespace: redhat-ods-applications
+  - kind: ServiceAccount
+    name: maas-controller
+    namespace: redhat-ods-applications
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: rhoai-coo-monitoring-writer
+  namespace: redhat-ods-monitoring
+rules:
+  - apiGroups: ["authorization.observability.openshift.io"]
+    resources:
+      - servicemonitors
+      - servicemonitors/bearertokenfile
+      - monitoringstacks
+      - perses
+      - persesdashboards
+      - persesdatasources
+    verbs: ["create", "update", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rhoai-coo-monitoring-writer
+  namespace: redhat-ods-monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: rhoai-coo-monitoring-writer
+subjects:
+  - kind: ServiceAccount
+    name: odh-observability
+    namespace: redhat-ods-applications
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: rhoai-coo-servicemonitor-writer
+  namespace: redhat-ods-monitoring
+rules:
+  - apiGroups: ["authorization.observability.openshift.io"]
+    resources: ["servicemonitors", "servicemonitors/crossnamespace", "servicemonitors/bearertokenfile"]
+    verbs: ["create", "update", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rhoai-coo-servicemonitor-writer
+  namespace: redhat-ods-monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: rhoai-coo-servicemonitor-writer
+subjects:
+  - kind: ServiceAccount
+    name: data-science-pipelines-operator-controller-manager
+    namespace: redhat-ods-applications

@@ -1,0 +1,10 @@
+# Turns on monitoring for user projects. This replaces the whole ConfigMap: if your
+# cluster already has settings here, merge them first.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cluster-monitoring-config
+  namespace: openshift-monitoring
+data:
+  config.yaml: |
+    enableUserWorkload: true

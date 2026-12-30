@@ -1,31 +1,105 @@
+# Same objects as module 01 of the guide.
+# The ungoverned inference gateway. Any LLMInferenceService that does NOT set
+# spec.router.gateway.refs lands here, because inferenceservice-config names it.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: openshift-ai-inference
+  namespace: openshift-ingress
+spec:
+  gatewayClassName: openshift-default
+  listeners:
+    - name: http
+      port: 80
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: All
+---
+# Istio proxy sizing via the Gateway's parametersRef. Each data key is a
+# strategic-merge patch onto the generated object.
+# Without the memory raise the proxy OOMKills when Kuadrant compiles its
+# Wasm extensions for the first model.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: maas-gateway-options
+  namespace: openshift-ingress
+data:
+  # Use ClusterIP + passthrough Route below on OpenShift so *.apps.<domain> resolves cleanly
+  # without provisioning a second cloud ELB or stale Route53 DNSRecord. Apply BEFORE the Gateway!
+  service: |
+    spec:
+      type: ClusterIP
+  # Each gateway pod in 3.6.0 handles 8 requests at a time. The ninth gets HTTP 500.
+  # Four pods handle 32. Raise this for load tests.
+  horizontalPodAutoscaler: |
+    spec:
+      minReplicas: 4
+      maxReplicas: 10
+  deployment: |
+    spec:
+      template:
+        spec:
+          containers:
+          - name: istio-proxy
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+              limits:
+                cpu: "2"
+                memory: 2Gi
+---
+# The governed MaaS gateway.
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
   name: maas-default-gateway
   namespace: openshift-ingress
+  labels:
+    kuadrant.io/gateway: "true"
   annotations:
     opendatahub.io/managed: "false"
     security.opendatahub.io/authorino-tls-bootstrap: "true"
-  labels:
-    app.kubernetes.io/component: llminferenceservice-gateway
-    opendatahub.io/managed: "false"
 spec:
   gatewayClassName: openshift-default
   infrastructure:
     parametersRef:
-      group: gateway.networking.k8s.io
-      kind: GatewayClass
-      name: openshift-default
+      group: ""
+      kind: ConfigMap
+      name: maas-gateway-options
   listeners:
     - name: https
-      hostname: maas.REPLACE_CLUSTER_DOMAIN
       port: 443
       protocol: HTTPS
-      allowedRoutes:
-        namespaces:
-          from: All
+      # REQUIRED — see the callout below.
+      hostname: maas.REPLACE_CLUSTER_DOMAIN
       tls:
         mode: Terminate
         certificateRefs:
-          - kind: Secret
-            name: maas-gateway-tls
+          - group: ""
+            kind: Secret
+            name: router-certs-default   # change it if your ingress uses another certificate
+      # The shipped default is "Same", which does not work: MaaS HTTPRoutes
+      # live in the application and model namespaces, not openshift-ingress.
+      allowedRoutes:
+        namespaces:
+          from: All
+---
+# Expose ClusterIP Gateway via OpenShift passthrough Route (preserves SNI for Envoy!).
+# Do NOT use termination: reencrypt when Gateway hostname is set — HAProxy omits SNI and Envoy returns 503 filter_chain_not_found.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: maas-gateway-route
+  namespace: openshift-ingress
+  labels: { gateway.networking.k8s.io/gateway-name: maas-default-gateway }
+  annotations:
+    # Without this, a passthrough route sends one client to one gateway pod.
+    haproxy.router.openshift.io/balance: roundrobin
+spec:
+  host: maas.REPLACE_CLUSTER_DOMAIN
+  to: { kind: Service, name: maas-default-gateway-openshift-default }
+  port: { targetPort: 443 }
+  tls: { termination: passthrough, insecureEdgeTerminationPolicy: Redirect }

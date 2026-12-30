@@ -1,0 +1,35 @@
+# Generated from guide/manifests/03-model-registry.yaml by tools/sync_gitops.py. Edit that file.
+apiVersion: modelregistry.opendatahub.io/v1beta1
+kind: ModelRegistry
+metadata:
+  name: poc-registry
+  namespace: rhoai-model-registries
+spec:
+  rest:
+    port: 8080
+    serviceRoute: disabled
+  postgres:
+    host: poc-registry-db
+    port: 5432
+    database: modelregistry
+    username: modelregistry
+    passwordSecret:
+      name: poc-registry-db-credentials
+      key: password
+    skipDBCreation: true
+    sslMode: disable
+---
+# Service accounts of the llm project (workbenches, pipelines) can use the registry.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: poc-registry-llm-project
+  namespace: rhoai-model-registries
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: registry-user-poc-registry
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: system:serviceaccounts:llm
