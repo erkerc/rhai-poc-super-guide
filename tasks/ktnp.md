@@ -1,6 +1,6 @@
 ---
 title: Rule: new branch and pull request for every change
-status: claimed
+status: review
 module: 
 owner: claude@erkerc
 branch: fix/rhoai-3.6-verification-run
@@ -16,3 +16,7 @@ Rule: new branch and pull request for every change
 ### 2026-12-30 23:39 UTC · claude@erkerc · claimed
 
 Working on branch `fix/rhoai-3.6-verification-run`.
+
+### 2026-12-30 23:39 UTC · claude@erkerc · review
+
+On the same branch.
