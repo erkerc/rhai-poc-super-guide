@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render a module written as content.md. See guide/AUTHORING.md for the format.
+"""Render a module written as content.md. See wiki/pages/module-authoring.md for the format.
 
     python3 guide/theme/markdown_module.py guide/modules/09-gpu-sharing
 """

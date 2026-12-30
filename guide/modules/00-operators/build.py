@@ -18,6 +18,14 @@ sys.path.insert(0, str(GUIDE_DIR / "theme"))
 
 import poc_theme as pt  # noqa: E402
 
+GITOPS = GUIDE_DIR.parent / "gitops/operators"
+
+
+def gitops_yaml(path: str) -> str:
+    """Show the file that GitOps applies, so that both ways install the same thing."""
+    return (GITOPS / path).read_text(encoding="utf-8").strip()
+
+
 OUT_PATH = pt.SITE_DIR / "guides/platform-operators-runbook.html"
 
 
@@ -52,7 +60,7 @@ def sec_head(ico_placeholder: str, kicker: str, title: str, step_id: str | None 
 # ---------------------------------------------------------------------------
 # SVG Diagram 1: 4-Wave Operator Dependency Graph
 # ---------------------------------------------------------------------------
-SVG_DEP_DAG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 350" role="img" aria-label="4-Wave OpenShift AI 3.5 Operator Dependency Graph">
+SVG_DEP_DAG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 350" role="img" aria-label="4-Wave OpenShift AI 3.6 Operator Dependency Graph">
   <defs>
     <marker id="arr-d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M0 1 L9 5 L0 9 z" fill="#4d4d4f"/>
@@ -87,7 +95,7 @@ SVG_DEP_DAG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 350" r
     <text x="115" y="83" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">Create before RHCL</text>
   </g>
 
-  <g class="arch-node" data-title="LWS + COO + Loki + OTel (Wave 1)" data-sub="Serving &amp; Telemetry Operators" data-tip="LWS (OwnNamespace! stable-v1.0) powers llm-d; COO (stable v1.5.5) powers Perses dashboards; Loki (redhat-operators stable-6.7) + OTel (v0.158) power MaaS usage logging.">
+  <g class="arch-node" data-title="LWS + COO + Loki + OTel (Wave 1)" data-sub="Serving &amp; Telemetry Operators" data-tip="LWS (OwnNamespace! stable-v1.1) powers llm-d; COO (stable v1.5.8) powers Perses dashboards; Loki (redhat-operators stable-6.7) + OTel (v0.158) power MaaS usage logging.">
     <rect x="16" y="106" width="198" height="66" rx="6" fill="#ffffff" stroke="#151515" stroke-width="1.5"/>
     <rect x="16" y="106" width="198" height="20" rx="6" fill="#4d4d4f"/>
     <text x="115" y="120" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#ffffff">LWS · COO · Loki · OTel</text>
@@ -128,13 +136,13 @@ SVG_DEP_DAG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 350" r
   </g>
 
   <!-- Wave 3 box -->
-  <g class="arch-node" data-title="Red Hat OpenShift AI 3.5.4 (rhods-operator)" data-sub="redhat-ods-operator · AllNamespaces" data-tip="CRITICAL: Channel 'stable' still points to RHOAI 2.25.x! Always pick stable-3.5, stable-3.x, or eus-3.5 for RHOAI 3.5.4 (or beta for 3.6 EA).">
+  <g class="arch-node" data-title="Red Hat OpenShift AI 3.6.0 (rhods-operator)" data-sub="redhat-ods-operator · AllNamespaces" data-tip="CRITICAL: Channel 'stable' still points to RHOAI 2.25.x. Pick stable-3.6 for this guide.">
     <rect x="478" y="88" width="196" height="120" rx="6" fill="#151515" stroke="#ee0000" stroke-width="2"/>
     <rect x="478" y="88" width="196" height="24" rx="6" fill="#ee0000"/>
     <text x="576" y="104" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">Red Hat OpenShift AI</text>
     <text x="576" y="134" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="13" font-weight="700" fill="#ffffff">rhods-operator</text>
-    <text x="576" y="154" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="10" fill="#f56e6e">stable-3.5 / eus-3.5 (3.5.4)</text>
-    <text x="576" y="174" text-anchor="middle" font-family="Red Hat Text, sans-serif" font-size="9.5" fill="#c7c7c7">DSCI + DSC (v2) +</text>
+    <text x="576" y="154" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="10" fill="#f56e6e">stable-3.6 (3.6.0)</text>
+    <text x="576" y="174" text-anchor="middle" font-family="Red Hat Text, sans-serif" font-size="9.5" fill="#c7c7c7">DSCI (v2) + DSC (v3) +</text>
     <text x="576" y="190" text-anchor="middle" font-family="Red Hat Text, sans-serif" font-size="9.5" fill="#c7c7c7">OdhDashboardConfig</text>
   </g>
 
@@ -339,7 +347,7 @@ metadata:
   name: leader-worker-set
   namespace: openshift-lws-operator
 spec:
-  channel: stable-v1.0
+  channel: stable-v1.1
   installPlanApproval: Automatic
   name: leader-worker-set
   source: redhat-operators
@@ -442,24 +450,13 @@ done
 # Verify GatewayClass/openshift-default is Accepted=True (istiod deployed)
 oc get gatewayclass openshift-default -o jsonpath='Accepted={.status.conditions[?(@.type=="Accepted")].status} ({.status.conditions[?(@.type=="ControllerInstalled")].message})\n'"""
 
-YAML_RHCL = """# Red Hat Connectivity Link 1.5 (includes 1 CPU / 1Gi RAM fix preventing liveness OOM restarts)
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: kuadrant-system
----
-apiVersion: operators.coreos.com/v1
-kind: OperatorGroup
-metadata:
-  name: kuadrant-operatorgroup
-  namespace: kuadrant-system
-spec: {}
----
+YAML_RHCL = """# Red Hat Connectivity Link 1.5 (OpenShift AI 3.6 needs 1.5.1 or later)
+# openshift-operators already has a global OperatorGroup. Do not add another one.
 apiVersion: operators.coreos.com/v1alpha1
 kind: Subscription
 metadata:
   name: rhcl-operator
-  namespace: kuadrant-system
+  namespace: openshift-operators
 spec:
   channel: stable-1.5
   installPlanApproval: Automatic
@@ -469,13 +466,17 @@ spec:
   config:
     resources:
       requests:
-        cpu: 250m
-        memory: 256Mi
+        cpu: 100m
+        memory: 512Mi
       limits:
-        cpu: "1"
-        memory: 1Gi"""
+        memory: 2Gi"""
 
-YAML_KUADRANT_CR = """# Apply AFTER rhcl-operator CSV reaches Succeeded (observability.enable=true creates Limitador PodMonitor):
+YAML_KUADRANT_CR = """# Apply AFTER the rhcl-operator CSV reaches Succeeded. Keep exactly one Kuadrant resource on the cluster.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kuadrant-system
+---
 apiVersion: kuadrant.io/v1beta1
 kind: Kuadrant
 metadata:
@@ -485,27 +486,27 @@ spec:
   observability:
     enable: true"""
 
-CMD_RHCL_VERIFY_PLUGIN = """# 1. If RHCL already existed, ensure its 1 CPU / 1Gi RAM limit patch is present:
-oc patch subscription rhcl-operator -n kuadrant-system --type=merge -p '{
-  "spec":{"config":{"resources":{"requests":{"cpu":"250m","memory":"256Mi"},"limits":{"cpu":"1","memory":"1Gi"}}}}
-}'
-
-# 2. If Kuadrant reports MissingDependency (started before GatewayClass created Istio CRDs), restart controller:
+CMD_RHCL_VERIFY_PLUGIN = """# 1. If Kuadrant reports MissingDependency, the operator started before the GatewayClass was ready.
+#    Delete its pod. OLM reverts "oc rollout restart" on operator Deployments.
 if [ "$(oc get kuadrant kuadrant -n kuadrant-system -o jsonpath='{.status.conditions[?(@.type=="Ready")].reason}')" = "MissingDependency" ]; then
-  oc rollout restart deployment/kuadrant-operator-controller-manager -n kuadrant-system
+  oc delete pod -n openshift-operators -l app=kuadrant,control-plane=controller-manager
 fi
 oc wait kuadrant/kuadrant -n kuadrant-system --for=condition=Ready=true --timeout=300s
 
-# 3. Trust OpenShift Service CA in Authorino (keep listener.tls.enabled=false to match Kuadrant's plaintext gRPC EnvoyFilter!)
-oc patch authorino authorino -n kuadrant-system --type=merge -p '{
-  "spec":{
-    "listener":{"tls":{"enabled":false}},
-    "volumes":{"items":[{"name":"openshift-service-ca","mountPath":"/etc/ssl/certs/openshift-service-ca","configMaps":["openshift-service-ca.crt"],"items":[{"key":"service-ca.crt","path":"service-ca-bundle.crt"}]}]}
-  }
+# 2. Give Authorino a serving certificate and turn on its TLS listener
+oc -n kuadrant-system annotate service authorino-authorino-authorization --overwrite \\
+  service.beta.openshift.io/serving-cert-secret-name=authorino-server-cert
+oc -n kuadrant-system patch authorino authorino --type=merge -p '{
+  "spec":{"listener":{"tls":{"enabled":true,"certSecretRef":{"name":"authorino-server-cert"}}}}
 }'
-oc -n kuadrant-system set env deployment/authorino SSL_CERT_DIR=/etc/pki/tls/certs:/etc/ssl/certs/openshift-service-ca
 
-# 4. Enable the RHCL Console Plugin (idempotent check-then-append; never removes existing plugins)
+# 3. Let Authorino trust the OpenShift service CA when it calls the MaaS API
+oc -n kuadrant-system set env deployment/authorino \\
+  SSL_CERT_FILE=/var/run/secrets/kubernetes.io/serviceaccount/service-ca.crt \\
+  REQUESTS_CA_BUNDLE=/var/run/secrets/kubernetes.io/serviceaccount/service-ca.crt
+oc -n kuadrant-system rollout status deployment/authorino --timeout=3m
+
+# 4. Enable the console plugin. This keeps the plugins that are already enabled.
 oc get console.operator.openshift.io cluster -o jsonpath='{.spec.plugins[*]}' | grep -qw kuadrant-console-plugin || \\
   oc patch console.operator.openshift.io cluster --type=json -p '[{"op":"add","path":"/spec/plugins/-","value":"kuadrant-console-plugin"}]'"""
 
@@ -590,62 +591,12 @@ spec:
   source: certified-operators
   sourceNamespace: openshift-marketplace"""
 
-YAML_CLUSTERPOLICY = """# Apply AFTER gpu-operator-certified CSV reaches Succeeded (v26.7.3 requires spec.daemonsets!)
-apiVersion: nvidia.com/v1
-kind: ClusterPolicy
-metadata:
-  name: gpu-cluster-policy
-spec:
-  operator:
-    defaultRuntime: crio
-    use_ocp_driver_toolkit: true
-  cdi:
-    enabled: true
-    nriPluginEnabled: false
-  daemonsets:
-    updateStrategy: RollingUpdate
-    rollingUpdate:
-      maxUnavailable: "1"
-  driver:
-    enabled: true
-    useNvidiaDriverCRD: false
-    kernelModuleType: auto
-    upgradePolicy:
-      autoUpgrade: true
-      maxParallelUpgrades: 1
-      maxUnavailable: 25%
-      drain:
-        enable: false
-        force: false
-        deleteEmptyDir: false
-        timeoutSeconds: 300
-      podDeletion:
-        force: false
-        deleteEmptyDir: false
-        timeoutSeconds: 300
-      waitForCompletion:
-        timeoutSeconds: 0
-  toolkit:
-    enabled: true
-  devicePlugin:
-    enabled: true
-  dcgm:
-    enabled: true
-  dcgmExporter:
-    enabled: true
-    serviceMonitor:
-      enabled: true
-  gfd:
-    enabled: true
-  migManager:
-    enabled: true
-  mig:
-    strategy: single
-  nodeStatusExporter:
-    enabled: true
-  validator:
-    plugin:
-      env: []"""
+YAML_DCGM_METRICS = gitops_yaml("optional/nvidia-gpu/dcgm-metrics.yaml")
+
+YAML_CLUSTERPOLICY = (
+    "# Apply AFTER the gpu-operator-certified CSV is Succeeded and the metrics list exists.\n"
+    + gitops_yaml("optional/nvidia-gpu/operand-cr.yaml")
+)
 
 YAML_JOBSET = """# OPTIONAL: JobSet Operator (OwnNamespace! Required only if enabling RHOAI Trainer v2)
 apiVersion: v1
@@ -713,7 +664,7 @@ spec:
   source: redhat-operators
   sourceNamespace: openshift-marketplace"""
 
-YAML_RHOAI_SUB = """# Red Hat OpenShift AI 3.6.0 GA (WARNING: 'stable' still tracks 2.25.x! Use stable-3.6 / stable-3.5 / stable-3.x / eus-3.5)
+YAML_RHOAI_SUB = """# Red Hat OpenShift AI 3.6.0 GA (channel 'stable' still tracks 2.25.x)
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -738,13 +689,8 @@ spec:
   source: redhat-operators
   sourceNamespace: openshift-marketplace"""
 
-YAML_DSCI_DSC = """# RHOAI 3.6+ DataScienceCluster v3 API (storage version; v2 deprecated, v1 retired!)
-# Apply AFTER rhods-operator CSV reaches Succeeded (use oc apply --server-side --force-conflicts -f -)
-# Breaking changes vs DSC v2 (RHOAI 3.5):
-#   dashboard.managementState -> dashboard.standard.managementState (+ dashboard.maasPortal)
-#   modelregistry             -> aiHub (instancesNamespace)
-#   feastoperator             -> data.featureStore + data.dataRegistry
-#   trainingoperator, llamastackoperator, kserve.wva -> REMOVED in v3
+YAML_DSCI = """# The operator creates default-dsci at startup. This apply only adds metrics storage.
+# oc apply --server-side --force-conflicts -f -
 apiVersion: dscinitialization.opendatahub.io/v2
 kind: DSCInitialization
 metadata:
@@ -760,8 +706,33 @@ spec:
         size: 10Gi
         retention: 30d
   trustedCABundle:
-    managementState: Managed
----
+    managementState: Managed"""
+
+YAML_COO_GRANTS = gitops_yaml("required/rhoai/monitoring-grants.yaml")
+
+CMD_DASHBOARDS = """# The dashboards appear a minute after the DataScienceCluster is ready
+oc -n redhat-ods-monitoring get persesdashboard
+
+# If they are missing, let the dashboard operator try again now
+oc -n redhat-ods-applications rollout restart deployment/dashboard-operator
+
+# If they exist but the console shows none, Perses was not ready when they were created.
+# A new annotation makes the Perses operator load them again.
+oc -n redhat-ods-monitoring annotate persesdashboard --all poc-guide/reload="$(date +%s)" --overwrite"""
+
+CMD_OTEL_RESTART = """# OpenShift AI grants the OpenTelemetry operator access to cert-manager after it installs.
+# The operator reads that access only at startup, so restart it once.
+oc wait --for=create clusterrole/odh-observability-opentelemetry-cert-manager --timeout=5m
+oc -n openshift-opentelemetry-operator delete pod -l app.kubernetes.io/name=opentelemetry-operator
+oc -n openshift-opentelemetry-operator wait pod -l app.kubernetes.io/name=opentelemetry-operator \\
+  --for=condition=Ready --timeout=3m"""
+
+YAML_DSC = """# DataScienceCluster v3 is the storage version in 3.6. v2 is deprecated and v1 is not served.
+# Paths that changed from v2:
+#   dashboard.managementState -> dashboard.standard.managementState (+ dashboard.maasPortal)
+#   modelregistry             -> aiHub (instancesNamespace)
+#   feastoperator             -> data.featureStore + data.dataRegistry
+#   trainingoperator, llamastackoperator, kserve.wva -> removed
 apiVersion: datasciencecluster.opendatahub.io/v3
 kind: DataScienceCluster
 metadata:
@@ -875,8 +846,9 @@ spec:
       clusterDomains: []
       externalProviders: true"""
 
-YAML_MAAS_PREREQS = """# Apply for MaaS Governance UI: User Workload Monitoring + PoC PostgreSQL 16 + maas-db-config Secret
-# For production, replace PostgreSQL with your external HA PostgreSQL 14+ instance (sslmode=verify-full).
+YAML_PROJECTS = (GUIDE_DIR / "manifests/00-projects.yaml").read_text(encoding="utf-8").strip()
+
+YAML_UWM = """# User workload monitoring collects metrics from your model servers
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -884,139 +856,15 @@ metadata:
   namespace: openshift-monitoring
 data:
   config.yaml: |
-    enableUserWorkload: true
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: maas-postgres
-  labels:
-    app.kubernetes.io/part-of: models-as-a-service
----
-apiVersion: v1
-kind: Secret
-metadata:
-  name: maas-postgresql-credentials
-  namespace: maas-postgres
-type: Opaque
-stringData:
-  database-user: maas
-  database-password: CHANGEME-maas-poc-password
-  database-name: maasdb
-  database-admin-password: CHANGEME-maas-admin-password
----
-apiVersion: v1
-kind: Secret
-metadata:
-  name: maas-db-config
-  namespace: redhat-ai-gateway-infra
-  labels:
-    app.kubernetes.io/part-of: models-as-a-service
-type: Opaque
-stringData:
-  DB_CONNECTION_URL: postgresql://maas:CHANGEME-maas-poc-password@maas-postgresql.maas-postgres.svc.cluster.local:5432/maasdb?sslmode=disable
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: maas-postgresql
-  namespace: maas-postgres
-  labels:
-    app.kubernetes.io/name: maas-postgresql
-spec:
-  clusterIP: None
-  selector:
-    app.kubernetes.io/name: maas-postgresql
-  ports:
-    - name: postgresql
-      port: 5432
-      targetPort: 5432
----
-apiVersion: apps/v1
-kind: StatefulSet
-metadata:
-  name: maas-postgresql
-  namespace: maas-postgres
-  labels:
-    app.kubernetes.io/name: maas-postgresql
-spec:
-  serviceName: maas-postgresql
-  replicas: 1
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: maas-postgresql
-  template:
-    metadata:
-      labels:
-        app.kubernetes.io/name: maas-postgresql
-    spec:
-      containers:
-        - name: postgresql
-          image: registry.redhat.io/rhel9/postgresql-16:latest
-          imagePullPolicy: IfNotPresent
-          ports:
-            - name: postgresql
-              containerPort: 5432
-          env:
-            - name: POSTGRESQL_USER
-              valueFrom:
-                secretKeyRef:
-                  name: maas-postgresql-credentials
-                  key: database-user
-            - name: POSTGRESQL_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: maas-postgresql-credentials
-                  key: database-password
-            - name: POSTGRESQL_DATABASE
-              valueFrom:
-                secretKeyRef:
-                  name: maas-postgresql-credentials
-                  key: database-name
-            - name: POSTGRESQL_ADMIN_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: maas-postgresql-credentials
-                  key: database-admin-password
-            - name: POSTGRESQL_MAX_CONNECTIONS
-              value: "200"
-          readinessProbe:
-            exec:
-              command: ["/usr/libexec/check-container"]
-            initialDelaySeconds: 10
-            timeoutSeconds: 5
-            periodSeconds: 10
-          livenessProbe:
-            exec:
-              command: ["/usr/libexec/check-container", "--live"]
-            initialDelaySeconds: 60
-            timeoutSeconds: 10
-            periodSeconds: 20
-          resources:
-            requests:
-              cpu: 200m
-              memory: 512Mi
-            limits:
-              cpu: "2"
-              memory: 2Gi
-          volumeMounts:
-            - name: data
-              mountPath: /var/lib/pgsql/data
-  volumeClaimTemplates:
-    - metadata:
-        name: data
-      spec:
-        accessModes: ["ReadWriteOnce"]
-        resources:
-          requests:
-            storage: 10Gi"""
+    enableUserWorkload: true"""
 
 CMD_VERIFY_DIRECT = """# 1. Verify all Operator CSVs are Succeeded
 oc get csv -A -o custom-columns=NS:.metadata.namespace,CSV:.metadata.name,PHASE:.status.phase \\
   | grep -E '(cert-manager|leader-worker-set|cluster-observability|loki-operator|opentelemetry|rhcl-operator|rhods-operator|nfd|gpu-operator|jobset|kueue)'
 
 # 2. Verify RHCL 1.5 bundled controllers, Kuadrant CR, GatewayClass & ConsolePlugin
-oc get deploy -n kuadrant-system
+oc get deploy -n openshift-operators
+oc get kuadrantcontrolplane default
 oc get kuadrant kuadrant -n kuadrant-system -o jsonpath='Kuadrant Ready={.status.conditions[?(@.type=="Ready")].status}\\n'
 oc get gatewayclass openshift-default -o jsonpath='GatewayClass Accepted={.status.conditions[?(@.type=="Accepted")].status}\\n'
 oc get console.operator.openshift.io cluster -o jsonpath='Console plugins={.spec.plugins[*]}\\n'
@@ -1028,8 +876,10 @@ oc get nodefeaturediscovery nfd-instance -n openshift-nfd -o jsonpath='NFD Avail
 oc get clusterpolicy gpu-cluster-policy -o jsonpath='ClusterPolicy state={.status.state}\\n' 2>/dev/null || true
 
 # 4. Verify RHOAI DSCI, DSC & OdhDashboardConfig UI features
-oc get dscinitialization default-dsci -o jsonpath='DSCI phase={.status.phase}\\n'
-oc get datasciencecluster default-dsc -o jsonpath='DSC phase={.status.phase}\\n'
+oc get dscinitialization default-dsci -o jsonpath='DSCI Ready={.status.conditions[?(@.type=="Ready")].status}\\n'
+oc get datasciencecluster default-dsc -o jsonpath='DSC Ready={.status.conditions[?(@.type=="Ready")].status}\\n'
+oc wait datasciencecluster/default-dsc --for=condition=KserveReady --timeout=10m
+oc get llminferenceserviceconfig -n redhat-ods-applications
 oc get odhdashboardconfig odh-dashboard-config -n redhat-ods-applications \\
   -o jsonpath='UI genAiStudio={.spec.dashboardConfig.genAiStudio} MaaS={.spec.dashboardConfig.modelAsService} MCP={.spec.dashboardConfig.mcpCatalog} Guardrails={.spec.dashboardConfig.guardrails}\\n'
 
@@ -1052,8 +902,6 @@ WIDGET_HTML = """
       <select id="selRhoai" style="padding:6px 8px;border:1px solid var(--line-strong);border-radius:5px;background:var(--surface);color:var(--ink);font:500 12.5px var(--font-mono)">
         <option value="stable-3.6" selected>stable-3.6 (3.6.0 GA · Recommended)</option>
         <option value="stable-3.x">stable-3.x (Rolling 3.x)</option>
-        <option value="stable-3.5">stable-3.5 (3.5.6 · Previous)</option>
-        <option value="eus-3.5">eus-3.5 (18-mo EUS)</option>
       </select>
     </label>
     <label style="display:flex;flex-direction:column;gap:4px;font:600 12px var(--font-display);color:var(--muted)">
@@ -1066,7 +914,7 @@ WIDGET_HTML = """
     <label style="display:flex;flex-direction:column;gap:4px;font:600 12px var(--font-display);color:var(--muted)">
       Loki Operator (redhat-operators)
       <select id="selLoki" style="padding:6px 8px;border:1px solid var(--line-strong);border-radius:5px;background:var(--surface);color:var(--ink);font:500 12.5px var(--font-mono)">
-        <option value="stable-6.7" selected>stable-6.7 (v6.7.0)</option>
+        <option value="stable-6.7" selected>stable-6.7 (v6.7.2)</option>
         <option value="stable-6.6">stable-6.6 (v6.6.2)</option>
         <option value="stable-6.5">stable-6.5 (v6.5.4)</option>
       </select>
@@ -1156,17 +1004,14 @@ WIDGET_HTML = """
 </script>
 """
 
-LIVE_LOG_HTML = """<p><strong>Executed live on fresh OpenShift <code>4.22.22</code> (2026-12-07):</strong></p>
-<pre><code>OCP 4.22.22 | RWO=gp3-csi | RWX=ocs-storagecluster-cephfs
-[SKIP] cert-manager-operator.v1.21.0 (pre-installed — untouched)
-[PASS] leader-worker-set.v1.0.1 · cluster-observability-operator.v1.5.5 · loki-operator.v6.7.0
-[PASS] opentelemetry-operator.v0.158.0 · rhcl-operator.v1.5.0 · rhods-operator.3.5.4
-[PASS] nfd.4.22.0 · gpu-operator-certified.v26.7.3 · jobset-operator.v1.0.1
-[PASS] RHCL 5 controllers ready · Kuadrant Ready=True · kuadrant-console-plugin enabled
-[PASS] GatewayClass/openshift-default Accepted=True · LWS Available=True · JobSet Available=True
-[PASS] DSCI Ready · DSC Ready · OdhDashboardConfig (28 UI flags + externalProviders=true) applied
-[PASS] ClusterPolicy state=ready on GPU node ip-10-0-14-48 (g6e.2xlarge L40S 48GB)</code></pre>
-<p><strong>Real-world catches verified &amp; baked into every YAML above:</strong> (1) Create <code>GatewayClass/openshift-default</code> BEFORE RHCL to prevent <code>Kuadrant</code> <code>MissingDependency</code>; (2) <code>leader-worker-set</code>, <code>job-set</code>, <code>nfd</code>, and <code>gpu-operator-certified</code> require <code>OwnNamespace</code> OperatorGroups; (3) <code>loki-operator</code> must pin <code>source: redhat-operators</code>; (4) <code>rhods-operator</code> channel <code>stable</code> is still 2.25.x — use <code>stable-3.5</code>; (5) NVIDIA GPU Operator <code>v26.7.3</code> requires <code>ClusterPolicy.spec.daemonsets</code>.</p>"""
+LIVE_LOG_HTML = """<p><strong>Run on a new OpenShift 4.22.27 cluster in December 2026:</strong></p>
+<pre><code>cert-manager 1.21 (already installed) · Leader Worker Set 1.1.1
+Cluster Observability Operator 1.5.8 · Loki 6.7.2 · OpenTelemetry 0.158.0
+Connectivity Link 1.5.3 · OpenShift AI 3.6.0
+Node Feature Discovery · NVIDIA GPU Operator 26.7.3
+DSCInitialization Ready=True · DataScienceCluster Ready=True
+ClusterPolicy ready on one L40S GPU node</code></pre>
+<p>JobSet and Kueue were not installed in this run.</p>"""
 
 
 def build_sections() -> str:
@@ -1177,7 +1022,7 @@ def build_sections() -> str:
         + sec_head("__ICO_STD_ARCHITECT__", "Architecture &amp; Dependencies", "Operator Waves &amp; Idempotent CLI / YAML Flow")
         + '<p class="lede">Direct <code>oc</code> commands and Console-importable YAML. Prefer GitOps? Use <a href="gitops-kustomize-runbook.html"><strong>Guide G0 (GitOps)</strong></a>.</p>'
         + pt.arch_diagram(
-            "Diagram 01 · 4-Wave Operator Dependency Graph (OCP 4.22 / RHOAI 3.5.4)",
+            "Diagram 01 · 4-Wave Operator Dependency Graph (OCP 4.22 / RHOAI 3.6.0)",
             SVG_DEP_DAG,
             "4-Wave Operator Dependency Graph",
             "Required + Optional Operators",
@@ -1204,7 +1049,7 @@ def build_sections() -> str:
             "OCP 4.21–4.22 OLMv1 Console Redirect Advisory",
             "<p>On OpenShift 4.21+, OperatorHub may redirect NFD and NVIDIA GPU Operator installs to a <code>ClusterExtensions</code> page. Importing the OLMv0 YAML manifests below (via <code>oc apply -f -</code> or Console <strong>+ Import YAML</strong>) bypasses this redirect cleanly.</p>",
             kind="warn",
-            hint="KB / RHOAI 3.5 note",
+            hint="OLMv1 note",
         )
         + '</section>'
     )
@@ -1221,12 +1066,12 @@ def build_sections() -> str:
               <thead><tr><th>Package</th><th>Catalog</th><th>InstallMode</th><th>Recommended</th><th>Other Channels</th><th>Scope</th></tr></thead>
               <tbody>
                 <tr><td><code>openshift-cert-manager-operator</code></td><td><code>redhat-operators</code></td><td>AllNamespaces</td><td><code>stable-v1</code> (v1.21.0)</td><td><code>stable-v1.21/1.20/1.19</code></td><td><span class="chip v">Required</span></td></tr>
-                <tr><td><code>leader-worker-set</code></td><td><code>redhat-operators</code></td><td><strong>OwnNamespace</strong></td><td><code>stable-v1.0</code> (v1.0.1)</td><td>—</td><td><span class="chip v">Required</span></td></tr>
-                <tr><td><code>cluster-observability-operator</code></td><td><code>redhat-operators</code></td><td>AllNamespaces</td><td><code>stable</code> (v1.5.5)</td><td><code>fast</code></td><td><span class="chip v">Required</span></td></tr>
-                <tr><td><code>loki-operator</code></td><td><strong><code>redhat-operators</code></strong></td><td>AllNamespaces</td><td><code>stable-6.7</code> (v6.7.0)</td><td><code>stable-6.6</code>, <code>stable-6.5</code></td><td><span class="chip v">Required</span></td></tr>
+                <tr><td><code>leader-worker-set</code></td><td><code>redhat-operators</code></td><td><strong>OwnNamespace</strong></td><td><code>stable-v1.1</code> (v1.1.1)</td><td><code>stable-v1.0</code></td><td><span class="chip v">Required</span></td></tr>
+                <tr><td><code>cluster-observability-operator</code></td><td><code>redhat-operators</code></td><td>AllNamespaces</td><td><code>stable</code> (v1.5.8)</td><td><code>fast</code></td><td><span class="chip v">Required</span></td></tr>
+                <tr><td><code>loki-operator</code></td><td><strong><code>redhat-operators</code></strong></td><td>AllNamespaces</td><td><code>stable-6.7</code> (v6.7.2)</td><td><code>stable-6.6</code>, <code>stable-6.5</code></td><td><span class="chip v">Required</span></td></tr>
                 <tr><td><code>opentelemetry-product</code></td><td><code>redhat-operators</code></td><td>AllNamespaces</td><td><code>stable</code> (v0.158.0)</td><td>—</td><td><span class="chip v">Required</span></td></tr>
-                <tr><td><code>rhcl-operator</code></td><td><code>redhat-operators</code></td><td>AllNamespaces</td><td><code>stable-1.5</code> (<strong>v1.5.1+</strong>)</td><td><code>stable-1.4</code> (v1.4.4)</td><td><span class="chip v">Required</span></td></tr>
-                <tr><td><code>rhods-operator</code></td><td><code>redhat-operators</code></td><td>AllNamespaces</td><td><code>stable-3.6</code> (<strong>3.6.0 GA</strong>)</td><td><code>stable-3.x</code>, <code>stable-3.5</code>, <code>eus-3.5</code></td><td><span class="chip v">Required</span></td></tr>
+                <tr><td><code>rhcl-operator</code></td><td><code>redhat-operators</code></td><td>AllNamespaces</td><td><code>stable-1.5</code> (<strong>v1.5.3</strong>)</td><td><code>stable-1.4</code> (v1.4.4)</td><td><span class="chip v">Required</span></td></tr>
+                <tr><td><code>rhods-operator</code></td><td><code>redhat-operators</code></td><td>AllNamespaces</td><td><code>stable-3.6</code> (<strong>3.6.0 GA</strong>)</td><td><code>stable-3.x</code></td><td><span class="chip v">Required</span></td></tr>
                 <tr><td><code>nfd</code></td><td><code>redhat-operators</code></td><td><strong>OwnNamespace</strong></td><td><code>stable</code> (4.22.0)</td><td>—</td><td><span class="chip d">Optional (GPU)</span></td></tr>
                 <tr><td><code>gpu-operator-certified</code></td><td><code>certified-operators</code></td><td><strong>OwnNamespace</strong></td><td><code>v26.7</code> (v26.7.3)</td><td><code>v26.3</code>, <code>v25.10</code>, <code>v25.3</code></td><td><span class="chip d">Optional (GPU)</span></td></tr>
                 <tr><td><code>job-set</code></td><td><code>redhat-operators</code></td><td><strong>OwnNamespace</strong></td><td><code>stable-v1.0</code> (v1.0.1)</td><td>—</td><td><span class="chip d">Optional (Trainer)</span></td></tr>
@@ -1257,10 +1102,10 @@ def build_sections() -> str:
     parts.append(
         '<section id="step4" data-step="s4">'
         + sec_head("__ICO_RH_CONNECTIVITY_LINK__", "Step 04 · Wave 2", "Red Hat Connectivity Link (RHCL 1.5), Kuadrant CR &amp; Console Plugin", "s4")
-        + '<p class="lede">Install RHCL 1.5 (1 CPU / 1Gi patch), Kuadrant CR, and Console Plugin.</p>'
-        + pt.fold_code("YAML 2A: RHCL 1.5 Namespace, OperatorGroup &amp; Subscription (1 CPU / 1Gi RAM)", YAML_RHCL, "YAML · Importable")
+        + '<p class="lede">Install Connectivity Link in <code>openshift-operators</code>, create Kuadrant, then turn on Authorino TLS.</p>'
+        + pt.fold_code("YAML 2A: RHCL 1.5 Subscription (openshift-operators)", YAML_RHCL, "YAML · Importable")
         + pt.fold_code("YAML 2B: Kuadrant/kuadrant Operand CR (apply after rhcl-operator CSV Succeeded)", YAML_KUADRANT_CR, "YAML · Importable")
-        + pt.fold_code("Patch existing RHCL limits, wait for Kuadrant Ready &amp; enable Console Plugin", CMD_RHCL_VERIFY_PLUGIN, "Bash / oc")
+        + pt.fold_code("Wait for Kuadrant, enable Authorino TLS &amp; the Console Plugin", CMD_RHCL_VERIFY_PLUGIN, "Bash / oc")
         + '</section>'
     )
 
@@ -1271,7 +1116,8 @@ def build_sections() -> str:
         + pt.fold_code("OPTIONAL YAML 3A-1: Node Feature Discovery Operator (OwnNamespace)", YAML_NFD, "YAML · Importable")
         + pt.fold_code("OPTIONAL YAML 3A-2: NodeFeatureDiscovery CR (apply after nfd CSV Succeeded)", YAML_NFD_CR, "YAML · Importable")
         + pt.fold_code("OPTIONAL YAML 3B: NVIDIA GPU Operator (certified-operators, privileged PSA, OwnNamespace)", YAML_NVIDIA_GPU, "YAML · Importable")
-        + pt.fold_code("OPTIONAL YAML 3C: NVIDIA ClusterPolicy/gpu-cluster-policy (v26.7.3 with spec.daemonsets)", YAML_CLUSTERPOLICY, "YAML · Importable")
+        + pt.fold_code("OPTIONAL YAML 3C-1: GPU metrics list for the OpenShift AI dashboards", YAML_DCGM_METRICS, "YAML · Importable")
+        + pt.fold_code("OPTIONAL YAML 3C-2: NVIDIA ClusterPolicy/gpu-cluster-policy (v26.7.3 with spec.daemonsets)", YAML_CLUSTERPOLICY, "YAML · Importable")
         + pt.fold_code("OPTIONAL YAML 3D-1: JobSet Operator (OwnNamespace)", YAML_JOBSET, "YAML · Importable")
         + pt.fold_code("OPTIONAL YAML 3D-2: JobSetOperator/cluster CR (apply after job-set CSV Succeeded)", YAML_JOBSET_CR, "YAML · Importable")
         + pt.fold_code("OPTIONAL YAML 3E: Red Hat build of Kueue Operator (optional GPU quotas)", YAML_KUEUE, "YAML · Importable")
@@ -1281,12 +1127,29 @@ def build_sections() -> str:
     parts.append(
         '<section id="step6" data-step="s6">'
         + sec_head("__ICO_RH_AI__", "Step 06 · Wave 3 &amp; 4", "Red Hat OpenShift AI 3.6.0 GA, DataScienceCluster v3 &amp; Dashboard UI", "s6")
-        + '<p class="lede">Install RHOAI 3.6.0 (<code>stable-3.6</code>), DSCI/DSC v3, and Dashboard UI flags (or run <code>rhai-cli</code> before upgrading 3.5 → 3.6).</p>'
+        + '<p class="lede">Install OpenShift AI 3.6.0, add the monitoring permissions, then create the DataScienceCluster. Apply the blocks in order.</p>'
         + pt.fold_code("Pre-Upgrade Check (3.5 → 3.6 only): rhai-cli lint &amp; DSC storage-version migration", CMD_RHAI_CLI_UPGRADE, "Bash / podman")
         + pt.fold_code("YAML 4A: RHOAI 3.6.0 GA Operator Subscription (channel: stable-3.6)", YAML_RHOAI_SUB, "YAML · Importable")
-        + pt.fold_code("YAML 4B: DSCInitialization + DataScienceCluster v3 (apply after rhods-operator CSV Succeeded)", YAML_DSCI_DSC, "YAML · Importable")
-        + pt.fold_code("YAML 4C: OdhDashboardConfig UI Features (RHOAI 3.6 defaults — edit booleans to override)", YAML_DASHBOARD_CONFIG, "YAML · Importable")
-        + pt.fold_code("YAML 4D: User Workload Monitoring &amp; MaaS PostgreSQL + maas-db-config (for MaaS UI)", YAML_MAAS_PREREQS, "YAML · Importable")
+        + pt.fold_code("YAML 4B: DSCInitialization metrics storage (apply after rhods-operator CSV Succeeded)", YAML_DSCI, "YAML · Importable")
+        + pt.fold_code("YAML 4C: Monitoring permissions for Cluster Observability Operator 1.5.8", YAML_COO_GRANTS, "YAML · Importable")
+        + pt.fold_code("Restart the OpenTelemetry operator once", CMD_OTEL_RESTART, "Bash / oc")
+        + pt.fold_code("YAML 4D: User workload monitoring", YAML_UWM, "YAML · Importable")
+        + pt.fold_code("YAML 4E: DataScienceCluster v3", YAML_DSC, "YAML · Importable")
+        + pt.fold_code("YAML 4F: OdhDashboardConfig UI Features (RHOAI 3.6 defaults — edit booleans to override)", YAML_DASHBOARD_CONFIG, "YAML · Importable")
+        + pt.fold_code("Check the observability dashboards", CMD_DASHBOARDS, "Bash / oc")
+        + pt.fold_code("YAML 4G: Projects for the other modules", YAML_PROJECTS, "YAML · Importable")
+        + pt.fold_note(
+            "One main project",
+            "<p>All modules use the project <code>llm</code> for models, Playground, agents, guardrails, workbenches, evaluations and MLflow. MCP servers run in <code>mcp-server</code>. The other projects hold gateways and the EvalHub service.</p>",
+            kind="info",
+            hint="Used by every module",
+        )
+        + pt.fold_note(
+            "MaaS needs its database next",
+            '<p>MaaS waits for the <code>maas-db-config</code> Secret. <a href="../maas-guide/maas-poc-runbook.html">Module 01</a> creates the database and the Secret.</p>',
+            kind="info",
+            hint="Next module",
+        )
         + pt.fold_note(
             "RHOAI 3.6 Platform Architecture Changes (DSC v3, NetworkPolicies, TLS &amp; Python Index)",
             (
@@ -1296,7 +1159,7 @@ def build_sections() -> str:
                 "<li><strong>Central TLS Profile Consistency (GA):</strong> Supported RHOAI 3.6 components inherit the cluster TLS security profile (including post-quantum ML-KEM where supported) and restart if the profile cannot be read.</li>"
                 "<li><strong>Red Hat AI Monitoring Stack (GA):</strong> Prometheus + Tempo + Alertmanager + DSCI external export now GA; Loki-based MaaS showback replaces Prometheus metrics dashboard.</li>"
                 "<li><strong>Red Hat AI Python Index (3.6 path):</strong> Update custom pip/mirror URLs to <code>https://packages.redhat.com/api/pypi/public-rhai/rhoai/3.6/&lt;variant&gt;/simple/</code> (e.g. <code>cuda12.9-ubi9</code>).</li>"
-                "<li><strong>Server-Side Apply:</strong> Apply YAML 4C with <code>oc apply --server-side --force-conflicts -f -</code> so existing <code>notebookController</code> and <code>hardwareProfileOrder</code> settings stay intact.</li>"
+                "<li><strong>Server-Side Apply:</strong> Apply YAML 4F with <code>oc apply --server-side --force-conflicts -f -</code> so existing <code>notebookController</code> and <code>hardwareProfileOrder</code> settings stay intact.</li>"
                 "</ul>"
             ),
             kind="info",
@@ -1313,7 +1176,7 @@ def build_sections() -> str:
         + '<p class="lede">Verify all CSVs, CRDs, RHCL, DSC, CephFS RWX, and GPU nodes.</p>'
         + pt.fold_code("Direct oc dependency verification commands (copy &amp; run)", CMD_VERIFY_DIRECT, "Bash / oc")
         + pt.fold_note(
-            "Live Execution Evidence (Fresh OpenShift 4.22.22 Cluster)",
+            "Results on a new OpenShift 4.22.27 cluster",
             LIVE_LOG_HTML,
             kind="ok",
             hint="Expand live results",
@@ -1324,7 +1187,7 @@ def build_sections() -> str:
     parts.append(
         '<section id="troubleshooting">'
         + sec_head("__ICO_STD_ALERT__", "Troubleshooting &amp; KB", "Operator Installation &amp; Dependency Troubleshooting")
-        + '<p class="lede">Filter common OCP 4.22, RHOAI 3.5, RHCL, and GPU installation errors.</p>'
+        + '<p class="lede">Filter common OCP 4.22, RHOAI 3.6, RHCL, and GPU installation errors.</p>'
         + '<div class="fbar">'
         + '<input id="tSearch" type="search" placeholder="Filter errors (e.g. OwnNamespace, 2.25, Loki, OOM, daemonsets)...">'
         + '<button class="fpill active" data-cat="all" type="button">All</button>'
@@ -1334,18 +1197,21 @@ def build_sections() -> str:
         + '<button class="fpill" data-cat="rhoai" type="button">RHOAI / DSC</button>'
         + '</div>'
         + '<table class="tbl" id="tTable"><thead><tr><th>Symptom / Error</th><th>Cause</th><th>Fix</th></tr></thead><tbody>'
-        + '<tr data-cat="olm"><td><code>rhods-operator</code> installs 2.25.x instead of 3.5.4</td><td>Used channel <code>stable</code> (still tracks 2.25)</td><td>Patch channel to <code>stable-3.5</code>, <code>stable-3.x</code>, or <code>eus-3.5</code>.</td></tr>'
+        + '<tr data-cat="olm"><td><code>rhods-operator</code> installs 2.25.x instead of 3.6.0</td><td>Used channel <code>stable</code> (still tracks 2.25)</td><td>Patch the channel to <code>stable-3.6</code>.</td></tr>'
         + '<tr data-cat="olm"><td><code>loki-operator</code> installs v0.12.0 alpha</td><td>Resolved from <code>community-operators</code></td><td>Pin <code>source: redhat-operators</code> and <code>channel: stable-6.7</code>.</td></tr>'
         + '<tr data-cat="olm"><td>CSV stuck <code>UnsupportedOperatorGroup</code></td><td>AllNamespaces OperatorGroup on OwnNamespace-only operator (LWS/JobSet/NFD/GPU)</td><td>Recreate OperatorGroup with <code>spec.targetNamespaces: [&lt;ns&gt;]</code>.</td></tr>'
         + '<tr data-cat="olm"><td>Console redirects NFD/GPU to <code>ClusterExtensions</code></td><td>OCP 4.21–4.22 OLMv1 catalog Technology Preview</td><td>Apply the OLMv0 YAML manifests via <code>oc apply -f -</code> or Console <strong>+ Import YAML</strong>.</td></tr>'
-        + '<tr data-cat="rhcl"><td><code>Kuadrant</code> stuck <code>MissingDependency</code> (policies fail open!)</td><td>RHCL started before Istio/GatewayClass CRDs existed — operator caches missing deps at startup and never retries</td><td>Ensure <code>GatewayClass/openshift-default</code> is Accepted, then <code>oc delete pod -n kuadrant-system -l app=kuadrant,control-plane=controller-manager</code> (include <code>app=kuadrant</code> so Limitador is not restarted).</td></tr>'
+        + '<tr data-cat="rhcl"><td><code>Kuadrant</code> stuck <code>MissingDependency</code> (policies fail open!)</td><td>RHCL started before Istio/GatewayClass CRDs existed — operator caches missing deps at startup and never retries</td><td>Ensure <code>GatewayClass/openshift-default</code> is Accepted, then <code>oc delete pod -n openshift-operators -l app=kuadrant,control-plane=controller-manager</code> (include <code>app=kuadrant</code> so Limitador is not restarted).</td></tr>'
         + '<tr data-cat="rhcl"><td>Long-running MaaS streams cut off after 45–50s on RHOAI 3.6</td><td>RHOAI 3.6 enables <code>maas-telemetry</code> by default; RHCL <code>1.5.0</code> rewrites wasm EnvoyFilter repeatedly, draining Envoy listeners</td><td>Upgrade Red Hat Connectivity Link to <strong><code>1.5.1</code> or later</strong> on channel <code>stable-1.5</code>.</td></tr>'
-        + '<tr data-cat="rhcl"><td><code>kuadrant-operator-controller-manager</code> crash-loops (exit 137)</td><td>Default 200m CPU limit starves liveness probe</td><td>Patch <code>Subscription/rhcl-operator</code> limits to <code>1</code> CPU / <code>1Gi</code> RAM.</td></tr>'
+        + '<tr data-cat="rhcl"><td><code>kuadrant-operator-controller-manager</code> crash-loops (exit 137)</td><td>Too little CPU or memory for the number of gateways</td><td>Set <code>spec.config.resources</code> on <code>Subscription/rhcl-operator</code> as in YAML 2A.</td></tr>'
         + '<tr data-cat="rhoai"><td><code>aiHub</code> resets to <code>Removed</code> after 3.5 → 3.6 upgrade</td><td>OLM briefly serves DSC v3 with conversion=None while 3.5 operator writes v2</td><td>Run <code>rhai-cli lint --target-version 3.6.0</code> pre-upgrade and restore <code>spec.components.aiHub.managementState: Managed</code> in DSC v3 if reset.</td></tr>'
         + '<tr data-cat="gpu"><td><code>ClusterPolicy</code> invalid: <code>spec.daemonsets: Required value</code></td><td>NVIDIA GPU Operator <code>v26.7.3</code> requires <code>spec.daemonsets</code></td><td>Include <code>daemonsets.updateStrategy: RollingUpdate</code> (see YAML 3C above).</td></tr>'
         + '<tr data-cat="gpu"><td>GPU Operator pods blocked by PodSecurity Admission</td><td>Namespace lacks <code>privileged</code> PSA labels</td><td>Label <code>nvidia-gpu-operator</code> with enforce/audit/warn=<code>privileged</code>.</td></tr>'
         + '<tr data-cat="rhoai"><td>EvalHub fails with <code>mlflow_required_for_experiment</code></td><td>RHOAIENG-67534: EvalHub created before MLflow CR</td><td>Create <code>MLflow/mlflow</code> before <code>EvalHub/evalhub</code> and set <code>MLFLOW_TRACKING_URI</code>.</td></tr>'
-        + '<tr data-cat="rhoai"><td>Perses dashboard returns HTML instead of JSON</td><td>RHOAIENG-80354 (resolved in RHOAI 3.5 GA / 3.5.4)</td><td>Confirm RHOAI 3.5.4 + COO 1.5.5 + DSCI monitoring Managed.</td></tr>'
+        + '<tr data-cat="rhoai"><td><code>ValidatingAdmissionPolicy authorize-cr-writes.observability.openshift.io denied request</code></td><td>Cluster Observability Operator 1.5.8 requires explicit write permission</td><td>Apply YAML 4C. The message names any other permission that is missing.</td></tr>'
+        + '<tr data-cat="rhoai"><td>DSCI reports <code>mTLS is enabled with useCertManager but cert-manager is not available</code></td><td>The OpenTelemetry operator started before OpenShift AI granted it access to cert-manager</td><td>Delete the operator pods in <code>openshift-opentelemetry-operator</code>. OLM reverts a rollout restart.</td></tr>'
+        + '<tr data-cat="rhoai"><td><strong>Observe &amp; monitor → Dashboard</strong> says that no dashboards were found</td><td>The dashboard operator had no permission to create them, or Perses was not ready when they were created</td><td>Apply YAML 4C, then run the block <strong>Check the observability dashboards</strong> in step 06.</td></tr>'
+        + '<tr data-cat="gpu"><td><strong>GPU utilization</strong> is empty or shows an error</td><td>GPU Operator 26.7 renamed its metrics. OpenShift AI 3.6 collects the old names</td><td>Apply YAML 3C-1 and set <code>dcgmExporter.config.name</code> in the ClusterPolicy. Data appears after about a minute.</td></tr>'
         + '</tbody></table>'
         + '</section>'
     )
@@ -1379,7 +1245,7 @@ def main() -> None:
             "<ul>"
             "<li><strong>No hidden scripts:</strong> Every command is direct <code>oc</code> and every YAML block is complete &amp; standalone for Console <strong>+ Import YAML</strong> or <code>oc apply -f -</code>.</li>"
             "<li><strong>RHOAI 3.6.0 GA Ready:</strong> Updated for <code>DataScienceCluster</code> v3 (<code>datasciencecluster.opendatahub.io/v3</code>), <code>rhai-cli</code> pre-upgrade lint, RHCL <code>1.5.1+</code>, Operator-managed NetworkPolicies, and 3.6 Dashboard UI flags.</li>"
-            "<li><strong>Prefer declarative GitOps / Kustomize?</strong> Open the dedicated <a href=\"gitops-kustomize-runbook.html\"><strong>G0 · GitOps &amp; Kustomize Automation Guide</strong></a> covering <code>gitops/</code> and all 8 submodule packages.</li>"
+            "<li><strong>Prefer declarative GitOps / Kustomize?</strong> Open the dedicated <a href=\"gitops-kustomize-runbook.html\"><strong>G0 · GitOps &amp; Kustomize Automation Guide</strong></a> covering <code>gitops/</code> and one package per module.</li>"
             "</ul>"
         ),
         kind="ok",
@@ -1396,11 +1262,11 @@ def main() -> None:
         skus=[
             ("ICO_RH_OPENSHIFT", "OpenShift 4.22"),
             ("ICO_RH_AI", "OpenShift AI 3.6.0"),
-            ("ICO_RH_CONNECTIVITY_LINK", "Connectivity Link 1.5.1"),
+            ("ICO_RH_CONNECTIVITY_LINK", "Connectivity Link 1.5.3"),
         ],
         comps=[
             ("ICO_COMP_OPERATOR", "LWS · Loki · OTel"),
-            ("ICO_COMP_OBSERVABILITY", "COO 1.5.5"),
+            ("ICO_COMP_OBSERVABILITY", "COO 1.5.8"),
             ("ICO_STD_GPU", "Optional NFD &amp; GPU"),
             ("ICO_STD_CLI", "Direct oc &amp; YAML"),
         ],

@@ -7,6 +7,9 @@ Commands assume that the NVIDIA GPU Operator runs in `nvidia-gpu-operator`. For 
 > [!WARNING] Not run on a cluster yet
 > Commands and manifests come from the NVIDIA and Red Hat documentation in [Sources and gaps](#sources). Nobody has run this module on H100, H200 or B300 nodes. If you do, record the result in `module.json`.
 
+> [!NOTE] One L40S, as in the rest of this guide
+> The L40S has no MIG. Only time-slicing works there, and it gives no memory protection. Qwen from module 02 uses almost all of the 48 GB, so don't share its GPU: a second model on it would fail to start or stop Qwen.
+
 Enter your nodes' real `nvidia.com/gpu.product` values. Step 1 shows how to read them. The code blocks below follow.
 
 <!-- variables -->

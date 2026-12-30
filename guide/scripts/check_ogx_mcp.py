@@ -65,7 +65,7 @@ def main():
     req_id = str(uuid.uuid4())
     agent = "poc-status-check/" + req_id
     tool["headers"]["User-Agent"] = agent
-    tool["authorization"] = oc("-n", "my-agent-project", "create", "token", "poc-client",
+    tool["authorization"] = oc("-n", "llm", "create", "token", "poc-client",
                                "--audience=poc-mcp-gateway", "--duration=10m")
     since = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     response = api("/responses", body)
@@ -80,6 +80,7 @@ def main():
     if (call["name"] != "poc_status" or call["server_label"] != tool["server_label"] or call.get("error")
             or json.loads(call["arguments"]) != {} or EXPECTED not in str(call.get("output")) or EXPECTED not in answer):
         raise SystemExit("The remote status-tool result did not round-trip through the model.")
+    # The Lifecycle Operator names the registration <server>-gateway-binding.
     # The gateway generates its own request IDs. Match the unique caller marker in
     # the proxy access log with the ID assigned to the successful broker call.
     audit_id = None
@@ -90,7 +91,7 @@ def main():
         tagged = [line for line in access.splitlines() if agent in line]
         for line in broker.splitlines():
             if all(part in line for part in ("audit=true", "tool=status ", "status=200",
-                   "server=mcp-test/poc-status", "user=system:serviceaccount:my-agent-project:poc-client")):
+                   "server=mcp-server/poc-status-gateway-binding", "user=system:serviceaccount:llm:poc-client")):
                 match = re.search(r"\brequest_id=([0-9a-f-]+)\b", line)
                 if match and any(match.group(1) in row for row in tagged):
                     audit_id = match.group(1)

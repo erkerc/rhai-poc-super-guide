@@ -25,5 +25,3 @@ kubeconfig
 *.pem
 *.key
 *.bak
-# The playground demo mounts this file. It has no credentials.
-!guide/manifests/playground-mcp/user.kubeconfig

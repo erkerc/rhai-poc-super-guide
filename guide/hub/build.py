@@ -116,26 +116,26 @@ HUB_EXTRA_CSS = r"""
 # Deck preference: show OGX, not Llama Stack, for the agentic AI and RAG layer.
 _MAP_NODES = [
     # module, code, title, detail lines, x, y, width, style, href, tip
-    ('workbenches', '07', 'Workbenches &amp; IDEs', ['Jupyter · VSCode', 'Custom Images'], 248, 54, 214, 'light', 'guides/workbenches-runbook.html',
-     '07 Workbenches &amp; IDEs — JupyterLab, VSCode &amp; RStudio with GPU HardwareProfiles, custom UBI9 images, CA trust, and MaaS/MLflow SDK wiring. Click card to open.'),
+    ('workbenches', '07', 'Workbenches &amp; IDEs', ['Jupyter · VS Code', 'Connected to MaaS'], 248, 54, 214, 'light', 'guides/workbenches-runbook.html',
+     '07 Workbenches &amp; IDEs — JupyterLab or VS Code in llm, connected to Qwen, MLflow, the registry and EvalHub.'),
     ('evalhub', '06', 'EvalHub &amp; SLOs', ['LMEval · Garak', 'GuideLLM'], 478, 54, 214, 'light', 'guides/evalhub-runbook.html',
-     '06 EvalHub &amp; Benchmarking — TrustyAI EvalHub v0.3, LMEval, Garak safety suites, and GuideLLM latency/throughput SLO sweeps feeding promotion gates.'),
+     '06 EvalHub &amp; Benchmarking — quality and safety evaluations, a pass or fail gate, and GuideLLM speed tests.'),
     ('agents', '04', 'Agents &amp; Guardrails', ['Playground · OGX', 'Safety'], 708, 54, 214, 'light', 'guides/agent-management-runbook.html',
-     '04 Agent Management &amp; Guardrails — GenAI Playground, OGX, RAG vector stores, FMS Orchestrator + NeMo Guardrails, and sandboxed OpenShell agents.'),
+     '04 Agent Management &amp; Guardrails — Playground, OGX, NeMo Guardrails, a sample agent and a sandbox.'),
     ('mlflow', '05', 'MLflow &amp; Registry', ['Traces · Experiments', 'Catalog'], 938, 54, 214, 'light', 'guides/mlflow-runbook.html',
-     '05 MLflow &amp; Model Registry — Managed MLflow 3.14 experiment tracking, OpenAI/MaaS GenAI trace spans, and Model Registry + Catalog lifecycle governance.'),
+     '05 MLflow &amp; Model Registry — MLflow 3.17 experiments, traces and prompts, and versions in the Model Registry.'),
     ('maas', '01', 'Models-as-a-Service (MaaS) Gateway', ['API Keys · Token Quotas', 'Prometheus · Loki Usage Logs'], 248, 248, 444, 'dark', 'maas-guide/maas-poc-runbook.html',
-     '01 Models-as-a-Service (live inference and key revocation verified) — API keys, MaaSSubscription token budgets, AuthPolicy/TokenRateLimitPolicy, Redis AOF Limitador, Prometheus metrics, and Loki + Perses usage logs.'),
+     '01 Models-as-a-Service — API keys, token limits, usage logs and one gateway for all models.'),
     ('mcp', '03', 'MCP Gateway, Lifecycle &amp; Registry', ['Tool Catalog · Virtual MCP', 'OAuth/Authorino · Audit'], 708, 248, 444, 'dark', 'guides/mcp-management-runbook.html',
-     '03 MCP Management — MCP Catalog/Registry, MCP Lifecycle Operator, MCP Gateway + Virtual MCP Servers, OAuth/JWT tool RBAC, and audit logging.'),
-    ('gpu', '02', 'GPU Serving', ['vLLM · llm-d', 'Kueue · RWX weights'], 248, 442, 214, 'light', 'guides/gpu-management-runbook.html',
-     '02 GPU Management &amp; Serving (single-GPU path verified) — NVIDIA GPU Operator, HardwareProfiles (NVidia GPU L40s 48GB / g6e.2xlarge), Kueue queues, RWX CephFS model weights, vLLM (Marlin NVFP4/FP8), and llm-d EPP routing.'),
+     '03 MCP Management — MCP servers in mcp-server, and a gateway that checks identity and allows tools per user.'),
+    ('gpu', '02', 'GPU Serving', ['vLLM · llm-d', 'CephFS storage'], 248, 442, 214, 'light', 'guides/gpu-management-runbook.html',
+     '02 GPU Management &amp; Serving — Qwen3.8 27B INT4 on one L40S, from CephFS storage.'),
     ('gpu-sharing', '09', 'GPU Sharing', ['MIG · Time-slicing', 'Hardware profiles'], 478, 442, 214, 'light', 'guides/gpu-sharing-runbook.html',
-     '09 GPU Sharing — MIG layouts, time-slicing and hardware profiles for H100, H200 and B300. Documentation-derived; not run on a cluster yet.'),
-    ('external-models', '08', 'External Models', ['OpenAI · Claude', 'Azure · Vertex · Bedrock'], 708, 442, 214, 'light', 'guides/external-models-runbook.html',
-     '08 External Models (OpenAI, Claude &amp; Cloud LLMs) — Native inference.opendatahub.io ExternalProvider + ExternalModel CRDs, Multi-Provider API Passthrough (/v1/messages &amp; /v1/responses), Claude Code single-URL routing, Azure/Vertex/Bedrock, and weighted routing.'),
+     '09 GPU Sharing — MIG, time-slicing and hardware profiles for H100, H200 and B300. From documentation; not run on a cluster yet.'),
+    ('external-models', '08', 'External Models', ['OpenAI · Gemini', 'Any OpenAI-compatible'], 708, 442, 214, 'light', 'guides/external-models-runbook.html',
+     '08 External Models — a remote model behind the same gateway, keys and limits as Qwen.'),
     ('navigator', '10', 'Navigator Demo', ['Size · Plan · Publish', 'Any MCP client'], 938, 442, 214, 'light', 'guides/navigator-demo-runbook.html',
-     '10 Navigator Demo — A sentence becomes a sized, governed model service. Uses the planner and MaaS tools through MCP.'),
+     '10 Navigator Demo — from a sentence to a sized model in llm, through MCP tools.'),
 ]
 
 
@@ -263,7 +263,7 @@ def build_hub() -> Path:
     )
     console_drawer = poc_theme.fold_note("Open cluster resources", console_links)
     rhoai36_drawer = poc_theme.fold_note(
-        "What's New in Red Hat OpenShift AI 3.6 GA (Platform & Module Highlights)",
+        "What's new in OpenShift AI 3.6",
         """<ul>
           <li><strong>Platform (Module 00 / G0):</strong> <code>DataScienceCluster</code> v3 API (<code>aiHub</code>, <code>dashboard.standard</code> / <code>maasPortal</code>, <code>data.featureStore</code> / <code>dataRegistry</code>; retired <code>trainingoperator</code>, <code>llamastackoperator</code>, <code>kserve.wva</code>), <code>rhai-cli</code> pre-upgrade lint, automatic operand <code>NetworkPolicy</code> (CIS 5.3.2), Central TLS Profile, and RHCL <code>1.5.1+</code> requirement.</li>
           <li><strong>MaaS &amp; External Models (Modules 01 / 08):</strong> External model egress <strong>GA</strong>, <strong>Praxis ExtProc</strong>, Loki-based showback <strong>GA</strong>, MaaS Guardrails <strong>GA</strong> (<code>AIGuardrail</code>), Dashboard external-model CRUD (TP), non-default tenant external models (TP), MaaS Portal (TP), Embedding models (TP), Inference Priority (TP), and Bulk API Key Revocation.</li>
@@ -272,7 +272,7 @@ def build_hub() -> Path:
           <li><strong>MLflow, EvalHub &amp; Workbenches (Modules 05 / 06 / 07):</strong> MLflow <code>3.17.0</code> + dedicated <em>Agent observability</em> nav + streaming/workspace-isolated artifacts + Skill Registry (TP); EvalHub LightEval &amp; AISI Inspect AI (GA) + HF Hub/Git data + Python-native TrustyAI (PostgreSQL) + <code>spec.mlflow.tls.caBundle</code> replacing removed <code>MLFLOW_INSECURE_SKIP_VERIFY</code>; minimal multi-arch workbenches (<code>Jupyter CPU universal</code>, <code>Code Server CPU</code>), GitHub Copilot in <code>code-server</code> (GA), Connection Verification (GA), and Workbenches 2.0 (DP).</li>
         </ul>""",
         kind="info",
-        hint="RHOAI 3.6 GA summary",
+        hint="Summary",
     )
 
     plugin_snippet = """# 1. Copy the template and edit module.json and content.md
@@ -517,7 +517,7 @@ make check
 
   <section id="validation">
     <h2>Quick links &amp; notes</h2>
-    <p class="lede">Start MLflow before EvalHub. On RHOAI 3.6, use RHCL 1.5.1+ and DSC v3. <a href="guides/agent-management-runbook.html#playground-mcp">Playground tools</a> · <a href="guides/agent-management-runbook.html#mortgage-3730">Mortgage #3730</a></p>
+    <p class="lede">Do the modules in order: each one uses what the earlier ones created. Models run in <code>llm</code> and MCP servers in <code>mcp-server</code>. <a href="guides/agent-management-runbook.html#playground-mcp">Playground tools</a> · <a href="guides/agent-management-runbook.html#mortgage-3730">Mortgage #3730</a></p>
     {rhoai36_drawer}
     {console_drawer}
     {plugin_drawer}

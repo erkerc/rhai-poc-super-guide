@@ -20,19 +20,18 @@
   ],
   "prerequisites": [
     "OpenShift 4.22",
-    "RHOAI 3.5.4",
-    "RHCL 1.5.0",
-    "COO 1.5.5"
+    "OpenShift AI 3.6",
+    "Module 00: Connectivity Link 1.5.1+, monitoring",
+    "S3 storage for usage logs"
   ],
   "support": {
     "tp": [
+      "Observability dashboards",
       "Praxis ExtProc, which replaces IPP automatically",
       "Inference priority for subscriptions"
     ],
-    "dp": [
-      "External metering webhook, according to the 3.5 documentation"
-    ],
-    "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes"
+    "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes",
+    "dp": []
   },
   "storageKey": "maas_poc_rh_steps_v1",
   "totalSteps": 10,
@@ -41,10 +40,14 @@
   "source": "page.html",
   "verification": {
     "status": "needs-review",
-    "rhoai": null,
-    "date": null,
-    "by": null,
-    "environment": null,
-    "evidence": "Both the simulator and Qwen returned an authenticated chat completion. Revoking each test key blocked its next request. The external-provider examples and the premium subscription failed strict validation."
+    "rhoai": "3.6.0",
+    "date": "2026-12-31",
+    "by": "claude@erkerc",
+    "environment": "OpenShift 4.22.27 on AWS, one L40S, ODF, Connectivity Link 1.5.3",
+    "evidence": "An agent ran the module on a new cluster: gateways, PostgreSQL, Redis, simulator, Qwen, an external model, discovery, keys, chat and usage logs. Revoked keys returned 403 after about 60 seconds. With the default two gateway pods, 8 parallel requests passed and every further one got HTTP 500; with four pods and a round-robin route, 32 of 32 passed. A person has to run the page before it is verified.",
+    "knownGaps": [
+      "Usage dashboard was not opened with a cluster admin account",
+      "Development and production tiers, bulk revoke, Node.js and LangChain examples were not run"
+    ]
   }
 }

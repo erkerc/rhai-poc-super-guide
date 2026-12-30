@@ -8,20 +8,19 @@
   "href": "guides/evalhub-runbook.html",
   "icon": "ICO_STD_SCALES",
   "badgeType": "comp",
-  "status": "GuideLLM benchmark completed",
+  "status": "Five providers completed jobs",
   "statusClass": "v",
   "duration": "30–45 min",
-  "summary": "Run LightEval, Inspect AI, LMEval, Garak & GuideLLM with HF Hub/Git datasets and Python-native TrustyAI.",
+  "summary": "Test quality, safety and speed with LightEval, Inspect AI, LM-Eval, Garak and GuideLLM, with the results in MLflow.",
   "capabilities": [
-    "LightEval & Inspect AI",
-    "HF Hub & Git Data",
-    "Collections & OTel",
-    "GuideLLM & PG TrustyAI"
+    "Quality",
+    "Safety",
+    "Speed",
+    "Release gate"
   ],
   "prerequisites": [
-    "TrustyAI Operator",
-    "MLflow Experiment",
-    "MaaS Endpoint"
+    "Module 02 Qwen",
+    "Module 05 MLflow and workbench"
   ],
   "support": {
     "tp": [
@@ -33,26 +32,58 @@
     "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes"
   },
   "storageKey": "rh_ai_poc_v1_evalhub",
-  "totalSteps": 8,
-  "clusterFiles": [
-    "00-projects.yaml",
-    "06-evalhub.yaml.in",
-    "10-qwen-guidellm.json.in"
-  ],
-  "clusterCommands": "oc -n redhat-ods-applications rollout status deploy/mlflow --timeout=10m\noc apply -f manifests/00-projects.yaml\npython3 scripts/prepare_poc_credentials.py\nexport POC_AI_HOST=$(oc -n openshift-ingress get route data-science-gateway -o jsonpath='{.spec.host}')\nenvsubst < manifests/06-evalhub.yaml.in | oc apply -f -\noc -n evalhub rollout status deploy/evalhub --timeout=5m\noc -n evalhub get evalhub evalhub\noc -n llm-eval get jobs,pods\n# Read results from the EvalHub REST API using X-Tenant: llm-eval.\n# The PoC key is stored under api-key in llm-eval/poc-qwen-key.\nexport POC_MAAS_HOST=$(oc -n openshift-ingress get route maas-gateway-route -o jsonpath='{.spec.host}')\nEVAL_URL=\"https://$(oc -n evalhub get route evalhub -o jsonpath='{.spec.host}')\"\noc -n evalhub logs deploy/evalhub -c evalhub | grep 'MLflow workspace support probed'\n# Expect workspaces_enabled=true. Replace an ephemeral pod only after archiving existing results.\nJOB_ID=$(envsubst < manifests/10-qwen-guidellm.json.in | curl -fsS -H \"Authorization: Bearer $(oc whoami -t)\" -H \"X-Tenant: llm-eval\" -H \"Content-Type: application/json\" --data-binary @- \"$EVAL_URL/api/v1/evaluations/jobs\" | jq -er '.resource.id')\n# Repeat until status.state is completed or failed. Save the completed response before restarting EvalHub.\ncurl -fsS -H \"Authorization: Bearer $(oc whoami -t)\" -H \"X-Tenant: llm-eval\" \"$EVAL_URL/api/v1/evaluations/jobs/$JOB_ID\" | jq '{status,results}' \n# Find the run for this job in the llm-eval workspace of MLflow.\n# Open its Artifacts tab and download evaluation-card.json. The card includes the job ID and results.\n# After the 24-hour keys expire, run: python3 scripts/prepare_poc_credentials.py --renew-maas-keys\n# Confirm OGX has reloaded its Secret before reusing that deployment.",
-  "consoleLinks": {
-    "EvalHub": "https://demo-route-4.apps.example.com/k8s/ns/evalhub/deployments/evalhub",
-    "Completed Job": "https://demo-route-4.apps.example.com/k8s/ns/llm-eval/jobs/f119c592-e5d0-4acd-9644-5c-01235e97-8c96-4860-a8ec-4fe8b66d1ad5"
-  },
+  "totalSteps": 6,
   "navLabel": "06 · EvalHub & LLM Evaluation",
   "owner": "unassigned",
-  "source": "build.py",
+  "source": "content.md",
+  "page": {
+    "h1": "Is the model good, safe and fast enough?",
+    "subtitle": "Run quality, safety and speed tests with EvalHub from the llm project, and stop a release that does not pass.",
+    "badges": [
+      [
+        "v",
+        "OpenShift AI 3.6.0"
+      ],
+      [
+        "",
+        "Five providers tested"
+      ],
+      [
+        "tp",
+        "Collections in the dashboard"
+      ]
+    ],
+    "products": [
+      [
+        "ICO_RH_AI",
+        "Red Hat OpenShift AI 3.6.0"
+      ],
+      [
+        "ICO_RH_OPENSHIFT",
+        "OpenShift 4.22"
+      ]
+    ],
+    "components": [
+      [
+        "ICO_COMP_OPERATOR",
+        "EvalHub (TrustyAI)"
+      ],
+      [
+        "ICO_COMP_OBSERVABILITY",
+        "MLflow"
+      ],
+      [
+        "ICO_STD_GPU",
+        "GuideLLM"
+      ]
+    ]
+  },
   "verification": {
     "status": "needs-review",
-    "rhoai": null,
-    "date": null,
-    "by": null,
-    "environment": null,
-    "evidence": "GuideLLM completed eight requests at concurrency one. EvalHub reported 0.573 requests/s and 10.34 output tokens/s. Its zero TTFT and ITL values do not establish streaming latency. MLflow stored evaluation-card.json with this job ID and throughput. The run had no scalar metrics in its tracking view. The EvalHub PoC uses in-memory SQLite."
+    "rhoai": "3.6.0",
+    "date": "2026-12-31",
+    "by": "claude@erkerc",
+    "environment": "One OpenShift 4.22.27 cluster with OpenShift AI 3.6.0",
+    "evidence": "Jobs in llm completed with all five providers: guidellm (57 output tokens/s, 8 requests), lm_evaluation_harness, lighteval, inspect and garak (10 questions each). One job with four benchmarks took 90 seconds and passed with 0.85. The gate script passed that job and stopped one without a threshold. A GuideLLM sweep with 1, 4, 8 and 16 streams ran through MaaS without errors after the gateway was scaled to four pods; before that, more than 8 parallel requests per gateway pod returned HTTP 500. The oc commands were run as API calls. Not run: full collections, results viewer, oc process, dashboard pages in a browser."
   }
 }
