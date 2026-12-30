@@ -1,7 +1,7 @@
 ---
 type: error
 products: [rhoai, odh, rhcl]
-versions: [rhoai-3.4, rhoai-3.5]
+versions: [rhoai-3.4, rhoai-3.5, rhoai-3.6]
 sources:
   - raw/maas/docs/content/install/troubleshooting.md#L68-71
   - raw/maas/docs/content/install/troubleshooting.md#L195-203
@@ -11,7 +11,7 @@ sources:
   - raw/rhoai/3.5/govern-llm-access-with-models-as-a-service.md#L206-240
   - raw/rhoai/3.5/govern-llm-access-with-models-as-a-service.md#L2278-2366
   - raw/rhcl/1.4/troubleshoot.md#L172
-  - observed:2026-09-12 gateway istio-proxy access log + authorino log, an RHOAI 3.5 cluster
+  - observed:2026-12-31 load test on an OpenShift AI 3.6.0 lab cluster
   - upstream:models-as-a-service@be5c10d8 maas-api/internal/tenant/handler.go
   - upstream:models-as-a-service@be5c10d8 maas-api/internal/handlers/models.go
   - upstream:models-as-a-service@be5c10d8 maas-api/internal/token/handler.go
@@ -19,7 +19,7 @@ sources:
   - upstream:models-as-a-service@be5c10d8 maas-api/internal/auth/tenant_auth_middleware.go
   - upstream:models-as-a-service@be5c10d8 maas-api/internal/api_keys/handler.go
   - upstream:models-as-a-service@be5c10d8 maas-controller/pkg/controller/maas/maasauthpolicy_controller.go#L730-1170
-verified: 2026-09-13
+verified: 2026-12-31
 confidence: documented
 ---
 
@@ -274,7 +274,10 @@ oc auth can-i create subjectaccessreviews \
 
 ## 5. Inference 500s that only happen under load
 
-**`confidence: tested`** — confirmed on an RHOAI 3.5 cluster, 2026-09-12.
+On 3.6 there are two different causes. Check the gateway log first:
+`ext_proc_error … overflow` is the limit in
+[section 5a](#5a-more-than-eight-requests-at-a-time-on-36). An empty upstream
+after 200 ms is the timeout described here.
 
 **Symptom.** Single requests succeed. A burst produces a mix of 200, 500 and
 503, with no error in the model pod and none in `maas-api`.
@@ -304,6 +307,52 @@ genuinely failed auth call returns.
 This is the only 500 whose fix is a tuning value rather than a correction. Do not
 reach for it first: confirm the errors track concurrency and not any particular
 user, key, or model.
+
+### How to recognize the timeout
+
+1. **The request never reaches the model.** The Envoy access log shows 500 with
+   an empty response flag and `-` as the upstream host.
+2. **The duration sits just above the timeout**, about 200 ms with the default.
+   A failing policy gives a spread of durations instead.
+3. **Authorino reports `UNAVAILABLE`**, gRPC code 14, once per failed request.
+   Real denials are `UNAUTHENTICATED` and become 401.
+
+   ```bash
+   oc logs -n kuadrant-system -l authorino-resource=authorino --tail=20000 \
+     | grep -c UNAVAILABLE
+   ```
+
+4. **It follows the request rate, not the user.** Good and failed requests mix
+   for the same key and model.
+
+A burst can also make a backend fail its readiness probe. Then you see `503`
+with `UH no_healthy_upstream`. A longer timeout doesn't fix that; look at the
+probes and replicas of that model.
+
+## 5a. More than eight requests at a time on 3.6
+
+**`confidence: tested`** on OpenShift AI 3.6.0 with Connectivity Link 1.5.3.
+
+**Symptom.** Eight parallel requests work. From the ninth on, requests return
+HTTP 500 at once. The gateway log shows `ext_proc_error` with `overflow`.
+
+**Cause.** The MaaS controller creates the EnvoyFilter
+`openshift-ingress/payload-processing`. It limits the payload processing
+service to 8 parallel requests and streams for each gateway pod. Each model
+request holds one of them until the answer is complete. The controller restores
+the filter if you change it. More payload processing replicas or memory don't
+help.
+
+**Fix.** Run more gateway pods, and spread clients over them:
+
+- Set `horizontalPodAutoscaler` with `minReplicas: 4` in the ConfigMap that the
+  gateway uses as `parametersRef` (`maas-gateway-options` in the guide).
+- Set the annotation `haproxy.router.openshift.io/balance: roundrobin` on the
+  passthrough route. Without it, one client always reaches the same pod.
+
+With four pods, 32 of 32 parallel requests worked. Before, 8 did. The release
+notes for 3.6 don't mention this limit, so ask Red Hat Support before you plan
+capacity around it.
 
 ---
 
