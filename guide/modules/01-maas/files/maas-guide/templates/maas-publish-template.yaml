@@ -199,7 +199,7 @@ parameters:
     required: true
   - name: CONTEXT_WINDOW
     description: Shown in the catalog. Keep it honest against --max-model-len.
-    value: "16384"
+    value: "32768"
     required: true
   - name: MODEL_CAPABILITIES
     description: A JSON array as a string.
