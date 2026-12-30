@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 278" role="img" aria-label="From GPU settings to a hardware profile that data scientists can pick">
+  <defs>
+    <marker id="gs-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#4d4d4f"/></marker>
+    <marker id="gs-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#ee0000"/></marker>
+  </defs>
+  <path d="M214 78 H246" fill="none" stroke="#ee0000" stroke-width="1.7" marker-end="url(#gs-r)"/>
+  <path d="M214 208 H246" fill="none" stroke="#ee0000" stroke-width="1.7" marker-end="url(#gs-r)"/>
+  <path d="M444 78 H460 V130 H476" fill="none" stroke="#ee0000" stroke-width="1.7" marker-end="url(#gs-r)"/>
+  <path d="M444 208 H460 V156 H476" fill="none" stroke="#ee0000" stroke-width="1.7" marker-end="url(#gs-r)"/>
+  <path d="M674 143 H706" fill="none" stroke="#ee0000" stroke-width="1.7" marker-end="url(#gs-r)"/>
+  <g class="arch-node" data-title="ClusterPolicy + label" data-sub="You set these" data-tip="The strategy is cluster-wide. The label picks the layout for one node.">
+    <rect x="16" y="24" width="198" height="100" rx="6" fill="#ffffff" stroke="#151515" stroke-width="1.5"/>
+    <rect x="16" y="24" width="198" height="22" rx="6" fill="#151515"/>
+    <text x="115" y="39" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">MIG</text>
+    <text x="115" y="66" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">ClusterPolicy + label</text>
+    <text x="115" y="84" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">spec.mig.strategy</text>
+    <text x="115" y="100" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">nvidia.com/mig.config</text>
+  </g>
+  <g class="arch-node" data-title="ConfigMap + label" data-sub="You set these" data-tip="One ConfigMap holds named sharing configs. The label picks one per node.">
+    <rect x="16" y="154" width="198" height="100" rx="6" fill="#ffffff" stroke="#151515" stroke-width="1.5"/>
+    <rect x="16" y="154" width="198" height="22" rx="6" fill="#151515"/>
+    <text x="115" y="169" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">TIME-SLICING</text>
+    <text x="115" y="196" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">ConfigMap + label</text>
+    <text x="115" y="214" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">spec.devicePlugin.config</text>
+    <text x="115" y="230" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">nvidia.com/device-plugin.config</text>
+  </g>
+  <g class="arch-node" data-title="MIG Manager" data-sub="Hardware isolation" data-tip="Applies the layout and restarts the GPU operands. Workloads must be off the GPU first.">
+    <rect x="246" y="24" width="198" height="100" rx="6" fill="#ffffff" stroke="#5e40be" stroke-width="1.5"/>
+    <rect x="246" y="24" width="198" height="22" rx="6" fill="#5e40be"/>
+    <text x="345" y="39" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">GPU OPERATOR</text>
+    <text x="345" y="66" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">MIG Manager</text>
+    <text x="345" y="84" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">splits each GPU</text>
+    <text x="345" y="100" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">into isolated instances</text>
+  </g>
+  <g class="arch-node" data-title="Device plugin" data-sub="Oversubscription" data-tip="Multiplies the advertised count. Running pods stay in place.">
+    <rect x="246" y="154" width="198" height="100" rx="6" fill="#ffffff" stroke="#5e40be" stroke-width="1.5"/>
+    <rect x="246" y="154" width="198" height="22" rx="6" fill="#5e40be"/>
+    <text x="345" y="169" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">GPU OPERATOR</text>
+    <text x="345" y="196" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">Device plugin</text>
+    <text x="345" y="214" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">advertises N replicas</text>
+    <text x="345" y="230" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">no memory isolation</text>
+  </g>
+  <g class="arch-node" data-title="Allocatable resources" data-sub="Kubernetes" data-tip="What the scheduler sees. GPU Feature Discovery writes the matching labels.">
+    <rect x="476" y="84" width="198" height="118" rx="6" fill="#ffffff" stroke="#151515" stroke-width="1.5"/>
+    <rect x="476" y="84" width="198" height="22" rx="6" fill="#151515"/>
+    <text x="575" y="99" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">NODE</text>
+    <text x="575" y="126" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">Allocatable resources</text>
+    <text x="575" y="144" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">nvidia.com/gpu</text>
+    <text x="575" y="160" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">nvidia.com/mig-3g.71gb</text>
+    <text x="575" y="176" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">product label -SHARED</text>
+  </g>
+  <g class="arch-node" data-title="Hardware profile" data-sub="infrastructure.opendatahub.io/v1" data-tip="Data scientists pick this in the dashboard. They never see the label names.">
+    <rect x="706" y="84" width="198" height="118" rx="6" fill="#ffffff" stroke="#ee0000" stroke-width="1.5"/>
+    <rect x="706" y="84" width="198" height="22" rx="6" fill="#ee0000"/>
+    <text x="805" y="99" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">OPENSHIFT AI</text>
+    <text x="805" y="126" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">Hardware profile</text>
+    <text x="805" y="144" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">identifier + node selector</text>
+    <text x="805" y="160" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">or a Kueue local queue</text>
+    <text x="805" y="176" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">→ workbench or model</text>
+  </g>
+</svg>
