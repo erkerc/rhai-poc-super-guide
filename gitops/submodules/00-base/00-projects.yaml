@@ -1,0 +1,36 @@
+# Generated from guide/manifests/00-projects.yaml by tools/sync_gitops.py. Edit that file.
+# llm holds models, the Playground, agents, evaluations, experiments and workbenches.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: llm
+  labels:
+    opendatahub.io/dashboard: 'true'
+    evalhub.trustyai.opendatahub.io/tenant: ''
+    maas.opendatahub.io/gateway-access: 'true'
+---
+# All MCP servers
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mcp-server
+  labels:
+    opendatahub.io/dashboard: 'true'
+---
+# MCP gateway broker
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mcp-system
+---
+# MCP gateway proxy
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gateway-system
+---
+# EvalHub service
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: evalhub

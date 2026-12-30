@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: nemo-quickstart-config
-  namespace: guardrails-demo
+  namespace: llm
 data:
   config.yaml: |
     rails:
@@ -28,7 +28,7 @@ metadata:
   name: nemo-quickstart
   annotations:
     security.opendatahub.io/enable-auth: 'true'
-  namespace: guardrails-demo
+  namespace: llm
 spec:
   nemoConfigs:
     - name: nemo-quickstart-config

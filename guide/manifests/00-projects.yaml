@@ -1,40 +1,35 @@
+# llm holds models, the Playground, agents, evaluations, experiments and workbenches.
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: my-agent-project
+  name: llm
   labels:
     opendatahub.io/dashboard: 'true'
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: guardrails-demo
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: evalhub
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: llm-eval
-  labels:
     evalhub.trustyai.opendatahub.io/tenant: ''
-    opendatahub.io/dashboard: 'true'
-    opendatahub.io/generated-namespace: 'true'
+    maas.opendatahub.io/gateway-access: 'true'
 ---
+# All MCP servers
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mcp-server
+  labels:
+    opendatahub.io/dashboard: 'true'
+---
+# MCP gateway broker
 apiVersion: v1
 kind: Namespace
 metadata:
   name: mcp-system
 ---
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: mcp-test
----
+# MCP gateway proxy
 apiVersion: v1
 kind: Namespace
 metadata:
   name: gateway-system
+---
+# EvalHub service
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: evalhub

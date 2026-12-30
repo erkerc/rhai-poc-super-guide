@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Strict Operator & Dependency Matrix Verifier for OpenShift AI 3.5+ PoC
+# Strict Operator & Dependency Matrix Verifier for OpenShift AI 3.6 PoC
 # Checks: OCP version floor, CSVs Succeeded, CRD readiness, RHCL bundled stack,
 #         LWS/JobSet/NFD/NVIDIA GPU operands, DSCInitialization & DSC Ready,
 #         and RWX StorageClass + GPU node allocatable status.
@@ -75,9 +75,11 @@ check_pkg "rhods-operator"                  "required" "datascienceclusters.data
 echo ""
 echo "=== 3. Operand CR & Inter-Operator Dependency Health ==="
 # RHCL 1.5+ bundles Authorino, Limitador, DNS & MCP Gateway controllers as Deployments under rhcl-operator
+RHCL_NS="$(oc get subscription -A -o jsonpath='{range .items[?(@.spec.name=="rhcl-operator")]}{.metadata.namespace}{end}' 2>/dev/null || true)"
+RHCL_NS="${RHCL_NS:-openshift-operators}"
 for dep in kuadrant-operator-controller-manager authorino-operator limitador-operator-controller-manager dns-operator-controller-manager mcp-gateway-controller; do
-  rdy="$(oc get deployment "${dep}" -n kuadrant-system -o jsonpath='{.status.readyReplicas}' 2>/dev/null || true)"
-  [[ "${rdy:-0}" -ge 1 ]] && pass "RHCL controller ${dep}" "readyReplicas=${rdy}" || fail "RHCL controller ${dep}" "readyReplicas=${rdy:-0} in kuadrant-system"
+  rdy="$(oc get deployment "${dep}" -n "${RHCL_NS}" -o jsonpath='{.status.readyReplicas}' 2>/dev/null || true)"
+  [[ "${rdy:-0}" -ge 1 ]] && pass "RHCL controller ${dep}" "readyReplicas=${rdy}" || fail "RHCL controller ${dep}" "readyReplicas=${rdy:-0} in ${RHCL_NS}"
 done
 K_RDY="$(oc get kuadrant kuadrant -n kuadrant-system -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)"
 [[ "${K_RDY}" == "True" ]] && pass "Kuadrant/kuadrant" "Ready=True" || fail "Kuadrant/kuadrant" "Ready=${K_RDY:-missing}"
@@ -102,6 +104,9 @@ DSCI_PH="$(oc get dscinitialization default-dsci -o jsonpath='{.status.phase}' 2
 
 DSC_PH="$(oc get datasciencecluster default-dsc -o jsonpath='{.status.phase}' 2>/dev/null || true)"
 [[ "${DSC_PH}" == "Ready" ]] && pass "DataScienceCluster/default-dsc" "phase=Ready" || fail "DataScienceCluster/default-dsc" "phase=${DSC_PH:-missing}"
+
+DASH="$(oc -n redhat-ods-monitoring get persesdashboard -o name 2>/dev/null | wc -l | tr -d ' ')"
+(( DASH > 0 )) && pass "Observability dashboards" "${DASH} dashboards" || fail "Observability dashboards" "none; check operators/required/rhoai/monitoring-grants.yaml"
 
 if [[ "${APPLY_DASHBOARD_UI_FEATURES:-true}" == "true" ]]; then
   DC_GENAI="$(oc get odhdashboardconfig odh-dashboard-config -n redhat-ods-applications -o jsonpath='{.spec.dashboardConfig.genAiStudio}/{.spec.dashboardConfig.modelAsService}/{.spec.dashboardConfig.mcpCatalog}/{.spec.dashboardConfig.guardrails}/{.spec.dashboardConfig.observabilityDashboard}' 2>/dev/null || true)"

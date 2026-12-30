@@ -4,8 +4,8 @@ metadata:
   name: nvidia-gpu-l40s-48gb
   namespace: redhat-ods-applications
   annotations:
-    opendatahub.io/display-name: "NVidia GPU L40s 48GB"
-    opendatahub.io/description: "Dedicated NVIDIA L40S 48GB GPU on g6e.2xlarge nodes"
+    opendatahub.io/display-name: NVIDIA L40S 48GB
+    opendatahub.io/description: Dedicated NVIDIA L40S 48GB GPU on g6e.2xlarge nodes
     opendatahub.io/disabled: "false"
 spec:
   identifiers:
@@ -19,8 +19,8 @@ spec:
       identifier: memory
       resourceType: Memory
       minCount: 8Gi
-      defaultCount: 8Gi
-      maxCount: 16Gi
+      defaultCount: 16Gi
+      maxCount: 40Gi
     - displayName: NVIDIA GPU
       identifier: nvidia.com/gpu
       resourceType: Accelerator

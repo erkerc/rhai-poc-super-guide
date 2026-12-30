@@ -1,0 +1,182 @@
+# Generated from guide/manifests/08-mcp-gateway.yaml by tools/sync_gitops.py. Edit that file.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: poc-client
+  namespace: llm
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: poc-gateway-ingress
+  namespace: gateway-system
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: llm
+      ports:
+        - port: 8001
+          protocol: TCP
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: mcp-system
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gateway-system
+      ports:
+        - port: 8080
+          protocol: TCP
+        - port: 8001
+          protocol: TCP
+---
+apiVersion: kuadrant.io/v1
+kind: AuthPolicy
+metadata:
+  name: mcp-poc-client
+  namespace: gateway-system
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: Gateway
+    name: mcp-gateway
+    sectionName: mcp
+  defaults:
+    rules:
+      authentication:
+        poc-token:
+          kubernetesTokenReview:
+            audiences:
+              - poc-mcp-gateway
+      authorization:
+        dedicated-client:
+          patternMatching:
+            patterns:
+              - selector: auth.identity.user.username
+                operator: eq
+                value: system:serviceaccount:llm:poc-client
+---
+# The TLS annotation also adds an inference policy to the whole gateway.
+# Without this listener policy, tools list correctly but every call returns 401.
+apiVersion: kuadrant.io/v1
+kind: AuthPolicy
+metadata:
+  name: mcp-poc-tools
+  namespace: gateway-system
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: Gateway
+    name: mcp-gateway
+    sectionName: mcps
+  defaults:
+    rules:
+      authentication:
+        poc-token:
+          kubernetesTokenReview:
+            audiences:
+              - poc-mcp-gateway
+      authorization:
+        dedicated-client:
+          patternMatching:
+            patterns:
+              - selector: auth.identity.user.username
+                operator: eq
+                value: system:serviceaccount:llm:poc-client
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcp-options
+  namespace: gateway-system
+data:
+  service: |
+    spec:
+      type: ClusterIP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: mcp-gateway
+  namespace: gateway-system
+  annotations:
+    # OpenShift AI configures TLS between this gateway and Authorino
+    security.opendatahub.io/authorino-tls-bootstrap: "true"
+spec:
+  gatewayClassName: openshift-default
+  infrastructure:
+    parametersRef:
+      group: ''
+      kind: ConfigMap
+      name: mcp-options
+  listeners:
+    # OGX connects to the internal Service and sends this listener hostname in Host.
+    - name: mcp
+      hostname: mcp.example.com
+      port: 8001
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: mcp-system
+    # The MCP Lifecycle Operator attaches one route per MCPServer here.
+    - name: mcps
+      hostname: '*.mcp.local'
+      port: 8001
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values:
+                  - mcp-system
+                  - mcp-server
+---
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: allow-mcp-system
+  namespace: gateway-system
+spec:
+  from:
+    - group: mcp.kuadrant.io
+      kind: MCPGatewayExtension
+      namespace: mcp-system
+  to:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: mcp-gateway
+---
+apiVersion: mcp.kuadrant.io/v1
+kind: MCPGatewayExtension
+metadata:
+  name: mcp-gateway-one
+  namespace: mcp-system
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: Gateway
+    name: mcp-gateway
+    namespace: gateway-system
+    sectionName: mcp
+  httpRouteManagement: Enabled
+---
+apiVersion: mcp.kuadrant.io/v1
+kind: MCPVirtualServer
+metadata:
+  name: poc-tools
+  namespace: mcp-system
+spec:
+  description: PoC status tools
+  tools:
+    - poc_status

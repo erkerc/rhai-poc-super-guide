@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Idempotent Operator & Operand Installer for Red Hat OpenShift AI 3.5+ PoC
+# Idempotent Operator & Operand Installer for Red Hat OpenShift AI 3.6 PoC
 #
 # Behavior:
 #   1. Checks whether each Operator Subscription ALREADY exists in ANY namespace.
@@ -250,7 +250,7 @@ wait_csv "opentelemetry-product" 300
 # --- WAVE 2: Operators with Hard Upstream Dependencies -----------------------
 log "WAVE 2" "Installing/verifying Dependent Operators (RHCL, optional NVIDIA GPU)..."
 RHCL_RES_JSON="{\"resources\":{\"requests\":{\"cpu\":\"250m\",\"memory\":\"256Mi\"},\"limits\":{\"cpu\":\"${RHCL_CPU_LIMIT}\",\"memory\":\"${RHCL_MEM_LIMIT}\"}}}"
-ensure_subscription "rhcl-operator" "kuadrant-system" "kuadrant-operatorgroup" "AllNamespaces" "${RHCL_CHANNEL}" "${CATALOG_SOURCE}" "${RHCL_STARTING_CSV}" "${RHCL_RES_JSON}"
+ensure_subscription "rhcl-operator" "openshift-operators" "global-operators" "AllNamespaces" "${RHCL_CHANNEL}" "${CATALOG_SOURCE}" "${RHCL_STARTING_CSV}" "${RHCL_RES_JSON}"
 [[ "${ENABLE_NVIDIA_GPU}" == "true" ]] && ensure_subscription "gpu-operator-certified" "nvidia-gpu-operator" "nvidia-gpu-operator-group" "OwnNamespace" "${NVIDIA_GPU_CHANNEL}" "${CERTIFIED_CATALOG_SOURCE}" "${NVIDIA_GPU_STARTING_CSV}"
 
 wait_csv "rhcl-operator" 420
@@ -281,6 +281,9 @@ ensure_cr() {
 }
 
 log "WAVE 4" "Reconciling Operand CRs (idempotent create-or-patch)..."
+[[ "${DRY_RUN}" == "true" ]] || oc apply -f "${ROOT_DIR}/operators/required/rhcl/namespace.yaml"
+RHCL_NS="$(oc get subscription -A -o jsonpath='{range .items[?(@.spec.name=="rhcl-operator")]}{.metadata.namespace}{end}' 2>/dev/null || true)"
+RHCL_NS="${RHCL_NS:-openshift-operators}"
 ensure_cr "leaderworkersetoperator.operator.openshift.io" "cluster" "" "${ROOT_DIR}/operators/required/lws/operand-cr.yaml"
 ensure_cr "kuadrant.kuadrant.io" "kuadrant" "kuadrant-system" "${ROOT_DIR}/operators/required/rhcl/operand-cr.yaml"
 # Self-heal if Kuadrant controller started before GatewayClass/openshift-default deployed Istio CRDs
@@ -288,8 +291,9 @@ if [[ "${DRY_RUN}" != "true" ]]; then
   k_reason="$(oc get kuadrant kuadrant -n kuadrant-system -o jsonpath='{.status.conditions[?(@.type=="Ready")].reason}' 2>/dev/null || true)"
   if [[ "${k_reason}" == "MissingDependency" ]]; then
     log "PATCH" "Kuadrant reported MissingDependency — restarting kuadrant-operator-controller-manager to pick up Istio CRDs"
-    oc rollout restart deployment/kuadrant-operator-controller-manager -n kuadrant-system
-    oc rollout status deployment/kuadrant-operator-controller-manager -n kuadrant-system --timeout=120s
+    # OLM reverts "oc rollout restart" on its deployments, so delete the pod
+    oc delete pod -n "${RHCL_NS}" -l app=kuadrant,control-plane=controller-manager
+    oc rollout status deployment/kuadrant-operator-controller-manager -n "${RHCL_NS}" --timeout=120s
   fi
   # Idempotently enable the RHCL dynamic console plugin (kuadrant-console-plugin)
   if oc get consoleplugin kuadrant-console-plugin >/dev/null 2>&1; then
@@ -308,10 +312,27 @@ if [[ "${DRY_RUN}" != "true" ]]; then
 fi
 [[ "${ENABLE_JOBSET}" == "true" ]] && ensure_cr "jobsetoperator.operator.openshift.io" "cluster" "" "${ROOT_DIR}/operators/optional/jobset/operand-cr.yaml"
 [[ "${ENABLE_NFD}" == "true" ]] && ensure_cr "nodefeaturediscovery.nfd.openshift.io" "nfd-instance" "openshift-nfd" "${ROOT_DIR}/operators/optional/nfd/operand-cr.yaml"
+if [[ "${ENABLE_NVIDIA_GPU}" == "true" && "${DRY_RUN}" != "true" ]]; then
+  oc apply -f "${ROOT_DIR}/operators/optional/nvidia-gpu/dcgm-metrics.yaml"
+fi
 [[ "${ENABLE_NVIDIA_GPU}" == "true" ]] && ensure_cr "clusterpolicy.nvidia.com" "gpu-cluster-policy" "" "${ROOT_DIR}/operators/optional/nvidia-gpu/operand-cr.yaml"
 [[ "${ENABLE_KUEUE}" == "true" ]] && ensure_cr "kueue.kueue.openshift.io" "cluster" "" "${ROOT_DIR}/operators/optional/kueue/operand-cr.yaml"
 
-# DSCInitialization & DataScienceCluster
+# Authorino needs a serving certificate before MaaS and the MCP gateway can call it
+if [[ "${DRY_RUN}" != "true" ]]; then
+  oc -n kuadrant-system wait --for=create service/authorino-authorino-authorization --timeout=5m
+  oc -n kuadrant-system annotate service authorino-authorino-authorization \
+    service.beta.openshift.io/serving-cert-secret-name=authorino-server-cert --overwrite
+  oc -n kuadrant-system patch authorino authorino --type=merge \
+    -p '{"spec":{"listener":{"tls":{"enabled":true,"certSecretRef":{"name":"authorino-server-cert"}}}}}'
+fi
+
+# DSCInitialization & DataScienceCluster. The monitoring grants must exist early:
+# Cluster Observability Operator 1.5.8 refuses writes from operators without them.
+if [[ "${DRY_RUN}" != "true" ]]; then
+  oc create namespace redhat-ods-monitoring --dry-run=client -o yaml | oc apply -f -
+  oc apply -f "${ROOT_DIR}/operators/required/rhoai/monitoring-grants.yaml"
+fi
 ensure_cr "dscinitialization.dscinitialization.opendatahub.io" "default-dsci" "" "${ROOT_DIR}/operators/required/rhoai/dsci.yaml"
 ensure_cr "datasciencecluster.datasciencecluster.opendatahub.io" "default-dsc" "" "${ROOT_DIR}/operators/required/rhoai/dsc.yaml"
 
@@ -328,6 +349,17 @@ if [[ "${APPLY_DASHBOARD_UI_FEATURES:-true}" == "true" ]]; then
   if [[ -n "${DASHBOARD_CONFIG_OVERRIDE:-}" && -f "${ROOT_DIR}/${DASHBOARD_CONFIG_OVERRIDE}" ]]; then
     log "PATCH" "Applying user override ${DASHBOARD_CONFIG_OVERRIDE} onto OdhDashboardConfig/odh-dashboard-config"
     [[ "${DRY_RUN}" == "true" ]] || oc apply --server-side --force-conflicts -f "${ROOT_DIR}/${DASHBOARD_CONFIG_OVERRIDE}"
+  fi
+fi
+
+# OpenShift AI grants the OpenTelemetry operator access to cert-manager after it starts,
+# and that operator reads the access only at startup.
+if [[ "${DRY_RUN}" != "true" ]]; then
+  if oc wait --for=create clusterrole/odh-observability-opentelemetry-cert-manager --timeout=5m; then
+    if ! oc -n redhat-ods-monitoring get statefulset data-science-collector-collector >/dev/null 2>&1; then
+      log "PATCH" "Restarting the OpenTelemetry operator once"
+      oc -n openshift-opentelemetry-operator delete pod -l app.kubernetes.io/name=opentelemetry-operator
+    fi
   fi
 fi
 

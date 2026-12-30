@@ -17,7 +17,7 @@ metadata:
   namespace: agent-sandbox-system
 spec:
   name: agent-sandbox-operator
-  channel: preview-0.9
+  channel: stable
   source: redhat-operators
   sourceNamespace: openshift-marketplace
-  installPlanApproval: Manual
+  installPlanApproval: Automatic

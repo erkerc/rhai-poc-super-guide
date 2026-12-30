@@ -30,7 +30,7 @@ assert 'pods_list_in_namespace' in names
 data=rpc('tools/call',{'name':'pods_list_in_namespace','arguments':{'namespace':'llm'}},3)
 assert not data.get('isError'),str(data)[:350]
 content=' '.join(str(x.get('text','')) for x in data.get('content',[]))
-expected=['agent-sandbox','openshift-mcp-server-','qwen3-8-27b-nvfp4-kserve-']
+expected=['agent-sandbox','qwen3-8-27b-int4-kserve-']
 assert all(n in content for n in expected),content[:250]
 print('Live pod listing matched',expected)
 print('Sandbox has API token mount:',os.path.exists('/var/run/secrets/kubernetes.io/serviceaccount/token'))

@@ -1,20 +1,23 @@
-# Note: --enforce-eager --language-model-only prevents CUDA graph profiling OOM (43.44/44.39 GiB)
-#       on SM89 L40S; weights load in 21.47 GiB via MarlinNvFp4LinearKernel + CutlassFP8.
+# Qwen3.8 27B INT4 on one L40S. The draft model speeds up decoding.
 apiVersion: serving.kserve.io/v1alpha2
 kind: LLMInferenceService
 metadata:
-  name: qwen3-8-27b-nvfp4
+  name: qwen3-8-27b-int4
   namespace: llm
   annotations:
-    openshift.io/display-name: Qwen3.8 27B NVFP4 (L40S 48GB)
+    openshift.io/display-name: Qwen3.8 27B INT4 (L40S 48GB)
     security.opendatahub.io/enable-auth: "true"
     opendatahub.io/hardware-profile-name: nvidia-gpu-l40s-48gb
     opendatahub.io/hardware-profile-namespace: redhat-ods-applications
 spec:
   replicas: 1
+  # With one GPU, the old pod must stop before the new pod can start.
+  rolloutStrategy:
+    maxSurge: 0
+    maxUnavailable: 1
   model:
-    uri: pvc://qwen3-8-27b-nvfp4-pvc/Qwen3.8-27B-NVFP4
-    name: RedHatAI/Qwen3.8-27B-NVFP4
+    uri: pvc://qwen3-8-27b-int4-pvc/Qwen3.8-27B-INT4
+    name: RedHatAI/Qwen3.8-27B-INT4
   router:
     route: {}
     gateway:
@@ -22,34 +25,45 @@ spec:
         - name: maas-default-gateway
           namespace: openshift-ingress
   template:
+    nodeSelector:
+      node.kubernetes.io/instance-type: g6e.2xlarge
     tolerations:
       - key: nvidia.com/gpu
         operator: Exists
         effect: NoSchedule
-    nodeSelector:
-      node.kubernetes.io/instance-type: g6e.2xlarge
     containers:
       - name: main
         env:
           - name: PYTORCH_CUDA_ALLOC_CONF
-            value: "expandable_segments:True"
+            value: expandable_segments:True
           - name: VLLM_ADDITIONAL_ARGS
             value: >-
-              --max-model-len 8192
+              --max-model-len 32768
               --max-num-seqs 16
               --gpu-memory-utilization 0.90
-              --enforce-eager
-              --language-model-only
               --enable-prefix-caching
               --enable-auto-tool-choice
-              --tool-call-parser=qwen3_coder
-              --reasoning-parser=qwen3
+              --tool-call-parser qwen3_xml
+              --reasoning-parser qwen3
+              --speculative-config.method dspark
+              --speculative-config.model /mnt/draft
+              --speculative-config.num_speculative_tokens 7
         resources:
           requests:
-            cpu: "1"
-            memory: 8Gi
-            nvidia.com/gpu: "1"
-          limits:
-            cpu: "8"
+            cpu: "2"
             memory: 16Gi
             nvidia.com/gpu: "1"
+          limits:
+            cpu: "7"
+            memory: 40Gi
+            nvidia.com/gpu: "1"
+        volumeMounts:
+          - name: draft-model
+            mountPath: /mnt/draft
+            subPath: Qwen3.8-27B-speculator.dspark
+            readOnly: true
+    volumes:
+      - name: draft-model
+        persistentVolumeClaim:
+          claimName: qwen3-8-27b-int4-pvc
+          readOnly: true

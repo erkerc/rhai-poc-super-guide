@@ -5,24 +5,25 @@
 #   Then run benchmarks with:  oc process -f guidellm-benchmark-template.yaml ... | oc apply -f -
 #
 # Objects:
-#   - guidellm-results-pvc     RWX PVC (AWS EFS) shared by benchmark Jobs (rw) and nginx (ro)
+#   - guidellm-results-pvc     RWX PVC (CephFS) shared by benchmark Jobs (rw) and nginx (ro)
 #   - guidellm-results-viewer  nginx serving raw files (/), a JSON file index (/api/files/)
 #                              and a self-hosted dashboard (/dashboard/)
-#   - Route with edge TLS. The viewer has NO authentication: anyone who can reach the
-#     route can read results. Results never contain the API key (it lives in a Secret),
-#     but restrict the route (e.g. IP allowlist annotation) on shared clusters.
+#
+# The viewer has no sign-in, so it has no Route. Open it through a port-forward:
+#   oc -n llm port-forward svc/guidellm-results-viewer 8080:8080
+#   http://localhost:8080/dashboard/
 ---
-# RWX PVC backed by AWS EFS - shared between the GuideLLM Job and nginx.
+# RWX PVC on CephFS - shared between the GuideLLM Job and nginx.
 # 10Gi is plenty for JSON/CSV results; raise it if you store datasets here.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: guidellm-results-pvc
-  namespace: guidellm-benchmark
+  namespace: llm
 spec:
   accessModes:
   - ReadWriteMany
-  storageClassName: efs-sc
+  storageClassName: ocs-storagecluster-cephfs
   resources:
     requests:
       storage: 10Gi
@@ -31,7 +32,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: guidellm-results-viewer
-  namespace: guidellm-benchmark
+  namespace: llm
   labels:
     app: guidellm-results-viewer
 spec:
@@ -81,7 +82,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: guidellm-results-nginx-conf
-  namespace: guidellm-benchmark
+  namespace: llm
 data:
   default.conf: |
     server {
@@ -126,7 +127,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: guidellm-dashboard
-  namespace: guidellm-benchmark
+  namespace: llm
 data:
   index.html: |
     <!DOCTYPE html>
@@ -251,7 +252,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: guidellm-results-viewer
-  namespace: guidellm-benchmark
+  namespace: llm
   labels:
     app: guidellm-results-viewer
 spec:
@@ -261,20 +262,3 @@ spec:
   - name: http
     port: 8080
     targetPort: 8080
----
-apiVersion: route.openshift.io/v1
-kind: Route
-metadata:
-  name: guidellm-results-viewer
-  namespace: guidellm-benchmark
-  labels:
-    app: guidellm-results-viewer
-spec:
-  to:
-    kind: Service
-    name: guidellm-results-viewer
-  port:
-    targetPort: http
-  tls:
-    termination: edge
-    insecureEdgeTerminationPolicy: Redirect

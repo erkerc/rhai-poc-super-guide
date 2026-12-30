@@ -1,39 +1,30 @@
-# Multi-replica LLMInferenceService with RHOAI 3.5 default 4-scorer EPP profile (2:2:3:2)
-apiVersion: serving.kserve.io/v1alpha1
+# Two replicas behind the llm-d scheduler. Needs two free L40S GPUs.
+# The empty scheduler block turns on the default OpenShift AI 3.6 routing.
+apiVersion: serving.kserve.io/v1alpha2
 kind: LLMInferenceService
 metadata:
-  name: qwen38-27b-ha
+  name: qwen3-8-27b-int4-ha
   namespace: llm
+  annotations:
+    openshift.io/display-name: Qwen3.8 27B INT4 (two replicas)
+    security.opendatahub.io/enable-auth: "true"
+    opendatahub.io/hardware-profile-name: nvidia-gpu-l40s-48gb
+    opendatahub.io/hardware-profile-namespace: redhat-ods-applications
 spec:
   replicas: 2
   model:
-    uri: pvc://qwen3-8-27b-nvfp4-pvc/Qwen3.8-27B-NVFP4
-    name: RedHatAI/Qwen3.8-27B-NVFP4
+    uri: pvc://qwen3-8-27b-int4-pvc/Qwen3.8-27B-INT4
+    name: RedHatAI/Qwen3.8-27B-INT4
   router:
+    scheduler: {}
     route: {}
-    gateway: {}
-    scheduler:
-      config:
-        inline:
-          apiVersion: llm-d.ai/v1alpha1
-          kind: EndpointPickerConfig
-          plugins:
-            - type: queue-scorer
-            - type: kv-cache-utilization-scorer
-            - type: prefix-cache-scorer
-            - type: no-hit-lru-scorer
-          schedulingProfiles:
-            - name: default
-              plugins:
-                - pluginRef: queue-scorer
-                  weight: 2
-                - pluginRef: kv-cache-utilization-scorer
-                  weight: 2
-                - pluginRef: prefix-cache-scorer
-                  weight: 3
-                - pluginRef: no-hit-lru-scorer
-                  weight: 2
+    gateway:
+      refs:
+        - name: maas-default-gateway
+          namespace: openshift-ingress
   template:
+    nodeSelector:
+      node.kubernetes.io/instance-type: g6e.2xlarge
     tolerations:
       - key: nvidia.com/gpu
         operator: Exists
@@ -41,18 +32,36 @@ spec:
     containers:
       - name: main
         env:
+          - name: PYTORCH_CUDA_ALLOC_CONF
+            value: expandable_segments:True
           - name: VLLM_ADDITIONAL_ARGS
             value: >-
+              --max-model-len 32768
+              --max-num-seqs 16
+              --gpu-memory-utilization 0.90
               --enable-prefix-caching
               --enable-auto-tool-choice
-              --tool-call-parser=qwen3_coder
-              --reasoning-parser=qwen3
+              --tool-call-parser qwen3_xml
+              --reasoning-parser qwen3
+              --speculative-config.method dspark
+              --speculative-config.model /mnt/draft
+              --speculative-config.num_speculative_tokens 7
         resources:
           requests:
-            cpu: "4"
+            cpu: "2"
             memory: 16Gi
             nvidia.com/gpu: "1"
           limits:
-            cpu: "8"
-            memory: 32Gi
+            cpu: "7"
+            memory: 40Gi
             nvidia.com/gpu: "1"
+        volumeMounts:
+          - name: draft-model
+            mountPath: /mnt/draft
+            subPath: Qwen3.8-27B-speculator.dspark
+            readOnly: true
+    volumes:
+      - name: draft-model
+        persistentVolumeClaim:
+          claimName: qwen3-8-27b-int4-pvc
+          readOnly: true

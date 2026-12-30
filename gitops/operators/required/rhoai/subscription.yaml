@@ -1,4 +1,4 @@
-# WARNING: Channel 'stable' tracks RHOAI 2.25.x; always use stable-3.6 / stable-3.5 / stable-3.x / eus-3.5
+# WARNING: Channel 'stable' tracks RHOAI 2.25.x; use stable-3.6 for this guide
 apiVersion: operators.coreos.com/v1alpha1
 kind: Subscription
 metadata:

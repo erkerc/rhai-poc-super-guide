@@ -1,0 +1,29 @@
+# Generated from guide/manifests/06-evalhub.yaml.in by tools/sync_gitops.py. Edit that file.
+apiVersion: trustyai.opendatahub.io/v1
+kind: EvalHub
+metadata:
+  name: evalhub
+  namespace: evalhub
+spec:
+  replicas: 1
+  # The job list is in memory. For production, use postgresql with a Secret that has the key db-url.
+  database:
+    type: sqlite
+  providers:
+    - lm-evaluation-harness
+    - lighteval
+    - inspect
+    - garak
+    - guidellm
+  collections:
+    - safety-and-fairness-v1
+    - toxicity-and-ethical-principles
+    - knowledge-reasoning-v1
+    - instruction-output-v1
+    - tool-use-v1
+    - trustworthiness-v1
+  env:
+    - name: MLFLOW_TRACKING_URI
+      value: https://rh-ai.REPLACE_CLUSTER_DOMAIN/mlflow
+    - name: MLFLOW_CA_CERT_PATH
+      value: /etc/pki/tls/certs/ca-bundle.crt

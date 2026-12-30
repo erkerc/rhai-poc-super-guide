@@ -15,6 +15,7 @@ from bs4 import BeautifulSoup
 
 import assets
 import policy
+import sync_gitops
 import wiki
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -87,7 +88,7 @@ def links() -> list[str]:
 
 
 def manifests() -> list[str]:
-    errors = []
+    errors = sync_gitops.check()
     for base in (GUIDE / "manifests", ROOT / "gitops"):
         for path in [*base.rglob("*.yaml"), *base.rglob("*.yml")]:
             try:

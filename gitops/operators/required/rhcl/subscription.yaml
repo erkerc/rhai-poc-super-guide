@@ -1,8 +1,9 @@
+# openshift-operators already has an OperatorGroup for all namespaces
 apiVersion: operators.coreos.com/v1alpha1
 kind: Subscription
 metadata:
   name: rhcl-operator
-  namespace: kuadrant-system
+  namespace: openshift-operators
 spec:
   channel: stable-1.5
   installPlanApproval: Automatic

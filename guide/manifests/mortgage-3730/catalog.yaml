@@ -1,0 +1,9 @@
+# Adds the mortgage tools to Gen AI studio -> Playground -> MCP. Server-side apply keeps the other entries.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gen-ai-aa-mcp-servers
+  namespace: redhat-ods-applications
+data:
+  Mortgage-Tools: |
+    {"url": "http://mortgage-tools.mcp-server.svc.cluster.local:9090/mcp", "transport": "streamable-http", "description": "Synthetic loan scoring and document checks for application 3730."}

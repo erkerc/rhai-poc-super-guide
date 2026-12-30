@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: poc-client
-  namespace: my-agent-project
+  namespace: llm
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -17,7 +17,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: my-agent-project
+              kubernetes.io/metadata.name: llm
       ports:
         - port: 8001
           protocol: TCP
@@ -32,28 +32,6 @@ spec:
         - port: 8080
           protocol: TCP
         - port: 8001
-          protocol: TCP
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: poc-tool-ingress
-  namespace: mcp-test
-spec:
-  podSelector: {}
-  policyTypes:
-    - Ingress
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchExpressions:
-              - key: kubernetes.io/metadata.name
-                operator: In
-                values:
-                  - gateway-system
-                  - mcp-system
-      ports:
-        - port: 9090
           protocol: TCP
 ---
 apiVersion: kuadrant.io/v1
@@ -78,17 +56,37 @@ spec:
         dedicated-client:
           patternMatching:
             patterns:
-              - any:
-                  - selector: auth.identity.user.username
-                    operator: eq
-                    value: system:serviceaccount:my-agent-project:poc-client
-                  - all:
-                      - selector: auth.identity.user.username
-                        operator: eq
-                        value: system:serviceaccount:llm:playground-mortgage
-                      - selector: context.request.http.headers.x-mcp-virtualserver
-                        operator: eq
-                        value: mcp-system/mortgage-3730
+              - selector: auth.identity.user.username
+                operator: eq
+                value: system:serviceaccount:llm:poc-client
+---
+# The TLS annotation also adds an inference policy to the whole gateway.
+# Without this listener policy, tools list correctly but every call returns 401.
+apiVersion: kuadrant.io/v1
+kind: AuthPolicy
+metadata:
+  name: mcp-poc-tools
+  namespace: gateway-system
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: Gateway
+    name: mcp-gateway
+    sectionName: mcps
+  defaults:
+    rules:
+      authentication:
+        poc-token:
+          kubernetesTokenReview:
+            audiences:
+              - poc-mcp-gateway
+      authorization:
+        dedicated-client:
+          patternMatching:
+            patterns:
+              - selector: auth.identity.user.username
+                operator: eq
+                value: system:serviceaccount:llm:poc-client
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -105,6 +103,9 @@ kind: Gateway
 metadata:
   name: mcp-gateway
   namespace: gateway-system
+  annotations:
+    # OpenShift AI configures TLS between this gateway and Authorino
+    security.opendatahub.io/authorino-tls-bootstrap: "true"
 spec:
   gatewayClassName: openshift-default
   infrastructure:
@@ -124,8 +125,9 @@ spec:
           selector:
             matchLabels:
               kubernetes.io/metadata.name: mcp-system
+    # The MCP Lifecycle Operator attaches one route per MCPServer here.
     - name: mcps
-      hostname: poc-status.mcp.local
+      hostname: '*.mcp.local'
       port: 8001
       protocol: HTTP
       allowedRoutes:
@@ -137,7 +139,7 @@ spec:
                 operator: In
                 values:
                   - mcp-system
-                  - mcp-test
+                  - mcp-server
 ---
 apiVersion: gateway.networking.k8s.io/v1beta1
 kind: ReferenceGrant
@@ -167,39 +169,6 @@ spec:
     namespace: gateway-system
     sectionName: mcp
   httpRouteManagement: Enabled
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: poc-status
-  namespace: mcp-test
-  labels:
-    mcp-server: 'true'
-spec:
-  parentRefs:
-    - name: mcp-gateway
-      namespace: gateway-system
-      sectionName: mcps
-  hostnames:
-    - poc-status.mcp.local
-  rules:
-    - backendRefs:
-        - name: poc-status
-          port: 9090
----
-apiVersion: mcp.kuadrant.io/v1
-kind: MCPServerRegistration
-metadata:
-  name: poc-status
-  namespace: mcp-test
-spec:
-  prefix: poc_
-  path: /mcp
-  targetRef:
-    group: gateway.networking.k8s.io
-    kind: HTTPRoute
-    name: poc-status
-    namespace: mcp-test
 ---
 apiVersion: mcp.kuadrant.io/v1
 kind: MCPVirtualServer
