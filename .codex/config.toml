@@ -1,0 +1,3 @@
+[mcp_servers.red-hat-documentation]
+url = "https://docs-mcp.api.redhat.com/mcp"
+scopes = ["offline_access", "api.graphql"]

@@ -1,0 +1,26 @@
+# Runs when the release lead pushes a tag such as rhoai-3.6-r1.
+name: release
+on:
+  push:
+    tags: ["rhoai-*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: make setup
+      - run: make build
+      - run: make check
+      - run: make release-check
+      - run: make package
+      - run: gh release create "$GITHUB_REF_NAME" dist/*.zip --verify-tag --title "$GITHUB_REF_NAME" --notes-file dist/release-notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}

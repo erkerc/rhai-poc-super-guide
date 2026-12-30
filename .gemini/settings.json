@@ -1,0 +1,10 @@
+{
+  "context": {
+    "fileName": "AGENTS.md"
+  },
+  "mcpServers": {
+    "red-hat-documentation": {
+      "httpUrl": "https://docs-mcp.api.redhat.com/mcp"
+    }
+  }
+}

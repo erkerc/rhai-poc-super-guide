@@ -1,0 +1,8 @@
+{
+  "servers": {
+    "red-hat-documentation": {
+      "type": "http",
+      "url": "https://docs-mcp.api.redhat.com/mcp"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+# Generated
+/site/
+/dist/
+
+# OS, editors and Python
+.DS_Store
+*.swp
+*~
+.idea/
+.obsidian/
+__pycache__/
+*.py[cod]
+.venv/
+
+# Personal agent settings
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
+# Secrets and cluster exports: never commit these
+.env
+*.local.env
+kubeconfig
+*.kubeconfig
+*.pem
+*.key
+*.bak
+# The playground demo mounts this file. It has no credentials.
+!guide/manifests/playground-mcp/user.kubeconfig
