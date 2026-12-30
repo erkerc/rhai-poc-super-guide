@@ -1,0 +1,95 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: openshift-mcp-server
+  namespace: mcp-poc
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: openshift-mcp-server-view
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - kind: ServiceAccount
+    name: openshift-mcp-server
+    namespace: mcp-poc
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openshift-mcp-server-config
+  namespace: mcp-poc
+data:
+  config.toml: |
+    log_level = 2
+    port = "8080"
+    read_only = true
+    toolsets = ["core", "config"]
+    cluster_auth_mode = "kubeconfig"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcp-gateway-config
+  namespace: mcp-poc
+data:
+  extension-name: mcp-poc-gateway
+  extension-namespace: mcp-poc
+  prefix: ocp_
+  route-hostname: openshift-mcp.REPLACE_CLUSTER_DOMAIN
+  section-name: https
+---
+apiVersion: mcp.x-k8s.io/v1beta1
+kind: MCPServer
+metadata:
+  name: openshift-mcp-server
+  namespace: mcp-poc
+spec:
+  source:
+    type: ContainerImage
+    containerImage:
+      ref: registry.redhat.io/openshift-mcp/openshift-mcp-server-rhel9@sha256:a551fd58f7b2a7505a76ba2109ae5a8f031606605490c9c68d60f91f502f6fe5
+  config:
+    port: 8080
+    path: /mcp
+    arguments:
+      - --config
+      - /etc/openshift-mcp/config.toml
+    storage:
+      - path: /etc/openshift-mcp
+        permissions: ReadOnly
+        source:
+          type: ConfigMap
+          configMap:
+            name: openshift-mcp-server-config
+  gateway:
+    provider: kuadrant
+    configRef: mcp-gateway-config
+  network:
+    ingressFrom:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: redhat-ods-applications
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: mcp-poc
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: openshift-ingress
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: llm
+      - namespaceSelector:
+          matchLabels:
+            opendatahub.io/dashboard: "true"
+  runtime:
+    replicas: 1
+    security:
+      serviceAccountName: openshift-mcp-server
+    health:
+      readinessProbe:
+        tcpSocket:
+          port: 8080

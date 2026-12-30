@@ -1,0 +1,53 @@
+{
+  "id": "agents",
+  "order": 4,
+  "code": "04",
+  "title": "Agent Management & Guardrails",
+  "shortTitle": "Agents & Safety",
+  "category": "Agents & Tools",
+  "href": "guides/agent-management-runbook.html",
+  "icon": "ICO_COMP_ORCHESTRATOR",
+  "badgeType": "comp",
+  "status": "OGX called poc_status through the gateway",
+  "statusClass": "tp",
+  "duration": "40–55 min",
+  "summary": "Run Gen AI Studio (GA), AutoRAG (GA), MaaS AIGuardrails (GA), NeMo (sole runtime), and OpenShell.",
+  "capabilities": [
+    "Gen AI Studio (GA)",
+    "MaaS AIGuardrail (GA)",
+    "AutoRAG & OGX",
+    "OpenShell (TP)"
+  ],
+  "prerequisites": [
+    "MaaS Endpoint",
+    "MCP Gateway (optional)",
+    "TrustyAI Operator"
+  ],
+  "storageKey": "rh_ai_poc_v1_agents",
+  "totalSteps": 7,
+  "clusterFiles": [
+    "00-projects.yaml",
+    "01-storage.yaml",
+    "04-nemo.yaml",
+    "05-ogx.yaml.in",
+    "11-ogx-poc-status.json"
+  ],
+  "clusterCommands": "oc apply -f manifests/00-projects.yaml\npython3 scripts/prepare_poc_credentials.py\noc apply -f manifests/01-storage.yaml\noc -n my-agent-project rollout status deploy/poc-ogx-db\nexport POC_MAAS_HOST=$(oc -n openshift-ingress get route maas-gateway-route -o jsonpath='{.spec.host}')\nenvsubst < manifests/05-ogx.yaml.in | oc apply -f -\noc apply -f manifests/04-nemo.yaml\noc -n my-agent-project rollout status deploy/agent-ogx-server\noc -n guardrails-demo rollout status deploy/nemo-quickstart\n# The OGX service is internal. Query /v1/models first and use the\n# provider-qualified ID returned there when calling /v1/responses.\n# Run the next two commands in separate terminals.\noc -n my-agent-project port-forward svc/agent-ogx-server-service 18321:8321\nOGX_MODEL=$(curl -fsS http://127.0.0.1:18321/v1/models | jq -er '.data[] | select(.id|contains(\"Qwen3.8\")) | .id' | head -1)\njq -n --arg id \"$OGX_MODEL\" '{model:$id,input:\"What is two plus three?\",stream:false}' | curl -fsS -H 'Content-Type: application/json' --data-binary @- http://127.0.0.1:18321/v1/responses | jq '{status,output}'\nNEMO=$(oc -n guardrails-demo get route nemo-quickstart -o jsonpath='{.spec.host}')\nfor prompt in \"What is the capital of France?\" \"My email is alice@example.com.\"; do\n  jq -n --arg t \"$prompt\" '{model:\"test\",messages:[{role:\"user\",content:$t}]}' | curl -fsS -H \"Authorization: Bearer $(oc whoami -t)\" -H \"Content-Type: application/json\" --data-binary @- \"https://$NEMO/v1/guardrail/checks\" | jq .\ndone\n# Both checks return HTTP 200. Compare the guardrail decisions in the bodies.\n# After the 24-hour keys expire, run: python3 scripts/prepare_poc_credentials.py --renew-maas-keys\n# Confirm OGX has reloaded its Secret before reusing that deployment.\n# End-to-end check with the deployed Qwen, OGX and MCP modules ready.\n# Terminal 1: start this forward if one is not already running.\noc -n my-agent-project port-forward svc/agent-ogx-server-service 18321:8321\n# Terminal 2: from rhoai-poc-super-guide, run the native Responses API test.\npython3 scripts/check_ogx_mcp.py\n# Expected: structuredAutoCall.name=poc_status, responseStatus=completed,\n# toolResult=\"PoC tool online\" and a matching gatewayAuditRequestId.\n# The check mints a 10-minute poc-client token for audience poc-mcp-gateway.\n# It supplies the raw token in the MCP tool's authorization field at request time.\n# The internal service DNS address and Host header select the PoC gateway listener.\n# The virtual-server header, allowed_tools and require_approval apply to this single read-only tool.\n# The caller needs permission to create this service-account token, port-forward OGX,\n# and read the gateway proxy and broker logs for the audit check.",
+  "consoleLinks": {
+    "OGX": "https://demo-route-4.apps.example.com/k8s/ns/my-agent-project/deployments/agent-ogx-server",
+    "NeMo": "https://demo-route-4.apps.example.com/k8s/ns/guardrails-demo/deployments/nemo-quickstart"
+  },
+  "verificationScript": "check_ogx_mcp.py",
+  "navLabel": "04 · Agent Management",
+  "art": "governed",
+  "owner": "unassigned",
+  "source": "build.py",
+  "verification": {
+    "status": "needs-review",
+    "rhoai": null,
+    "date": null,
+    "by": null,
+    "environment": null,
+    "evidence": "With tool_choice=auto, Qwen selected poc_status. OGX executed the remote MCP tool, received “PoC tool online” and returned that text in its completed response. The gateway recorded the same call under the dedicated PoC client identity. Separate NeMo checks allowed a benign prompt and blocked a synthetic email."
+  }
+}

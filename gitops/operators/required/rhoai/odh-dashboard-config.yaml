@@ -1,0 +1,46 @@
+# Default RHOAI 3.6 Dashboard UI feature flags (enabled by default; overridable via
+# DASHBOARD_CONFIG_OVERRIDE in versions.env or a Kustomize strategic/merge patch).
+# Note: Connection verification (formerly `connectionTest`) is GA in RHOAI 3.6 and always enabled.
+apiVersion: opendatahub.io/v1alpha
+kind: OdhDashboardConfig
+metadata:
+  name: odh-dashboard-config
+  namespace: redhat-ods-applications
+spec:
+  dashboardConfig:
+    observabilityDashboard: true
+    externalVectorStores: true
+    vLLMDeploymentOnMaaS: true
+    llmdTemplates: true
+    llmGatewayField: true
+    aiAssetCustomEndpoints: true
+    disableLMEval: false
+    promptManagement: true
+    autorag: true
+    deploymentWizardYAMLViewer: true
+    genAiTracing: true
+    agentConfigManagement: true
+    genAiAgentDeployment: true
+    projectRBAC: true
+    agentsCatalog: true
+    toolCalling: true
+    agentOps: true
+    genAiStudio: true
+    automl: true
+    trainingJobs: true
+    gpuaas: true
+    # NOTE: On fresh RHOAI 3.6 installs, omit legacy `externalModels` and `maasAuthPolicies`
+    # (rejected by 3.6 OdhDashboardConfig CEL validation; external models use genAiStudioConfig below).
+    mcpRegistry: true
+    globalProjectPrompts: true
+    roleManagement: true
+    modelAsService: true
+    guardrails: true
+    mcpCatalog: true
+    workbenchesV2: false
+    featureStoreAdmin: false
+    disableTracking: false
+  genAiStudioConfig:
+    aiAssetCustomEndpoints:
+      clusterDomains: []
+      externalProviders: true

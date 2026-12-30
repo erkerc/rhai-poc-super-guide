@@ -1,0 +1,562 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  name: guidellm-benchmark-template
+  namespace: guidellm-benchmark
+  annotations:
+    openshift.io/display-name: GuideLLM Agent-Mode Benchmark (v0.7.3)
+    description: >-
+      Runs a GuideLLM v0.7.3 benchmark against an OpenAI-compatible endpoint
+      (LLMInferenceService behind the inference gateway, MaaS, or a plain vLLM
+      Service). Load scales two ways: STREAMS (concurrency inside one pod,
+      preferred because it produces one unified report) and PARALLELISM
+      (several load-generator pods in an Indexed Job, each writing its own
+      agentmode-<run-id>-p<index>.json/.csv to the shared results PVC).
+      Authentication is optional: set API_KEY for gated endpoints (MaaS,
+      Authorino-protected gateways); leave it empty for open endpoints.
+      Credentials are stored in a per-run Secret, never in the Job spec.
+    tags: "llm,benchmark,guidellm,vllm,llm-d,maas,agent-mode"
+    iconClass: icon-python
+message: >-
+  Benchmark Job guidellm-agentmode-${RUN_ID} created with ${PARALLELISM} pod(s).
+  Follow progress with: oc logs -f -l run-id=${RUN_ID} -n guidellm-benchmark.
+  Results land on PVC ${RESULTS_PVC_NAME} as agentmode-${RUN_ID}-p<index>.json/.csv
+  and appear in the results viewer dashboard.
+objects:
+# Per-run credentials. Both keys may be empty; the Job treats empty as "not set".
+- apiVersion: v1
+  kind: Secret
+  metadata:
+    name: guidellm-credentials-${RUN_ID}
+    namespace: guidellm-benchmark
+    labels:
+      app: guidellm-benchmark
+      run-id: ${RUN_ID}
+  type: Opaque
+  stringData:
+    API_KEY: "${API_KEY}"
+    HF_TOKEN: "${HF_TOKEN}"
+- apiVersion: batch/v1
+  kind: Job
+  metadata:
+    name: guidellm-agentmode-${RUN_ID}
+    namespace: guidellm-benchmark
+    labels:
+      app: guidellm-benchmark
+      run-id: ${RUN_ID}
+  spec:
+    backoffLimit: ${{BACKOFF_LIMIT}}
+    completionMode: Indexed
+    completions: ${{PARALLELISM}}
+    parallelism: ${{PARALLELISM}}
+    ttlSecondsAfterFinished: ${{TTL_SECONDS_AFTER_FINISHED}}
+    template:
+      metadata:
+        labels:
+          app: guidellm-benchmark
+          run-id: ${RUN_ID}
+      spec:
+        restartPolicy: Never
+        containers:
+        - name: guidellm
+          image: ${GUIDELLM_IMAGE}
+          env:
+          - name: HOME
+            value: /cache
+          - name: HF_HOME
+            value: /cache/hf
+          # Default directory for outputs given without an explicit path
+          # (e.g. kind=plot). Setting name is GUIDELLM__DEFAULT_RESULTS_DIR
+          # (double underscore); keeps everything on the shared PVC.
+          - name: GUIDELLM__DEFAULT_RESULTS_DIR
+            value: /results
+          - name: API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: guidellm-credentials-${RUN_ID}
+                key: API_KEY
+                optional: true
+          - name: HF_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: guidellm-credentials-${RUN_ID}
+                key: HF_TOKEN
+                optional: true
+          # guidellm v0.7.3 CLI (checked against the 0.7.3 source):
+          #  - backend params (target/model/verify/timeout/request_format/
+          #    api_key) live INSIDE --backend as nested JSON
+          #  - there is NO --processor option on `guidellm run`; the tokenizer
+          #    is --tokenizer kind=huggingface_auto,model=<hf repo or path>.
+          #    If omitted, it defaults to the --backend model name, which
+          #    fails when the served name is not a Hugging Face repo.
+          #  - concurrent profile uses streams=, constant/poisson use rate=
+          #  - duration is --constraint kind=max_duration,seconds=N (per level)
+          #  - --output is repeatable: kind=...,path=...
+          # api_key is only added when non-empty, so open endpoints never
+          # receive an empty "Authorization: Bearer" header.
+          # Shell variables use $NAME (no braces) so oc process leaves them alone.
+          command: ["/bin/sh", "-c"]
+          args:
+          - |
+            set -eu
+            # TLS verification switch: must be a JSON boolean
+            case "${VERIFY_TLS}" in
+              true)  echo "TLS verification: ON" ;;
+              false) echo "TLS verification: OFF (certificate errors ignored)" ;;
+              *) echo "VERIFY_TLS must be 'true' or 'false', got '${VERIFY_TLS}'" >&2; exit 2 ;;
+            esac
+            # GuideLLM's own startup check (GET <target>/health in every worker
+            # process): must be a JSON boolean
+            case "${VALIDATE_BACKEND}" in
+              true)  echo "GuideLLM backend health check: ON" ;;
+              false) echo "GuideLLM backend health check: OFF" ;;
+              *) echo "VALIDATE_BACKEND must be 'true' or 'false', got '${VALIDATE_BACKEND}'" >&2; exit 2 ;;
+            esac
+            case "${PREFLIGHT_CHECK}" in
+              true|false) ;;
+              *) echo "PREFLIGHT_CHECK must be 'true' or 'false', got '${PREFLIGHT_CHECK}'" >&2; exit 2 ;;
+            esac
+            BACKEND='{"kind":"openai_http","target":"${TARGET_URL}","model":"${MODEL_NAME}","request_format":"${REQUEST_FORMAT}","verify":${VERIFY_TLS},"validate_backend":${VALIDATE_BACKEND},"timeout":${REQUEST_TIMEOUT}'
+            # Optional API key: escape \ and " so any token is valid JSON
+            KEY="${API_KEY:-}"
+            if [ -n "$KEY" ]; then
+              ESC=$(printf '%s' "$KEY" | sed 's/\\/\\\\/g; s/"/\\"/g')
+              BACKEND="$BACKEND,\"api_key\":\"$ESC\""
+              echo "API key: set (Bearer auth enabled)"
+            else
+              echo "API key: not set (unauthenticated requests)"
+            fi
+            # Tool-call turns: what to do when the model answers without a tool call
+            case "${TOOL_CALL_MISSING_BEHAVIOR}" in
+              ignore_continue|ignore_stop|error_stop) BACKEND="$BACKEND,\"tool_call_missing_behavior\":\"${TOOL_CALL_MISSING_BEHAVIOR}\"" ;;
+              *) echo "TOOL_CALL_MISSING_BEHAVIOR must be ignore_continue, ignore_stop or error_stop, got '${TOOL_CALL_MISSING_BEHAVIOR}'" >&2; exit 2 ;;
+            esac
+            # Optional request extras (JSON object), e.g. {"body":{"reasoning_effort":"low"}}
+            EXTRAS='${BACKEND_EXTRAS}'
+            if [ -n "$EXTRAS" ]; then
+              BACKEND="$BACKEND,\"extras\":$EXTRAS"
+              echo "Backend extras: $EXTRAS"
+            fi
+            BACKEND="$BACKEND}"
+            [ -n "${HF_TOKEN:-}" ] || unset HF_TOKEN
+            # Profile: load levels are optional (sweep/synchronous/throughput take none)
+            if [ -n "${PROFILE_LOAD_KEY}" ]; then
+              PROFILE='{"kind":"${PROFILE_KIND}","${PROFILE_LOAD_KEY}":[${PROFILE_LOAD_VALUES}]}'
+            else
+              PROFILE='{"kind":"${PROFILE_KIND}"}'
+            fi
+            echo "Profile: $PROFILE"
+            # Tokenizer: explicit repo if given, else the served model name
+            TOKENIZER_MODEL='${TOKENIZER_NAME}'
+            [ -n "$TOKENIZER_MODEL" ] || TOKENIZER_MODEL='${MODEL_NAME}'
+            echo "Tokenizer: $TOKENIZER_MODEL"
+            # Preflight (log only, never aborts): shows early whether the URL, API
+            # key and model name work, and what /health returns, which is what
+            # GuideLLM's own startup check calls.
+            if [ "${PREFLIGHT_CHECK}" = "true" ]; then
+              if command -v python3 >/dev/null 2>&1; then
+                PF_TARGET='${TARGET_URL}' PF_MODEL='${MODEL_NAME}' PF_VERIFY='${VERIFY_TLS}' PF_VALIDATE='${VALIDATE_BACKEND}' python3 - <<'PY' || true
+            import json, os, ssl, time, urllib.error, urllib.request
+
+            target = os.environ["PF_TARGET"].rstrip("/")
+            model = os.environ["PF_MODEL"]
+            key = os.environ.get("API_KEY", "")
+            ctx = None
+            if target.startswith("https"):
+                ctx = ssl.create_default_context()
+                if os.environ.get("PF_VERIFY") != "true":
+                    ctx.check_hostname = False
+                    ctx.verify_mode = ssl.CERT_NONE
+            headers = {"Authorization": "Bearer " + key} if key else {}
+
+
+            def get(path):
+                started = time.time()
+                try:
+                    req = urllib.request.Request(target + path, headers=headers)
+                    with urllib.request.urlopen(req, timeout=10, context=ctx) as resp:
+                        return resp.status, resp.read(1000000), time.time() - started
+                except urllib.error.HTTPError as err:
+                    return err.code, err.read(300), time.time() - started
+                except Exception as err:
+                    return None, str(err).encode(), time.time() - started
+
+
+            def hint(status):
+                if status is None:
+                    return "could not connect, check TARGET_URL and network policy"
+                if status in (401, 403):
+                    return "authentication failed, check API_KEY"
+                if status == 404:
+                    return "route not found, check the TARGET_URL prefix (no /v1/...)"
+                if status >= 500:
+                    return "server or gateway error"
+                return "unexpected status"
+
+
+            try:
+                print("[preflight] target " + target)
+                status, body, took = get("/health")
+                if status == 200:
+                    print("[preflight] GET /health -> HTTP 200 (%.1fs)" % took)
+                else:
+                    if os.environ.get("PF_VALIDATE") == "true":
+                        note = "GuideLLM's startup check calls this route and will abort the run; set VALIDATE_BACKEND=false to skip it"
+                    else:
+                        note = "GuideLLM's startup check is off (VALIDATE_BACKEND=false), so this does not block the run"
+                    print("[preflight] GET /health -> %s (%.1fs): %s. %s" % (status if status else "no response", took, hint(status), note))
+                status, body, took = get("/v1/models")
+                if status == 200:
+                    ids = [m.get("id") for m in json.loads(body).get("data", [])]
+                    shown = ", ".join(str(i) for i in ids[:5]) + (" ..." if len(ids) > 5 else "")
+                    if model in ids:
+                        print("[preflight] GET /v1/models -> HTTP 200 (%.1fs), model '%s' found" % (took, model))
+                    else:
+                        print("[preflight] GET /v1/models -> HTTP 200 (%.1fs) but model '%s' is NOT listed. Served: %s" % (took, model, shown or "(none)"))
+                else:
+                    print("[preflight] GET /v1/models -> %s (%.1fs): %s" % (status if status else "no response", took, hint(status)))
+            except Exception as err:
+                print("[preflight] skipped: %s" % err)
+            PY
+              else
+                echo "[preflight] python3 not found in the image, skipping"
+              fi
+            fi
+            # Progress logging. GuideLLM draws its progress UI only on a terminal,
+            # so in a pod it prints nothing until every load level has finished.
+            # When enabled, log the expected runtime now and a status line every
+            # LOG_INTERVAL_SECONDS. These lines are time-based estimates, not
+            # live request counts, and stop when GuideLLM exits.
+            LOG_PROGRESS='${LOG_PROGRESS}'
+            case "$LOG_PROGRESS" in
+              true|false) ;;
+              *) echo "LOG_PROGRESS must be 'true' or 'false', got '$LOG_PROGRESS'" >&2; exit 2 ;;
+            esac
+            if [ "$LOG_PROGRESS" = "true" ]; then
+              INTERVAL='${LOG_INTERVAL_SECONDS}'
+              case "$INTERVAL" in
+                ''|*[!0-9]*|0) echo "LOG_INTERVAL_SECONDS must be a positive integer, got '$INTERVAL'" >&2; exit 2 ;;
+              esac
+              LEVEL_SECONDS=$(printf '%s' '${MAX_SECONDS}' | cut -d. -f1)
+              case "$LEVEL_SECONDS" in ''|*[!0-9]*) LEVEL_SECONDS=0 ;; esac
+              if [ -n '${PROFILE_LOAD_KEY}' ]; then
+                COMMAS=$(printf '%s' '${PROFILE_LOAD_VALUES}' | tr -cd ',' | wc -c)
+                LEVELS=$((COMMAS + 1))
+              elif [ '${PROFILE_KIND}' = "sweep" ]; then
+                LEVELS=10
+              else
+                LEVELS=1
+              fi
+              TOTAL=$((LEVELS * LEVEL_SECONDS))
+              if [ "$TOTAL" -gt 0 ]; then
+                echo "[progress] Expected runtime about $((TOTAL / 60)) min ($LEVELS level(s) x $LEVEL_SECONDS seconds). GuideLLM prints nothing until all levels finish; a status line follows every $INTERVAL seconds."
+              else
+                echo "[progress] GuideLLM prints nothing until all levels finish; a status line follows every $INTERVAL seconds."
+              fi
+              PARENT=$$
+              START=$(date +%s)
+              (
+                while sleep "$INTERVAL"; do
+                  kill -0 "$PARENT" 2>/dev/null || exit 0
+                  EL=$(( $(date +%s) - START ))
+                  if [ "$TOTAL" -gt 0 ]; then
+                    CUR=$((EL / LEVEL_SECONDS + 1))
+                    [ "$CUR" -le "$LEVELS" ] || CUR=$LEVELS
+                    if [ "$EL" -gt "$TOTAL" ]; then
+                      NOTE="past the $((TOTAL / 60)) min estimate, still running (ramp-up, draining or slow requests)"
+                    else
+                      NOTE="about level $CUR of $LEVELS, ~$(( (TOTAL - EL) / 60 )) min left"
+                    fi
+                  else
+                    NOTE="still running"
+                  fi
+                  printf '[progress p%s] running %dm%02ds, %s\n' "$JOB_COMPLETION_INDEX" "$((EL / 60))" "$((EL % 60))" "$NOTE"
+                done
+              ) &
+            fi
+            OUT="/results/agentmode-${RUN_ID}-p$JOB_COMPLETION_INDEX"
+            echo "Pod index $JOB_COMPLETION_INDEX -> $OUT.{json,csv}"
+            exec guidellm run \
+              --backend "$BACKEND" \
+              --tokenizer "{\"kind\":\"huggingface_auto\",\"model\":\"$TOKENIZER_MODEL\"}" \
+              --data '${DATA_CONFIG}' \
+              --profile "$PROFILE" \
+              --constraint 'kind=max_duration,seconds=${MAX_SECONDS}' \
+              --output "kind=json,path=$OUT.json" \
+              --output "kind=csv,path=$OUT.csv"
+          resources:
+            requests:
+              cpu: ${LOADGEN_CPU}
+              memory: ${LOADGEN_MEMORY}
+            limits:
+              cpu: ${LOADGEN_CPU_LIMIT}
+              memory: ${LOADGEN_MEMORY_LIMIT}
+          volumeMounts:
+          - name: results-volume
+            mountPath: /results
+          - name: cache-volume
+            mountPath: /cache
+        volumes:
+        - name: results-volume
+          persistentVolumeClaim:
+            claimName: ${RESULTS_PVC_NAME}
+        - name: cache-volume
+          emptyDir: {}
+parameters:
+# ---------------------------------------------------------------- run control
+- name: RUN_ID
+  displayName: Run ID
+  description: >-
+    Unique suffix for the Job, Secret and result files
+    (agentmode-<run-id>-p<pod-index>.json/.csv). Auto-generated; override
+    only if you want a human-readable name (lowercase, DNS-safe).
+  generate: expression
+  from: "[a-z0-9]{6}"
+  required: true
+- name: PARALLELISM
+  displayName: Parallelism (load-generator pods)
+  description: >-
+    Number of GuideLLM pods running at the same time. Total load on the
+    endpoint = PARALLELISM x each concurrency level. Raise STREAMS first
+    (one pod, one unified report); raise PARALLELISM only when a single
+    pod's CPU saturates or you want to emulate distributed clients. Each pod
+    writes its own result files, which must be aggregated afterwards.
+  value: "1"
+  required: true
+- name: BACKOFF_LIMIT
+  displayName: Backoff Limit
+  description: >-
+    Pod retries before the Job is marked failed. Keep low: a retried pod
+    re-runs the full benchmark and overwrites its result files.
+  value: "1"
+  required: true
+- name: TTL_SECONDS_AFTER_FINISHED
+  displayName: Job TTL After Finish (seconds)
+  description: >-
+    Seconds after completion before the Job and its pods are garbage
+    collected. Results stay on the PVC. Default 86400 (24h).
+  value: "86400"
+  required: true
+# ------------------------------------------------------------------- target
+- name: TARGET_URL
+  displayName: Target Endpoint URL
+  description: >-
+    Base URL of the OpenAI-compatible endpoint, WITHOUT the /v1/... suffix
+    (REQUEST_FORMAT is appended). No default: you must set it. Examples:
+    LLMInferenceService via the inference gateway
+    http(s)://<gateway-host>/<namespace>/<llmisvc-name>; plain vLLM Service
+    http://<svc>.<namespace>.svc.cluster.local:8000; a MaaS model URL.
+  required: true
+- name: MODEL_NAME
+  displayName: Served Model Name
+  description: >-
+    Model id exactly as returned by GET <TARGET_URL>/v1/models. No default:
+    you must set it. A mismatch produces 404s or "model not found" errors on
+    every request.
+  required: true
+- name: REQUEST_FORMAT
+  displayName: Request Format (API path)
+  description: >-
+    OpenAI API path the backend calls. /v1/chat/completions applies the
+    model's chat template (realistic for agents); /v1/completions sends raw
+    prompts.
+  value: /v1/chat/completions
+  required: true
+- name: VERIFY_TLS
+  displayName: Verify TLS Certificates
+  description: >-
+    "true" or "false" (anything else fails fast at pod start). false skips
+    certificate validation: use it for cluster-internal serving certs and
+    self-signed or private-CA gateway routes. true enforces validation and
+    needs a certificate chain the image trusts (public CA).
+  value: "false"
+  required: true
+- name: REQUEST_TIMEOUT
+  displayName: Request Timeout (seconds)
+  description: >-
+    Per-request HTTP timeout. Must exceed the slowest expected request at the
+    highest concurrency level (long outputs under saturation), otherwise
+    requests are recorded as errors.
+  value: "900"
+  required: true
+- name: VALIDATE_BACKEND
+  displayName: GuideLLM Startup Health Check
+  description: >-
+    true or false. GuideLLM 0.7.3 runs a GET <TARGET_URL>/health in the main
+    process and again in EVERY worker process before it starts; one failure
+    aborts the whole run (error "Backend validation request failed"). Many
+    gateways (MaaS, proxies, non-vLLM servers) do not expose /health or
+    return errors for it under a burst of workers. Default false skips that
+    check; real request failures then appear as errored requests in the
+    results. Set true for a plain vLLM Service where /health is reliable.
+  value: "false"
+  required: true
+- name: PREFLIGHT_CHECK
+  displayName: Pod Preflight Check
+  description: >-
+    true or false. Before the benchmark starts the pod makes one GET to
+    /health and one to /v1/models and logs the results (HTTP status, whether
+    MODEL_NAME is among the served models, hints for 401/404/5xx). It only
+    logs and never stops the run, so it still works when VALIDATE_BACKEND is
+    false. Uses API_KEY and VERIFY_TLS like the benchmark does.
+  value: "true"
+  required: true
+# -------------------------------------------------------------- credentials
+- name: API_KEY
+  displayName: API Key / Bearer Token (optional)
+  description: >-
+    Optional. Sent as "Authorization: Bearer <key>" when set. Use a MaaS API
+    key or a service-account token for Authorino-protected endpoints. Leave
+    empty for unauthenticated endpoints; no Authorization header is sent.
+    Stored in Secret guidellm-credentials-<run-id>.
+  value: ""
+  required: false
+- name: HF_TOKEN
+  displayName: Hugging Face Token (optional)
+  description: >-
+    Optional. Only needed when the tokenizer repo is gated
+    repo. Stored in the same per-run Secret.
+  value: ""
+  required: false
+# ---------------------------------------------------------------- workload
+- name: GUIDELLM_IMAGE
+  displayName: GuideLLM Image
+  description: >-
+    Pinned GuideLLM container image. v0.7.3 keeps the v0.7.x CLI and fixes
+    the transformers/huggingface_hub CVE chain. Use an immutable vX.Y.Z tag,
+    not :latest, so runs stay comparable.
+  value: ghcr.io/vllm-project/guidellm:v0.7.3
+  required: true
+- name: TOKENIZER_NAME
+  displayName: Tokenizer (Hugging Face repo or path, optional)
+  description: >-
+    Hugging Face repo id (or local path) of the served model's tokenizer,
+    passed as --tokenizer kind=huggingface_auto,model=<value>. Used to build
+    synthetic prompts with exact token counts and to count output tokens.
+    Leave EMPTY to reuse MODEL_NAME, which only works when the served model
+    name is itself a Hugging Face repo id (for example meta-llama/Llama-3.1-8B-Instruct).
+    For custom served names (an alias set with --served-model-name) set the
+    real repo here. Replaces PROCESSOR_NAME from earlier versions of this
+    template (GuideLLM 0.7.x has no --processor).
+  value: ""
+  required: false
+- name: DATA_CONFIG
+  displayName: Data Configuration (JSON)
+  description: >-
+    Request data source as JSON; must include "kind". Default is
+    synthetic_text sized for agent/coding traffic (~4k prompt, ~512 output
+    tokens with variance). For a dataset file on the PVC use
+    '{"kind":"json_file","path":"/results/datasets/agentmode-dataset.jsonl"}'.
+  value: '{"kind":"synthetic_text","prompt_tokens":4096,"prompt_tokens_stdev":1024,"prompt_tokens_min":1024,"prompt_tokens_max":8192,"output_tokens":512,"output_tokens_stdev":256,"output_tokens_min":64,"output_tokens_max":1536}'
+  required: true
+- name: BACKEND_EXTRAS
+  displayName: Backend Request Extras (JSON, optional)
+  description: >-
+    Optional JSON object merged into every request, passed as the openai_http
+    backend's "extras". Use it for model-specific request fields, for example
+    '{"body":{"reasoning_effort":"low"}}' (gpt-oss, GLM, DeepSeek V4.1) or
+    '{"body":{"chat_template_kwargs":{"enable_thinking":false}}}' (Qwen).
+    Leave empty to send requests unchanged. Must not contain single quotes.
+  value: ""
+  required: false
+- name: TOOL_CALL_MISSING_BEHAVIOR
+  displayName: Tool Call Missing Behavior
+  description: >-
+    Only matters when DATA_CONFIG uses tool_call_turns. What GuideLLM does when
+    a tool turn returns no tool call: ignore_continue (keep the conversation
+    going), ignore_stop (cancel the remaining turns) or error_stop (count an
+    error and cancel; GuideLLM default).
+  value: error_stop
+  required: true
+- name: PROFILE_KIND
+  displayName: Profile Kind
+  description: >-
+    Load pattern. concurrent = N fixed parallel streams (agent sessions);
+    constant / poisson = fixed request rate in req/s; synchronous = one
+    request at a time; throughput = maximum load; sweep = automatic range
+    from synchronous to throughput. Pair with PROFILE_LOAD_KEY below.
+  value: concurrent
+  required: true
+- name: PROFILE_LOAD_KEY
+  displayName: Profile Load Key
+  description: >-
+    Profile field that carries the load levels: "streams" for concurrent,
+    "rate" for constant or poisson. Leave EMPTY for sweep, synchronous and
+    throughput; then PROFILE_LOAD_VALUES is ignored and the profile is sent
+    as just {"kind": "..."}.
+  value: streams
+  required: false
+- name: PROFILE_LOAD_VALUES
+  displayName: Load Levels
+  description: >-
+    Comma-separated levels, bare numbers, no spaces or brackets. Each level
+    becomes a separate strategy run in the same report. Concurrent streams,
+    e.g. "1,2,4,8,16", or "20" for one steady 20-session run; for
+    constant/poisson these are req/s values, e.g. "0.5,1,2".
+  value: "1,2,4,8,16"
+  required: false
+- name: MAX_SECONDS
+  displayName: Duration per Load Level (seconds)
+  description: >-
+    How long each load level (batch) runs, in seconds; max_duration constraint
+    applied to EACH level. Default 300 (5 minutes). Total runtime is roughly
+    MAX_SECONDS x number of levels, e.g. 5 levels x 300 s = 25 minutes, and
+    results are only written when all levels finish. Short levels are good
+    for quick comparisons; for stable percentiles raise it so each level
+    completes many requests (aim for a duration of 10x or more the average
+    request time, otherwise warm-up and cancelled in-flight requests
+    dominate the metrics). Examples: 60 = smoke test, 300 = default,
+    900-1200 = careful measurement, 3600 = soak.
+  value: "300"
+  required: true
+- name: LOG_PROGRESS
+  displayName: Log Progress Lines
+  description: >-
+    true or false. GuideLLM shows its progress UI only on a terminal, so in a
+    pod its log stays empty until every load level has finished. When true
+    (default) the pod logs the expected runtime at startup and a status line
+    every LOG_INTERVAL_SECONDS (elapsed time, estimated current level, rough
+    time left). These are time-based estimates, not live request counts. Set
+    false for a quiet log; the benchmark itself is unaffected.
+  value: "true"
+  required: true
+- name: LOG_INTERVAL_SECONDS
+  displayName: Progress Log Interval (seconds)
+  description: >-
+    Seconds between progress lines when LOG_PROGRESS is true. Positive
+    integer. Default 60; use a larger value (300) for long runs to keep the
+    log short.
+  value: "60"
+  required: true
+# --------------------------------------------------------------- resources
+- name: LOADGEN_CPU
+  displayName: Load Generator CPU Request
+  description: CPU request per GuideLLM pod.
+  value: "2"
+  required: true
+- name: LOADGEN_CPU_LIMIT
+  displayName: Load Generator CPU Limit
+  description: >-
+    CPU limit per pod. If the pod sits at this limit during a run, client
+    overhead is skewing latency; raise it or increase PARALLELISM.
+  value: "4"
+  required: true
+- name: LOADGEN_MEMORY
+  displayName: Load Generator Memory Request
+  description: Memory request per GuideLLM pod.
+  value: 4Gi
+  required: true
+- name: LOADGEN_MEMORY_LIMIT
+  displayName: Load Generator Memory Limit
+  description: >-
+    Memory limit per pod. Large prompts x high concurrency x long runs grow
+    the in-memory results; raise this if pods are OOMKilled near the end.
+  value: 8Gi
+  required: true
+- name: RESULTS_PVC_NAME
+  displayName: Results PVC Name
+  description: >-
+    Existing RWX PVC that stores result files; also mounted read-only by the
+    nginx results viewer.
+  value: guidellm-results-pvc
+  required: true

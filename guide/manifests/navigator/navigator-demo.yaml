@@ -1,0 +1,255 @@
+# Navigator demo namespace: OpenShift AI MCP server (MaaS tools build) with least-privilege access.
+# Apply as a cluster admin:  oc apply -f navigator-demo.yaml
+# No Route on purpose: the playground reaches the Service in-cluster, laptops use `oc port-forward`.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: navigator-demo
+  annotations:
+    openshift.io/display-name: Navigator demo
+  labels:
+    opendatahub.io/dashboard: "true"
+    maas.opendatahub.io/gateway-access: "true"   # without it, MaaS calls return 404
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: rhoai-mcp
+  namespace: navigator-demo
+---
+# Read: cluster-reader has no access to Secrets. Needed for nodes, projects, DSC, gateway and catalog lookups.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: navigator-demo-mcp-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-reader
+subjects:
+  - kind: ServiceAccount
+    name: rhoai-mcp
+    namespace: navigator-demo
+---
+# Write: only model-serving objects, only in this namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: rhoai-mcp-model-writer
+  namespace: navigator-demo
+rules:
+  - apiGroups: ["serving.kserve.io"]
+    resources: ["llminferenceservices", "inferenceservices"]
+    verbs: ["get", "list", "watch", "create", "patch", "delete"]
+  - apiGroups: ["serving.kserve.io"]
+    resources: ["servingruntimes"]
+    verbs: ["get", "list", "create"]
+  - apiGroups: ["maas.opendatahub.io"]
+    resources: ["maasmodelrefs"]
+    verbs: ["get", "list", "watch", "create", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rhoai-mcp-model-writer
+  namespace: navigator-demo
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: rhoai-mcp-model-writer
+subjects:
+  - kind: ServiceAccount
+    name: rhoai-mcp
+    namespace: navigator-demo
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rhoai-mcp-config
+  namespace: navigator-demo
+data:
+  RHOAI_MCP_TRANSPORT: streamable-http
+  RHOAI_MCP_HOST: 0.0.0.0
+  RHOAI_MCP_PORT: "8000"
+  RHOAI_MCP_AUTH_MODE: auto
+  RHOAI_MCP_LOG_LEVEL: INFO
+  RHOAI_MCP_READ_ONLY_MODE: "false"
+  RHOAI_MCP_ENABLE_DANGEROUS_OPERATIONS: "false"
+  RHOAI_MCP_OIDC_ENABLED: "false"   # see module 10: OIDC hides deploy_maas_model from namespace-scoped users
+  RHOAI_MCP_ENABLED_PLUGINS: planner-composites,cluster-composites,projects,maas   # 27 tools
+  RHOAI_MCP_PLANNER_MODEL_CATALOG_URL: https://model-catalog.rhoai-model-registries.svc:8443
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rhoai-mcp-service-ca
+  namespace: navigator-demo
+  annotations:
+    service.beta.openshift.io/inject-cabundle: "true"
+data: {}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rhoai-mcp-start
+  namespace: navigator-demo
+data:
+  start.py: |
+    """Starts the unmodified rhoai-mcp image with two overrides for OpenShift AI 3.6."""
+    import os
+    import sys
+
+    # 1. The build asks for DataScienceCluster v1; OpenShift AI 3.6.0 serves only v2 and v3.
+    from rhoai_mcp.clients.base import CRDs
+    CRDs.DATA_SCIENCE_CLUSTER.version = "v2"
+
+    # 2. The planner's template hard-codes the community vLLM image. Use the Red Hat one.
+    from jinja2 import ChoiceLoader, DictLoader
+    from planner.configuration.generator import DeploymentGenerator
+    NAME = "kserve-inferenceservice.yaml.j2"
+    COMMUNITY = "vllm/vllm-openai:{{ vllm_version }}"
+    original_init = DeploymentGenerator.__init__
+
+    def init(self, *args, **kwargs):
+        original_init(self, *args, **kwargs)
+        source = self.env.loader.get_source(self.env, NAME)[0]
+        if COMMUNITY not in source:
+            raise RuntimeError("Planner template changed: check the serving image override")
+        source = source.replace(COMMUNITY, os.environ["SERVING_IMAGE"])
+        self.env.loader = ChoiceLoader([DictLoader({NAME: source}), self.env.loader])
+
+    DeploymentGenerator.__init__ = init
+
+    from rhoai_mcp.__main__ import main
+    sys.argv = ["rhoai-mcp", "--transport", "streamable-http"]
+    sys.exit(main())
+---
+# Official NVIDIA runtime. Without it, the plan takes the first runtime template whose name contains "vllm".
+apiVersion: serving.kserve.io/v1alpha1
+kind: ServingRuntime
+metadata:
+  name: vllm-cuda-runtime
+  namespace: navigator-demo
+  annotations:
+    opendatahub.io/apiProtocol: REST
+    opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+    opendatahub.io/runtime-version: 0.31.0+rhaiv.9.cuda
+    opendatahub.io/template-name: vllm-cuda-runtime-template
+    openshift.io/display-name: vLLM NVIDIA GPU ServingRuntime for KServe
+  labels:
+    opendatahub.io/dashboard: "true"
+spec:
+  annotations:
+    opendatahub.io/kserve-runtime: vllm
+    prometheus.io/path: /metrics
+    prometheus.io/port: "8080"
+  containers:
+    - name: kserve-container
+      image: registry.redhat.io/rhaii/vllm-cuda-rhel9@sha256:dd52343af134f3cd55b95c699e4ce8a7fe3cdf5ceb7d4117259c8aa34603e35d
+      command: ["python", "-m", "vllm.entrypoints.openai.api_server"]
+      args: ["--port=8080", "--model=/mnt/models", "--served-model-name={{.Name}}"]
+      env: [{name: HF_HOME, value: /tmp/hf_home}]
+      ports: [{containerPort: 8080, protocol: TCP}]
+      volumeMounts: [{mountPath: /dev/shm, name: shm}]
+  multiModel: false
+  supportedModelFormats: [{autoSelect: true, name: vLLM}]
+  volumes:
+    - name: shm
+      emptyDir: {medium: Memory, sizeLimit: 2Gi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rhoai-mcp
+  namespace: navigator-demo
+  labels: {app.kubernetes.io/name: rhoai-mcp}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: rhoai-mcp}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: rhoai-mcp}
+    spec:
+      serviceAccountName: rhoai-mcp
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: rhoai-mcp
+          image: quay.io/suhasvkashyap/rhoai-mcp:maas-tools-d52aece   # pinned build of opendatahub-io/rhoai-mcp PR 112
+          command: ["/opt/app-root/src/.venv/bin/python", "/opt/navigator/start.py"]   # see rhoai-mcp-start
+          ports: [{name: http, containerPort: 8000}]
+          envFrom: [{configMapRef: {name: rhoai-mcp-config}}]
+          env:
+            - {name: MODEL_CATALOG_CA_BUNDLE, value: /etc/pki/service-ca/service-ca.crt}
+            # Red Hat AI Inference, the digest OpenShift AI 3.6.0 uses for its own NVIDIA runtime
+            - {name: SERVING_IMAGE, value: "registry.redhat.io/rhaii/vllm-cuda-rhel9@sha256:dd52343af134f3cd55b95c699e4ce8a7fe3cdf5ceb7d4117259c8aa34603e35d"}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: 500m, memory: 1Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 30
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: service-ca, mountPath: /etc/pki/service-ca, readOnly: true}
+            - {name: start, mountPath: /opt/navigator, readOnly: true}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+        - {name: service-ca, configMap: {name: rhoai-mcp-service-ca}}
+        - {name: start, configMap: {name: rhoai-mcp-start}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rhoai-mcp
+  namespace: navigator-demo
+spec:
+  selector: {app.kubernetes.io/name: rhoai-mcp}
+  ports: [{name: mcp, port: 8000, targetPort: http}]
+  sessionAffinity: ClientIP
+---
+# Only the playground (this namespace) and the OpenShift AI dashboard may call the MCP server.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rhoai-mcp-ingress
+  namespace: navigator-demo
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: rhoai-mcp}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {}
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: redhat-ods-applications}
+      ports: [{port: 8000, protocol: TCP}]
+---
+# Lets the planner read benchmarks from the model catalog.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-navigator-demo-mcp
+  namespace: rhoai-model-registries
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app.kubernetes.io/name, operator: In, values: [model-catalog, model-registry]}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: navigator-demo}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: rhoai-mcp}
+      ports: [{port: 8443, protocol: TCP}]

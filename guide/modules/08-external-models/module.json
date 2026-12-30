@@ -1,0 +1,40 @@
+{
+  "id": "external-models",
+  "order": 8,
+  "code": "08",
+  "title": "External Models (OpenAI & Claude)",
+  "shortTitle": "External LLMs",
+  "category": "Serving",
+  "href": "guides/external-models-runbook.html",
+  "icon": "ICO_STD_ORCHESTRATION",
+  "badgeType": "comp",
+  "status": "External Egress GA (RHOAI 3.6.0)",
+  "statusClass": "v",
+  "duration": "25–35 min",
+  "summary": "Govern OpenAI, Anthropic Claude & cloud LLMs via MaaS (GA in 3.6), Praxis ExtProc, and API passthrough.",
+  "capabilities": [
+    "External Egress (GA)",
+    "Praxis & Passthrough",
+    "Dashboard CRUD (TP)",
+    "Claude Code Single-URL"
+  ],
+  "prerequisites": [
+    "RHOAI 3.5.4 MaaS",
+    "Provider API Keys",
+    "externalModels UI Flag"
+  ],
+  "storageKey": "rh_ai_poc_v1_external-models",
+  "totalSteps": 7,
+  "navLabel": "08 · External Models (OpenAI & Claude)",
+  "art": "platform",
+  "owner": "unassigned",
+  "source": "build.py",
+  "verification": {
+    "status": "needs-review",
+    "rhoai": null,
+    "date": null,
+    "by": null,
+    "environment": null,
+    "evidence": "Verified externalproviders.inference.opendatahub.io/v1alpha1 and externalmodels.inference.opendatahub.io/v1alpha1 OpenAPI schemas on live OCP 4.22.22 / RHOAI 3.5.4 cluster; paired with gitops/submodules/08-external-models/."
+  }
+}

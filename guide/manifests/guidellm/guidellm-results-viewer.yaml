@@ -1,0 +1,280 @@
+---
+# GuideLLM results viewer (guidellm v0.7.x result layout, incl. v0.7.3)
+#
+#   Apply once per namespace:  oc apply -f guidellm-results-viewer.yaml
+#   Then run benchmarks with:  oc process -f guidellm-benchmark-template.yaml ... | oc apply -f -
+#
+# Objects:
+#   - guidellm-results-pvc     RWX PVC (AWS EFS) shared by benchmark Jobs (rw) and nginx (ro)
+#   - guidellm-results-viewer  nginx serving raw files (/), a JSON file index (/api/files/)
+#                              and a self-hosted dashboard (/dashboard/)
+#   - Route with edge TLS. The viewer has NO authentication: anyone who can reach the
+#     route can read results. Results never contain the API key (it lives in a Secret),
+#     but restrict the route (e.g. IP allowlist annotation) on shared clusters.
+---
+# RWX PVC backed by AWS EFS - shared between the GuideLLM Job and nginx.
+# 10Gi is plenty for JSON/CSV results; raise it if you store datasets here.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: guidellm-results-pvc
+  namespace: guidellm-benchmark
+spec:
+  accessModes:
+  - ReadWriteMany
+  storageClassName: efs-sc
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: guidellm-results-viewer
+  namespace: guidellm-benchmark
+  labels:
+    app: guidellm-results-viewer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: guidellm-results-viewer
+  template:
+    metadata:
+      labels:
+        app: guidellm-results-viewer
+    spec:
+      containers:
+      - name: nginx
+        image: nginxinc/nginx-unprivileged:1.27
+        ports:
+        - containerPort: 8080
+          name: http
+        volumeMounts:
+        - name: results-volume
+          mountPath: /usr/share/nginx/html
+          readOnly: true
+        - name: nginx-conf
+          mountPath: /etc/nginx/conf.d/default.conf
+          subPath: default.conf
+        - name: dashboard
+          mountPath: /dashboard
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi
+      volumes:
+      - name: results-volume
+        persistentVolumeClaim:
+          claimName: guidellm-results-pvc
+      - name: nginx-conf
+        configMap:
+          name: guidellm-results-nginx-conf
+      - name: dashboard
+        configMap:
+          name: guidellm-dashboard
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: guidellm-results-nginx-conf
+  namespace: guidellm-benchmark
+data:
+  default.conf: |
+    server {
+        listen 8080;
+        server_name _;
+
+        # The Route terminates TLS on 443 and forwards plain HTTP to this pod on
+        # 8080. By default nginx builds redirects as http://<host>:8080/..., an
+        # address the browser cannot reach, so the page hangs. Relative
+        # redirects (Location: /dashboard/) keep the browser on the Route.
+        absolute_redirect off;
+
+        # Self-hosted dashboard (replaces guidellm's broken hosted HTML report)
+        location = /dashboard {
+            return 302 /dashboard/;
+        }
+        location /dashboard/ {
+            alias /dashboard/;
+            index index.html;
+        }
+
+        # JSON listing of result files, consumed by the dashboard
+        location /api/files/ {
+            alias /usr/share/nginx/html/;
+            autoindex on;
+            autoindex_format json;
+        }
+
+        # Raw file browsing
+        location / {
+            root /usr/share/nginx/html;
+            autoindex on;
+            autoindex_exact_size off;
+            autoindex_localtime on;
+        }
+    }
+---
+# Minimal, dependency-tolerant dashboard: lists result JSONs from the PVC,
+# renders per-benchmark metric tables. Walks the guidellm JSON defensively
+# (schema differs between versions) and falls back to raw JSON view.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: guidellm-dashboard
+  namespace: guidellm-benchmark
+data:
+  index.html: |
+    <!DOCTYPE html>
+    <html>
+    <head>
+    <meta charset="utf-8">
+    <title>GuideLLM Results</title>
+    <style>
+      body{font-family:system-ui,sans-serif;margin:2rem;background:#f6f8fa;color:#1f2328}
+      h1{font-size:1.3rem} h2{font-size:1.05rem;margin-top:2rem}
+      select{font-size:1rem;padding:.3rem;margin-bottom:1rem;max-width:100%}
+      table{border-collapse:collapse;background:#fff;margin:.5rem 0;font-size:.85rem}
+      th,td{border:1px solid #d0d7de;padding:.35rem .6rem;text-align:right}
+      th:first-child,td:first-child{text-align:left}
+      th{background:#eef1f4}
+      pre{background:#fff;border:1px solid #d0d7de;padding:1rem;overflow:auto;max-height:60vh;font-size:.75rem}
+      .muted{color:#57606a;font-size:.85rem}
+    </style>
+    </head>
+    <body>
+    <h1>GuideLLM Benchmark Results</h1>
+    <div class="muted">Rendered locally from JSON on the results PVC &mdash; no external report template needed.</div>
+    <p><label>Result file: <select id="files"></select></label> <span id="links" class="muted"></span></p>
+    <div id="content"></div>
+    <script>
+    const fmt = v => typeof v === "number" ? (Math.abs(v) >= 100 ? v.toFixed(1) : v.toFixed(3)) : (v ?? "");
+
+    async function loadFileList(){
+      // v0.7.x writes flat named files (agentmode-<run>-p<idx>.json). Also
+      // probe one level of subdirs to stay compatible with older runs.
+      const res = await fetch("/api/files/");
+      const items = await res.json();
+      const candidates = items.filter(i => i.type === "file" && i.name.endsWith(".json"))
+                              .map(f => f.name);
+      const dirs = items.filter(i => i.type === "directory");
+      for (const d of dirs) {
+        try {
+          const r = await fetch(`/api/files/${d.name}/`);
+          const sub = await r.json();
+          sub.filter(f => f.type === "file" && f.name.endsWith(".json"))
+             .forEach(f => candidates.push(`${d.name}/${f.name}`));
+        } catch (e) { /* skip */ }
+      }
+
+      const sel = document.getElementById("files");
+      sel.innerHTML = candidates.map(f => `<option value="${f}">${f}</option>`).join("");
+      sel.onchange = () => render(sel.value);
+      if (candidates.length) render(candidates[0]);
+      else document.getElementById("content").textContent = "No .json result files found on the PVC yet.";
+    }
+
+    // Pull a numeric stats object {mean, median, p90...} out of various shapes
+    function statsOf(node){
+      if (!node || typeof node !== "object") return null;
+      for (const k of ["successful","total",""]) {
+        const n = k ? node[k] : node;
+        if (n && typeof n === "object" && ("mean" in n || "median" in n)) return n;
+      }
+      return null;
+    }
+
+    function metricRow(name, node){
+      const s = statsOf(node);
+      if (!s) return "";
+      const cell = k => fmt(s[k] ?? (s.percentiles ? s.percentiles[k] : undefined));
+      return `<tr><td>${name}</td><td>${cell("mean")}</td><td>${cell("median")}</td>
+              <td>${cell("p90")}</td><td>${cell("p95")}</td><td>${cell("p99")}</td></tr>`;
+    }
+
+    function render(file){
+      const base = file.replace(/\.json$/, "");
+      document.getElementById("links").innerHTML =
+        `<a href="/${file}">json</a> &middot; <a href="/${base}.csv">csv</a>`;
+      const el = document.getElementById("content");
+      el.innerHTML = "Loading&hellip;";
+      fetch("/" + file).then(r => r.json()).then(data => {
+        const benchmarks = data.benchmarks || (data.report && data.report.benchmarks) || [];
+        if (!Array.isArray(benchmarks) || !benchmarks.length) {
+          el.innerHTML = "<p class='muted'>Could not find a benchmarks array in this file; raw content below.</p>"
+                       + "<pre>" + JSON.stringify(data, null, 2).slice(0, 200000) + "</pre>";
+          return;
+        }
+        let html = "";
+        const cfg = benchmarks[0] && (benchmarks[0].config || benchmarks[0].args);
+        if (cfg) html += "<details><summary class='muted'>Run configuration</summary><pre>"
+                       + JSON.stringify(cfg, null, 2).replace(/"api_key":\s*"[^"]*"/g, '"api_key": "***"')
+                       + "</pre></details>";
+        benchmarks.forEach((b, i) => {
+          const label = (b.id_ || b.id || "benchmark " + (i+1))
+            + (b.args && b.args.strategy ? " &mdash; " + JSON.stringify(b.args.strategy) : "");
+          const m = b.metrics || b;
+          const wanted = {
+            "Requests/sec": m.requests_per_second,
+            "Concurrency": m.request_concurrency,
+            "Request latency (s)": m.request_latency,
+            "TTFT (ms)": m.time_to_first_token_ms,
+            "ITL (ms)": m.inter_token_latency_ms,
+            "Output tokens/sec": m.output_tokens_per_second,
+            "Total tokens/sec": m.tokens_per_second,
+            "Prompt tokens": m.prompt_token_count,
+            "Output tokens": m.output_token_count
+          };
+          let rows = "";
+          for (const [name, node] of Object.entries(wanted)) rows += metricRow(name, node);
+          if (!rows) { // schema mismatch: dump whatever metrics exist
+            rows = Object.entries(m).map(([k,v]) => metricRow(k, v)).join("");
+          }
+          html += `<h2>${label}</h2>
+            <table><tr><th>Metric</th><th>mean</th><th>median</th><th>p90</th><th>p95</th><th>p99</th></tr>
+            ${rows || "<tr><td colspan=6>no numeric metrics recognized</td></tr>"}</table>`;
+        });
+        el.innerHTML = html;
+      }).catch(e => { el.innerHTML = "<pre>Failed to load: " + e + "</pre>"; });
+    }
+
+    loadFileList();
+    </script>
+    </body>
+    </html>
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: guidellm-results-viewer
+  namespace: guidellm-benchmark
+  labels:
+    app: guidellm-results-viewer
+spec:
+  selector:
+    app: guidellm-results-viewer
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: guidellm-results-viewer
+  namespace: guidellm-benchmark
+  labels:
+    app: guidellm-results-viewer
+spec:
+  to:
+    kind: Service
+    name: guidellm-results-viewer
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

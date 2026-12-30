@@ -1,0 +1,41 @@
+{
+  "id": "maas",
+  "order": 1,
+  "code": "01",
+  "title": "Models-as-a-Service (MaaS)",
+  "shortTitle": "MaaS Gateway",
+  "category": "Serving",
+  "href": "maas-guide/maas-poc-runbook.html",
+  "icon": "ICO_RH_AI",
+  "badgeType": "sku",
+  "status": "Live inference passed",
+  "statusClass": "v",
+  "duration": "45–60 min",
+  "summary": "Publish a model, issue a subscription key, and monitor usage.",
+  "capabilities": [
+    "API Keys & Tiers",
+    "Token Rate Limits",
+    "Kuadrant / Envoy",
+    "Loki + Perses Logs"
+  ],
+  "prerequisites": [
+    "OpenShift 4.22",
+    "RHOAI 3.5.4",
+    "RHCL 1.5.0",
+    "COO 1.5.5"
+  ],
+  "storageKey": "maas_poc_rh_steps_v1",
+  "totalSteps": 10,
+  "navLabel": "01 · MaaS (Models-as-a-Service)",
+  "art": "governed",
+  "owner": "unassigned",
+  "source": "page.html",
+  "verification": {
+    "status": "needs-review",
+    "rhoai": null,
+    "date": null,
+    "by": null,
+    "environment": null,
+    "evidence": "Both the simulator and Qwen returned an authenticated chat completion. Revoking each test key blocked its next request. The external-provider examples and the premium subscription failed strict validation."
+  }
+}

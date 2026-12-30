@@ -1,0 +1,40 @@
+{
+  "id": "gitops",
+  "order": 0.5,
+  "code": "G0",
+  "title": "GitOps & Kustomize Automation Guide",
+  "shortTitle": "GitOps Repo",
+  "category": "Foundation",
+  "href": "guides/gitops-kustomize-runbook.html",
+  "icon": "ICO_COMP_PLUGIN",
+  "badgeType": "comp",
+  "status": "RHOAI 3.6.0 (3 overlays · 8 modules)",
+  "statusClass": "v",
+  "duration": "15–30 min",
+  "summary": "RHOAI 3.6 DSC v3 Kustomize overlays, versions.env, all 8 PoC submodules, and Argo CD sync waves.",
+  "capabilities": [
+    "Kustomize Overlays",
+    "All 8 Submodules",
+    "Idempotent Scripts",
+    "Argo CD Sync Waves"
+  ],
+  "prerequisites": [
+    "OpenShift 4.22",
+    "oc & kustomize",
+    "gitops/"
+  ],
+  "storageKey": "rh_ai_poc_v1_gitops",
+  "totalSteps": 13,
+  "navLabel": "G0 · GitOps & Kustomize Repo Guide",
+  "art": "platform",
+  "owner": "unassigned",
+  "source": "build.py",
+  "verification": {
+    "status": "needs-review",
+    "rhoai": null,
+    "date": null,
+    "by": null,
+    "environment": null,
+    "evidence": "All 11 Kustomize packages pass kustomize build; apply-idempotent.sh + verify-deps.sh passed 0 FAIL / 0 WARN on OCP 4.22.22; all 8 submodules validated."
+  }
+}

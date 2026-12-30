@@ -1,0 +1,62 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: device-plugin-config
+  namespace: nvidia-gpu-operator
+data:
+  # ---- whole GPUs, MIG disabled ----
+  h100-ts-4: |-
+    version: v1
+    sharing:
+      timeSlicing:
+        renameByDefault: false          # keep nvidia.com/gpu; product label gets -SHARED
+        failRequestsGreaterThanOne: true
+        resources:
+          - name: nvidia.com/gpu
+            replicas: 4
+  h200-ts-7: |-
+    version: v1
+    sharing:
+      timeSlicing:
+        renameByDefault: false
+        failRequestsGreaterThanOne: true
+        resources:
+          - name: nvidia.com/gpu
+            replicas: 7
+  b300-ts-8: |-
+    version: v1
+    sharing:
+      timeSlicing:
+        renameByDefault: false
+        failRequestsGreaterThanOne: true
+        resources:
+          - name: nvidia.com/gpu
+            replicas: 8
+
+  # ---- MIG instances (mixed strategy), all-balanced layout ----
+  h100-balanced-ts: |-
+    version: v1
+    sharing:
+      timeSlicing:
+        renameByDefault: false
+        failRequestsGreaterThanOne: true
+        resources:
+          - name: nvidia.com/mig-1g.10gb
+            replicas: 2
+          - name: nvidia.com/mig-2g.20gb
+            replicas: 2
+          - name: nvidia.com/mig-3g.40gb
+            replicas: 4
+  b300-balanced-ts: |-
+    version: v1
+    sharing:
+      timeSlicing:
+        renameByDefault: false
+        failRequestsGreaterThanOne: true
+        resources:
+          - name: nvidia.com/mig-1g.34gb
+            replicas: 2
+          - name: nvidia.com/mig-2g.67gb
+            replicas: 2
+          - name: nvidia.com/mig-3g.135gb
+            replicas: 4

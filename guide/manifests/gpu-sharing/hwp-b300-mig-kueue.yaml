@@ -1,0 +1,35 @@
+apiVersion: infrastructure.opendatahub.io/v1
+kind: HardwareProfile
+metadata:
+  name: b300-mig-2g-67gb-queued
+  namespace: redhat-ods-applications
+  annotations:
+    opendatahub.io/display-name: B300, MIG 2g.67gb (queued)
+    opendatahub.io/description: B300 slice admitted through Kueue. Quota comes from the ClusterQueue.
+    opendatahub.io/disabled: "false"
+    opendatahub.io/dashboard-feature-visibility: "[]"
+spec:
+  identifiers:
+    - displayName: CPU
+      identifier: cpu
+      resourceType: CPU
+      minCount: 2
+      defaultCount: 4
+      maxCount: 16
+    - displayName: Memory
+      identifier: memory
+      resourceType: Memory
+      minCount: 8Gi
+      defaultCount: 32Gi
+      maxCount: 96Gi
+    - displayName: MIG 2g.67gb
+      identifier: nvidia.com/mig-2g.67gb
+      resourceType: Accelerator
+      minCount: 1
+      defaultCount: 1
+      maxCount: 1
+  scheduling:
+    type: Queue
+    kueue:
+      localQueueName: default    # must exist in every project that uses this profile
+      priorityClass: None        # verify field names: oc explain hardwareprofile.spec.scheduling.kueue
