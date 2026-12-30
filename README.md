@@ -41,7 +41,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). If you work with a coding agent, set up
 ```text
 AGENTS.md            rules for people and agents
 guide/               modules, theme, hub, manifests, scripts and the module template
-gitops/              Kustomize operators, overlays and one submodule per topic
+gitops/              Kustomize operators, overlays and one package per module, copied from guide/manifests
 wiki/                sourced knowledge, process pages, Red Hat logos and icons, change log
 raw/                 snapshots of the sources that the wiki cites
 tools/               build, checks, team board, asset search and release helpers
