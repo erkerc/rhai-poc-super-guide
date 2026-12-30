@@ -8,20 +8,19 @@
   "href": "guides/agent-management-runbook.html",
   "icon": "ICO_COMP_ORCHESTRATOR",
   "badgeType": "comp",
-  "status": "OGX called poc_status through the gateway",
-  "statusClass": "tp",
+  "status": "Agent called two tools through the gateway",
+  "statusClass": "v",
   "duration": "40–55 min",
-  "summary": "Run Gen AI Studio (GA), AutoRAG (GA), MaaS AIGuardrails (GA), NeMo (sole runtime), and OpenShell.",
+  "summary": "Build an agent with Qwen and MCP tools, check its traffic with guardrails and run it in a sandbox.",
   "capabilities": [
-    "Gen AI Studio (GA)",
-    "MaaS AIGuardrail (GA)",
-    "AutoRAG & OGX",
-    "OpenShell (TP)"
+    "Playground with MCP tools",
+    "OGX agent server",
+    "NeMo Guardrails",
+    "Agent sandbox"
   ],
   "prerequisites": [
-    "MaaS Endpoint",
-    "MCP Gateway (optional)",
-    "TrustyAI Operator"
+    "Module 02: Qwen through MaaS",
+    "Module 03: MCP servers and gateway"
   ],
   "support": {
     "tp": [
@@ -40,16 +39,17 @@
   "storageKey": "rh_ai_poc_v1_agents",
   "totalSteps": 7,
   "clusterFiles": [
-    "00-projects.yaml",
     "01-storage.yaml",
-    "04-nemo.yaml",
     "05-ogx.yaml.in",
+    "04-nemo.yaml",
+    "14-nemo-enterprise.yaml.in",
+    "12-maas-guardrails.yaml",
     "11-ogx-poc-status.json"
   ],
-  "clusterCommands": "oc apply -f manifests/00-projects.yaml\npython3 scripts/prepare_poc_credentials.py\noc apply -f manifests/01-storage.yaml\noc -n my-agent-project rollout status deploy/poc-ogx-db\nexport POC_MAAS_HOST=$(oc -n openshift-ingress get route maas-gateway-route -o jsonpath='{.spec.host}')\nenvsubst < manifests/05-ogx.yaml.in | oc apply -f -\noc apply -f manifests/04-nemo.yaml\noc -n my-agent-project rollout status deploy/agent-ogx-server\noc -n guardrails-demo rollout status deploy/nemo-quickstart\n# The OGX service is internal. Query /v1/models first and use the\n# provider-qualified ID returned there when calling /v1/responses.\n# Run the next two commands in separate terminals.\noc -n my-agent-project port-forward svc/agent-ogx-server-service 18321:8321\nOGX_MODEL=$(curl -fsS http://127.0.0.1:18321/v1/models | jq -er '.data[] | select(.id|contains(\"Qwen3.8\")) | .id' | head -1)\njq -n --arg id \"$OGX_MODEL\" '{model:$id,input:\"What is two plus three?\",stream:false}' | curl -fsS -H 'Content-Type: application/json' --data-binary @- http://127.0.0.1:18321/v1/responses | jq '{status,output}'\nNEMO=$(oc -n guardrails-demo get route nemo-quickstart -o jsonpath='{.spec.host}')\nfor prompt in \"What is the capital of France?\" \"My email is alice@example.com.\"; do\n  jq -n --arg t \"$prompt\" '{model:\"test\",messages:[{role:\"user\",content:$t}]}' | curl -fsS -H \"Authorization: Bearer $(oc whoami -t)\" -H \"Content-Type: application/json\" --data-binary @- \"https://$NEMO/v1/guardrail/checks\" | jq .\ndone\n# Both checks return HTTP 200. Compare the guardrail decisions in the bodies.\n# After the 24-hour keys expire, run: python3 scripts/prepare_poc_credentials.py --renew-maas-keys\n# Confirm OGX has reloaded its Secret before reusing that deployment.\n# End-to-end check with the deployed Qwen, OGX and MCP modules ready.\n# Terminal 1: start this forward if one is not already running.\noc -n my-agent-project port-forward svc/agent-ogx-server-service 18321:8321\n# Terminal 2: from rhoai-poc-super-guide, run the native Responses API test.\npython3 scripts/check_ogx_mcp.py\n# Expected: structuredAutoCall.name=poc_status, responseStatus=completed,\n# toolResult=\"PoC tool online\" and a matching gatewayAuditRequestId.\n# The check mints a 10-minute poc-client token for audience poc-mcp-gateway.\n# It supplies the raw token in the MCP tool's authorization field at request time.\n# The internal service DNS address and Host header select the PoC gateway listener.\n# The virtual-server header, allowed_tools and require_approval apply to this single read-only tool.\n# The caller needs permission to create this service-account token, port-forward OGX,\n# and read the gateway proxy and broker logs for the audit check.",
+  "clusterCommands": "# Run from the guide folder, after modules 00 to 03\n# Agent server with PostgreSQL\npython3 scripts/prepare_poc_credentials.py\noc apply -f manifests/01-storage.yaml\noc -n llm rollout status deploy/poc-ogx-db\nexport POC_MAAS_HOST=$(oc -n openshift-ingress get route maas-gateway-route -o jsonpath='{.spec.host}')\nenvsubst < manifests/05-ogx.yaml.in | oc apply -f -\noc -n llm wait ogxserver/agent-ogx-server --for=jsonpath='{.status.phase}'=Ready --timeout=5m\n\n# Mortgage tools in the project mcp-server\noc apply -k manifests/mortgage-3730\noc -n mcp-server wait mcpserverregistration/mortgage-tools-gateway-binding --for=condition=Ready --timeout=10m\noc apply --server-side --field-manager=mortgage-demo -f manifests/mortgage-3730/catalog.yaml\n\n# Terminal 1\noc -n llm port-forward svc/agent-ogx-server-service 18321:8321\n# Terminal 2\npython3 scripts/check_ogx_mcp.py\npython3 manifests/mortgage-3730/run_demo.py\n\n# Guardrails that need no model\noc apply -f manifests/04-nemo.yaml\noc -n llm rollout status deploy/nemo-quickstart --timeout=5m\n",
   "consoleLinks": {
-    "OGX": "https://demo-route-4.apps.example.com/k8s/ns/my-agent-project/deployments/agent-ogx-server",
-    "NeMo": "https://demo-route-4.apps.example.com/k8s/ns/guardrails-demo/deployments/nemo-quickstart"
+    "OGX": "https://demo-route-4.apps.example.com/k8s/ns/llm/deployments/agent-ogx-server",
+    "NeMo": "https://demo-route-4.apps.example.com/k8s/ns/llm/deployments/nemo-quickstart"
   },
   "verificationScript": "check_ogx_mcp.py",
   "navLabel": "04 · Agent Management",
@@ -57,10 +57,15 @@
   "source": "build.py",
   "verification": {
     "status": "needs-review",
-    "rhoai": null,
-    "date": null,
-    "by": null,
-    "environment": null,
-    "evidence": "With tool_choice=auto, Qwen selected poc_status. OGX executed the remote MCP tool, received “PoC tool online” and returned that text in its completed response. The gateway recorded the same call under the dedicated PoC client identity. Separate NeMo checks allowed a benign prompt and blocked a synthetic email."
+    "rhoai": "3.6.0",
+    "date": "2026-12-31",
+    "by": "claude@erkerc",
+    "environment": "New OpenShift 4.22.27 cluster on AWS, Qwen3.8-27B-INT4 on one L40S",
+    "evidence": "An agent ran the OGX server in llm. Qwen called poc_status and both mortgage tools through the MCP gateway and wrote the expected handoff. The gateway log shows the three calls. The simple NeMo server, the server with custom rules and the MaaS guardrail blocked their test prompts. The sandbox reached one MCP server and nothing else. The requests ran from pods, not with the Python scripts in this repository. A person has to run the page before it is verified.",
+    "knownGaps": [
+      "In 3.6.0 a MaaS guardrail makes external models in the same tenant return HTTP 401",
+      "OpenShell, your own vector store, saved agents and the RAG example were not run",
+      "The Playground pages were not opened in a browser"
+    ]
   }
 }

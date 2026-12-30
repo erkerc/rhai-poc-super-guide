@@ -1,25 +1,13 @@
 #!/usr/bin/env python3
-"""Build the Red Hat AI PoC Super Guide — Module 03: MCP Management Runbook.
+"""Build module 03: MCP management.
 
-Generates:
-  site/guides/mcp-management-runbook.html
-
-Verified strictly against:
-  - raw/rhoai/3.5/working-with-the-mcp-catalog.md
-  - wiki/pages/mcp-in-rhoai-overview.md, mcp-gateway.md, mcp-lifecycle-operator.md
-  - wiki/pages/enabling-the-mcp-lifecycle-operator.md, deploying-mcp-servers-from-the-catalog.md
-  - wiki/pages/installing-the-mcp-gateway.md, mcpgatewayextension.md
-  - wiki/pages/registering-mcp-servers-with-the-gateway.md, registering-external-mcp-servers.md
-  - wiki/pages/mcpserverregistration.md, mcpvirtualserver.md, creating-virtual-mcp-servers.md
-  - wiki/pages/configuring-mcp-gateway-authentication.md, configuring-mcp-gateway-authorization.md
-  - wiki/pages/revoking-mcp-tool-access.md, mcp-gateway-audit-trail.md
-  - wiki/pages/troubleshooting-mcp-gateway-registration.md, troubleshooting-mcp-gateway-connectivity.md
-  - wiki/pages/demo-mcp-tools-end-to-end.md
+The page shows the manifests in guide/manifests, so the page and the files cannot differ.
 """
 from __future__ import annotations
 
 import html as hlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -78,7 +66,7 @@ def phase_band(kicker: str, title: str, duration: str) -> str:
 
 def build_diagram_1_architecture() -> str:
     """Diagram 1: End-to-End MCP Architecture (viewBox 0 0 920 350)."""
-    svg = """<svg viewBox="0 0 920 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="End-to-End RHOAI 3.5 MCP Architecture">
+    svg = """<svg viewBox="0 0 920 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="End-to-End OpenShift AI 3.6 MCP Architecture">
   <defs>
     <marker id="arr1" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#4d4d4f"/>
@@ -96,16 +84,16 @@ def build_diagram_1_architecture() -> str:
   <text x="22" y="31" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#4d4d4f">1. CLIENTS &amp; AGENTS</text>
 
   <rect x="196" y="12" width="256" height="326" rx="8" fill="#fff5f5" stroke="#ee0000" stroke-width="1.3" stroke-dasharray="5 3"/>
-  <text x="208" y="31" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#a60000">2. MCP GATEWAY (RHCL 1.4.1+)</text>
+  <text x="208" y="31" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#a60000">2. MCP GATEWAY (RHCL 1.5.1+)</text>
 
   <rect x="472" y="12" width="204" height="326" rx="8" fill="#f2f7fc" stroke="#0066cc" stroke-width="1.2"/>
   <text x="484" y="31" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#0066cc">3. FEDERATION LAYER</text>
 
   <rect x="696" y="12" width="214" height="326" rx="8" fill="#f4f9f3" stroke="#3e8635" stroke-width="1.2"/>
-  <text x="708" y="31" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#2e6b24">4. RHOAI 3.5 CATALOG &amp; RUNTIME</text>
+  <text x="708" y="31" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#2e6b24">4. OpenShift AI 3.6 CATALOG &amp; RUNTIME</text>
 
   <!-- Column 1 Nodes -->
-  <g class="arch-node" data-title="Gen AI Playground &amp; Agents" data-sub="RHOAI 3.5 · Agentic Starter Kits" data-tip="Calls the single /mcp gateway URL with OAuth 2.0 Bearer tokens. Requires a tool-calling ServingRuntime (--enable-auto-tool-choice, --tool-call-parser).">
+  <g class="arch-node" data-title="Gen AI Playground &amp; Agents" data-sub="OpenShift AI 3.6 · Agentic Starter Kits" data-tip="Calls the single /mcp gateway URL with OAuth 2.0 Bearer tokens. Requires a tool-calling ServingRuntime (--enable-auto-tool-choice, --tool-call-parser).">
     <rect x="22" y="46" width="142" height="72" rx="6" fill="#ffffff" stroke="#4d4d4f" stroke-width="1.3"/>
     <text x="93" y="74" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">AI Agents &amp;</text>
     <text x="93" y="90" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">Gen AI Playground</text>
@@ -174,22 +162,22 @@ def build_diagram_1_architecture() -> str:
     <text x="574" y="299" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9" fill="#4d4d4f">URLRewrite · Hostname</text>
   </g>
 
-  <!-- Column 4 Nodes (RHOAI 3.5 Catalog & Runtime) -->
-  <g class="arch-node" data-title="AI Hub MCP Catalog" data-sub="OdhDashboardConfig · mcpCatalog: true" data-tip="Federated RHOAI dashboard plugin backed by model-metadata-collection. Lists Red Hat, Partner, and Community servers; Deploy button requires MCP Lifecycle Operator.">
+  <!-- Column 4 Nodes (OpenShift AI 3.6 Catalog & Runtime) -->
+  <g class="arch-node" data-title="AI Hub MCP Catalog" data-sub="OdhDashboardConfig · mcpCatalog: true" data-tip="Dashboard page backed by model-metadata-collection. Lists Red Hat, Partner, and Community servers; Deploy button requires MCP Lifecycle Operator.">
     <rect x="710" y="48" width="186" height="72" rx="6" fill="#ffffff" stroke="#3e8635" stroke-width="1.4"/>
     <text x="803" y="75" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">AI Hub MCP Catalog</text>
     <text x="803" y="92" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#2e6b24">mcpCatalog: true</text>
     <text x="803" y="108" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9" fill="#4d4d4f">model-metadata-collection</text>
   </g>
 
-  <g class="arch-node" data-title="MCP Lifecycle Operator (MCPLO)" data-sub="DSC: mcplifecycleoperator · OCP 4.22+" data-tip="RHOAI 3.5 cluster controller (defaults to Removed). Reconciles MCPServer CRs into Deployments, Services (SessionAffinity: ClientIP default), and NetworkPolicies. Zero built-in authz.">
+  <g class="arch-node" data-title="MCP Lifecycle Operator (MCPLO)" data-sub="DSC: mcplifecycleoperator · OCP 4.22+" data-tip="OpenShift AI 3.6 cluster controller (defaults to Removed). Reconciles MCPServer CRs into Deployments, Services (SessionAffinity: ClientIP default), and NetworkPolicies. Zero built-in authz.">
     <rect x="710" y="138" width="186" height="82" rx="6" fill="#ffffff" stroke="#3e8635" stroke-width="1.4"/>
     <text x="803" y="164" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="11.5" font-weight="700" fill="#151515">MCP Lifecycle Operator</text>
     <text x="803" y="181" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#2e6b24">mcplifecycleoperator</text>
     <text x="803" y="198" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9" fill="#4d4d4f">Reconciles MCPServer CR</text>
   </g>
 
-  <g class="arch-node" data-title="MCPServer Workloads" data-sub="MCPServer v1alpha1 · User Namespaces" data-tip="Native OpenShift Deployment + Service + NetworkPolicy. Set spec.mcp.stateless: true only for stateless servers before scaling replicas; register via HTTPRoute for governance.">
+  <g class="arch-node" data-title="MCPServer Workloads" data-sub="MCPServer v1beta1 · User Namespaces" data-tip="Native OpenShift Deployment + Service + NetworkPolicy. Set spec.mcp.stateless: true only for stateless servers before scaling replicas; register via HTTPRoute for governance.">
     <rect x="710" y="240" width="186" height="78" rx="6" fill="#ffffff" stroke="#2e6b24" stroke-width="1.4"/>
     <text x="803" y="266" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">MCPServer Workloads</text>
     <text x="803" y="283" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#2e6b24">Deployment · Service</text>
@@ -219,11 +207,11 @@ def build_diagram_1_architecture() -> str:
   <path d="M 803 220 L 803 238" stroke="#3e8635" stroke-width="1.6" fill="none" marker-end="url(#arr1)"/>
 </svg>"""
     return pt.arch_diagram(
-        "Diagram 1 · End-to-End MCP Architecture (RHOAI 3.5 + RHCL 1.4.1+)",
+        "Diagram 1 · End-to-End MCP Architecture (OpenShift AI 3.6 + RHCL 1.5.1+)",
         svg,
         "End-to-End MCP Architecture",
         "Two Independent Tracks",
-        "RHOAI's MCP Lifecycle Operator deploys workloads while RHCL's MCP Gateway governs access. Hover or click any component to inspect CRDs, namespaces, and traps.",
+        "The MCP Lifecycle Operator deploys workloads while RHCL's MCP Gateway governs access. Hover or click any component to inspect CRDs, namespaces, and traps.",
     )
 
 
@@ -257,7 +245,7 @@ def build_diagram_2_governance_flow() -> str:
   </g>
 
   <!-- Box 2: x=198, w=156 -->
-  <g class="arch-node" data-title="2. ext_proc Router Header Extraction" data-sub="Envoy ext_proc · JSON-RPC Parser" data-tip="Parses JSON-RPC body, validates session, matches tool prefix (e.g. serverone_add -> add), and sets x-mcp-method, x-mcp-servername (ns/name), x-mcp-toolname (post-strip), and mcp-session-id.">
+  <g class="arch-node" data-title="2. ext_proc Router Header Extraction" data-sub="Envoy ext_proc · JSON-RPC Parser" data-tip="Parses JSON-RPC body, validates session, matches tool prefix (e.g. poc_status -> status), and sets x-mcp-method, x-mcp-servername (ns/name), x-mcp-toolname (post-strip), and mcp-session-id.">
     <rect x="198" y="48" width="156" height="90" rx="6" fill="#ffffff" stroke="#ee0000" stroke-width="1.5"/>
     <text x="276" y="72" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" font-weight="700" fill="#a60000">STEP 2 · PARSE</text>
     <text x="276" y="92" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">ext_proc Router</text>
@@ -343,6 +331,22 @@ def build_diagram_2_governance_flow() -> str:
     )
 
 
+def manifest(name: str) -> str:
+    return (GUIDE_DIR / "manifests" / name).read_text(encoding="utf-8").rstrip()
+
+
+def manifest_part(name: str, *kinds_and_names: str) -> str:
+    """Show only some objects of a manifest, for example "MCPServer/poc-status"."""
+    parts = []
+    for doc in re.split(r"^---$", manifest(name), flags=re.M):
+        kind = re.search(r"^kind: (\S+)", doc, re.M)
+        title = re.search(r"^  name: (\S+)", doc, re.M)
+        if kind and title and f"{kind[1]}/{title[1]}" in kinds_and_names:
+            parts.append(doc.strip())
+    assert len(parts) == len(kinds_and_names), (name, kinds_and_names)
+    return "\n---\n".join(parts)
+
+
 def build_sections() -> str:
     parts: list[str] = []
 
@@ -358,6 +362,7 @@ def build_sections() -> str:
   <a class="map-tile" href="#s7"><span class="mn">07</span><span>CEL/OPA AuthZ &amp; Revoke</span></a>
   <a class="map-tile" href="#s8"><span class="mn">08</span><span>Audit Trail &amp; OTel</span></a>
   <a class="map-tile" href="#s9"><span class="mn">09</span><span>End-to-End Validation</span></a>
+  <a class="map-tile" href="#guardrails"><span class="mn">10</span><span>Guardrails</span></a>
   <a class="map-tile" href="#troubleshoot"><span class="mn">TS</span><span>Troubleshooting Matrix</span></a>
 </div>
 """
@@ -369,10 +374,10 @@ def build_sections() -> str:
     <tr><th>Component</th><th>Ships In</th><th>Primary Role</th></tr>
   </thead>
   <tbody>
-    <tr><td><strong>MCP Lifecycle Operator (MCPLO)</strong></td><td>RHOAI 3.5 · DSC key <code>mcplifecycleoperator</code></td><td>Reconciles <code>MCPServer</code> CRs (<code>v1alpha1</code>) into Deployments, Services, and NetworkPolicies. Defaults to <code>Removed</code>.</td></tr>
-    <tr><td><strong>AI Hub MCP Catalog</strong></td><td>RHOAI 3.5 Dashboard · flag <code>mcpCatalog</code></td><td>Discovery and one-click deploy UI backed by <code>model-metadata-collection</code>.</td></tr>
-    <tr><td><strong>MCP Gateway</strong></td><td>Red Hat Connectivity Link 1.4.1+ (separate OLM install)</td><td>Envoy <code>ext_proc</code> router + broker + discovery controller delivering single-URL federation, OAuth/JWT, tool-level authz, and audit trails.</td></tr>
-    <tr><td><code>rhoai-mcp</code></td><td>Standalone MCP server (not infrastructure)</td><td>Lets coding agents (Claude Code, Codex) interact with RHOAI itself (model recommendations, manifests).</td></tr>
+    <tr><td><strong>MCP Lifecycle Operator (MCPLO)</strong></td><td>OpenShift AI 3.6 · DSC key <code>mcplifecycleoperator</code></td><td>Turns an <code>MCPServer</code> (<code>v1beta1</code>) into a Deployment, a Service, a NetworkPolicy and a gateway registration. Off by default.</td></tr>
+    <tr><td><strong>AI Hub MCP Catalog</strong></td><td>OpenShift AI 3.6 Dashboard · flag <code>mcpCatalog</code></td><td>Discovery and one-click deploy UI backed by <code>model-metadata-collection</code>.</td></tr>
+    <tr><td><strong>MCP Gateway</strong></td><td>Red Hat Connectivity Link 1.5.1 or later</td><td>Envoy <code>ext_proc</code> router + broker + discovery controller delivering single-URL federation, OAuth/JWT, tool-level authz, and audit trails.</td></tr>
+    <tr><td>OpenShift AI MCP server</td><td>Red Hat image <code>odh-rhoai-mcp-rhel9</code></td><td>Gives agents tools for projects, models, workbenches and the model catalog.</td></tr>
   </tbody>
 </table>
 </div>
@@ -382,15 +387,15 @@ def build_sections() -> str:
     <tr><th>Cluster Gateway</th><th>Carries</th><th>Primary CRDs / Resources</th><th>Managed By</th></tr>
   </thead>
   <tbody>
-    <tr><td><strong>MCP Gateway</strong></td><td>MCP protocol traffic (agents → tool servers)</td><td><code>MCPGatewayExtension</code>, <code>MCPServerRegistration</code>, <code>MCPVirtualServer</code> (<code>mcp.kuadrant.io/v1</code>)</td><td>Cluster admin (RHCL 1.4.1+)</td></tr>
-    <tr><td><code>data-science-gateway</code></td><td>HTTP/gRPC inference to KServe model endpoints</td><td>Gateway API <code>Gateway</code></td><td>RHOAI Operator</td></tr>
-    <tr><td><code>maas-default-gateway</code></td><td>Token-governed inference through Models as a Service</td><td>Gateway API <code>Gateway</code> + <code>maas.opendatahub.io/v1alpha1</code></td><td>RHOAI Operator</td></tr>
+    <tr><td><strong>MCP Gateway</strong></td><td>MCP protocol traffic (agents → tool servers)</td><td><code>MCPGatewayExtension</code>, <code>MCPServerRegistration</code>, <code>MCPVirtualServer</code> (<code>mcp.kuadrant.io/v1</code>)</td><td>Cluster admin (RHCL 1.5.1+)</td></tr>
+    <tr><td><code>data-science-gateway</code></td><td>HTTP/gRPC inference to KServe model endpoints</td><td>Gateway API <code>Gateway</code></td><td>OpenShift AI Operator</td></tr>
+    <tr><td><code>maas-default-gateway</code></td><td>Token-governed inference through Models as a Service</td><td>Gateway API <code>Gateway</code> + <code>maas.opendatahub.io/v1alpha1</code></td><td>OpenShift AI Operator</td></tr>
   </tbody>
 </table>
 </div>
 <div class="mini-note stop">
   <h5>When Do You Actually Need the MCP Gateway?</h5>
-  Deploying a server from the catalog does <strong>not</strong> install or require the gateway, but MCPLO provides <strong>zero</strong> rate limiting, access control, or policy enforcement. You <strong>must</strong> install the MCP Gateway if you need: (1) multi-server aggregation behind one endpoint, (2) per-user/per-tool access control, (3) <code>NemoGuardrails</code> with <code>spec.mcpGateway</code> (TrustyAI auto-provisions an <code>mcp-sse-strip</code> EnvoyFilter), or (4) Agentic Starter Kits routed through the gateway.
+  Deploying a server from the catalog does <strong>not</strong> install or require the gateway, but the Lifecycle Operator gives you no rate limits, access control or policies. You <strong>must</strong> install the MCP Gateway if you need: (1) multi-server aggregation behind one endpoint, (2) per-user/per-tool access control, (3) guardrails on every tool call, or (4) one audit log for all tools. The dashboard also needs a gateway with guardrails before it deploys the MCP server for OpenShift.
 </div>
 """
 
@@ -401,27 +406,26 @@ def build_sections() -> str:
     <tr><th>Component</th><th>Required Floor</th><th>Critical Caution</th></tr>
   </thead>
   <tbody>
-    <tr><td><strong>MCP Lifecycle Operator</strong></td><td>OCP <strong>4.22+</strong> · RHOAI 3.5</td><td>Tighter OpenShift floor than the gateway; governs full-stack clusters.</td></tr>
-    <tr><td><strong>MCP Gateway Operator</strong></td><td>OCP 4.19–4.22 · RHCL <strong>1.4.1+</strong></td><td><strong>RHCL 1.4.0 is deprecated</strong> — causes 401 auth failures, API key errors, gateway instability, and pod memory pressure.</td></tr>
-    <tr><td><strong>Identity Provider</strong></td><td>Keycloak / OAuth 2.0–2.1 OIDC</td><td>Required for Steps 06–08. Client IDs must match <code>&lt;namespace&gt;/&lt;name&gt;</code> of each <code>MCPServerRegistration</code>.</td></tr>
-    <tr><td><strong>Tool-Calling LLM (Playground)</strong></td><td>vLLM ServingRuntime</td><td>Must include <code>--enable-auto-tool-choice</code>, model-matched <code>--tool-call-parser</code>, and absolute <code>--chat-template /opt/app-root/template/...</code>.</td></tr>
+    <tr><td><strong>MCP Lifecycle Operator</strong></td><td>OpenShift 4.22 · OpenShift AI 3.6</td><td>Module 00 turns it on.</td></tr>
+    <tr><td><strong>MCP gateway</strong></td><td>Connectivity Link <strong>1.5.1 or later</strong></td><td>Part of the Connectivity Link Operator. Its controller can run out of memory and restart on 3.6. Changes then take longer. Watch <code>mcp-gateway-controller</code> in <code>openshift-operators</code>.</td></tr>
+    <tr><td><strong>Identity Provider</strong></td><td>Keycloak / OAuth 2.0–2.1 OIDC</td><td>Needed only for the examples in steps 06 to 08. The PoC uses OpenShift service account tokens. Client IDs must match <code>&lt;namespace&gt;/&lt;name&gt;</code> of each <code>MCPServerRegistration</code>.</td></tr>
+    <tr><td><strong>Tool-Calling LLM (Playground)</strong></td><td>vLLM ServingRuntime</td><td>Must have <code>--enable-auto-tool-choice</code> and the right <code>--tool-call-parser</code>. Module 02 sets both for Qwen.</td></tr>
   </tbody>
 </table>
 </div>
 <div class="mini-note warn">
   <h5>What to tell customers about support</h5>
-  The MCP Lifecycle Operator is <strong>Generally Available</strong> in RHOAI 3.6, for lifecycle management only. Its MCP gateway integration and the AI Hub MCP Catalog are <strong>Technology Preview</strong>. In 3.5, all three were Technology Preview. Saved Gen AI Playground agents are <strong>Developer Preview</strong>.
+  The MCP Lifecycle Operator is <strong>Generally Available</strong> in OpenShift AI 3.6, for lifecycle management only. Its MCP gateway integration and the AI Hub MCP Catalog are <strong>Technology Preview</strong>. Saved Gen AI Playground agents are <strong>Developer Preview</strong>.
 </div>
 """
 
-    preflight_cmd = """# Confirm cluster version, RHOAI DSC name, and Gateway API / RHCL status
+    preflight_cmd = """# Confirm cluster version, DataScienceCluster name, and Gateway API / RHCL status
 oc version
 oc get datasciencecluster
 oc get gatewayclass
 oc get csv -A | grep -E 'rhods|kuadrant|mcp-gateway' || true
 
-# Optional: verify serving runtime tool-calling flags before Playground demos
-oc get servingruntime -A -o jsonpath='{range .items[*]}{.metadata.namespace}/{.metadata.name}: {.spec.containers[0].args}{"\\n"}{end}'"""
+oc -n openshift-operators get deploy mcp-gateway-controller"""
 
     arch_body = (
         quick_map
@@ -437,7 +441,7 @@ oc get servingruntime -A -o jsonpath='{range .items[*]}{.metadata.namespace}/{.m
             "Prerequisites, Version Floors &amp; Technology Preview Scope",
             prereqs_body,
             kind="warn",
-            hint="OCP 4.22+ · RHCL 1.4.1+",
+            hint="OpenShift 4.22 · RHCL 1.5.1+",
         )
         + pt.fold_code("Preflight Check Commands", preflight_cmd, "Bash · Preflight")
     )
@@ -456,32 +460,29 @@ oc get servingruntime -A -o jsonpath='{range .items[*]}{.metadata.namespace}/{.m
     )
 
     # ── PHASE 1: PILLAR 1 & 2 (CATALOG & LIFECYCLE OPERATOR) ──────────────────
-    parts.append(phase_band("Phase 1 · Pillars 1 & 2", "AI Hub MCP Catalog & MCP Lifecycle Operator (RHOAI 3.5)", "~10 min"))
+    parts.append(phase_band("Phase 1 · Pillars 1 & 2", "MCP catalog and Lifecycle Operator", "~10 min"))
 
     # STEP 01
-    s1_code = """# 1. Confirm your DataScienceCluster name (default-dsc is common, verify first)
-oc get datasciencecluster
+    s1_code = """# Module 00 turns both on. Check them.
+oc get datasciencecluster default-dsc \\
+  -o jsonpath='{.spec.components.mcplifecycleoperator.managementState}{"\\n"}'
+oc -n redhat-ods-applications get odhdashboardconfig odh-dashboard-config \\
+  -o jsonpath='{.spec.dashboardConfig.mcpCatalog}{"\\n"}'
+oc -n redhat-ods-applications get pods -l app.kubernetes.io/name=mcp-lifecycle-operator
+oc get crd mcpservers.mcp.x-k8s.io -o jsonpath='{.spec.versions[*].name}{"\\n"}'
 
-# 2. Enable the MCP Lifecycle Operator component (defaults to Removed in 3.5)
+# Only if one of them is off
 oc patch datasciencecluster default-dsc --type=merge \\
   -p '{"spec":{"components":{"mcplifecycleoperator":{"managementState":"Managed"}}}}'
-
-# 3. Enable the AI Hub MCP Catalog UI feature flag
-oc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications \\
-  --type=merge -p '{"spec":{"dashboardConfig":{"mcpCatalog":true}}}'
-
-# 4. Verify operator pod, DSC installedComponents, and MCPServer CRD
-oc get pods -n redhat-ods-applications -l app.kubernetes.io/name=mcp-lifecycle-operator
-oc get datasciencecluster default-dsc \\
-  -o jsonpath='{.status.installedComponents.mcplifecycleoperator}{"\\n"}'
-oc get crd | grep -i mcpserver"""
+oc -n redhat-ods-applications patch odhdashboardconfig odh-dashboard-config \\
+  --type=merge -p '{"spec":{"dashboardConfig":{"mcpCatalog":true}}}'"""
 
     s1_notes = """
 <ul>
   <li><strong>Both switches are required:</strong> Enabling only <code>mcplifecycleoperator</code> hides the catalog UI; enabling only <code>mcpCatalog: true</code> lets users browse but leaves the <strong>Deploy MCP server</strong> button disabled.</li>
   <li><strong>Catalog Sources &amp; Support Tiers:</strong> Metadata is supplied by the <code>model-metadata-collection</code> container. Each catalog card declares its support tier: <strong>Red Hat</strong> (fully supported), <strong>Partner</strong> (partner-maintained), or <strong>Community</strong> (best-effort open source).</li>
-  <li><strong>RBAC:</strong> Enabling the operator requires cluster-admin; deploying servers from the catalog requires at least the <em>standard user</em> role on an RHOAI project plus any pre-created <code>ServiceAccount</code> required by the chosen server.</li>
-  <li><strong>Disconnected Clusters:</strong> The MCP Lifecycle Operator image ships in RHOAI's OLM <code>relatedImages</code> and mirrors automatically, but <strong>individual catalog MCP server images require separate mirroring</strong>—check each server's metadata first.</li>
+  <li><strong>RBAC:</strong> Enabling the operator requires cluster-admin; deploying servers from the catalog requires at least the <em>standard user</em> role on a project plus any pre-created <code>ServiceAccount</code> required by the chosen server.</li>
+  <li><strong>Disconnected Clusters:</strong> The MCP Lifecycle Operator image is in the OpenShift AI <code>relatedImages</code> and mirrors automatically, but <strong>individual catalog MCP server images require separate mirroring</strong>—check each server's metadata first.</li>
   <li><strong>Patch Safety:</strong> <code>--type=merge</code> is safe here for single booleans on <code>OdhDashboardConfig</code>, but avoid merge-patching nested lists if other features (such as MaaS) manage dashboard config fields.</li>
 </ul>
 """
@@ -491,11 +492,11 @@ oc get crd | grep -i mcpserver"""
             sid="s1",
             step_num="01",
             kicker="Pillar 1 · MCP Catalog & Operator",
-            title="Enable MCP Lifecycle Operator & AI Hub MCP Catalog",
-            lede="Enable the MCP Lifecycle Operator in the DataScienceCluster and the catalog in the dashboard.",
+            title="Check the Lifecycle Operator and the MCP catalog",
+            lede="Module 00 turns on both. Check that they run.",
             icon_placeholder="__ICO_STD_CONTROL_PANEL__",
             body_html=(
-                pt.fold_code("Enable MCPLO + MCP Catalog Flag & Verify", s1_code, "Bash · RHOAI 3.5")
+                pt.fold_code("Check the operator and the catalog", s1_code, "Bash")
                 + pt.fold_note("Catalog Sources, Support Tiers, RBAC &amp; Disconnected Mirroring", s1_notes, kind="info", hint="Catalog details")
             ),
         )
@@ -504,52 +505,43 @@ oc get crd | grep -i mcpserver"""
     # STEP 02
     s2_ui = """
 <ol>
-  <li>In the RHOAI Dashboard, open <strong>AI hub → MCP servers</strong> and filter by deployment mode, transport protocol, or support tier (Red Hat / Partner / Community).</li>
+  <li>In the OpenShift AI dashboard, open <strong>AI hub → MCP servers</strong> and filter by deployment mode, transport protocol, or support tier (Red Hat / Partner / Community).</li>
   <li>Open a server card to inspect its tools, capabilities, and whether it requires a namespace <code>ServiceAccount</code> (create the SA beforehand; the dialog references it but does not create it).</li>
-  <li>Click <strong>Deploy MCP server</strong>. In the YAML dialog, attach a ServiceAccount under <code>spec.runtime.security</code> if needed, then click <strong>Deploy</strong>.</li>
-  <li>Confirm the workload shows <code>READY: True</code> and <code>ACCEPTED: True</code> via CLI and appears under <strong>AI hub → MCP servers → Deployments</strong>.</li>
+  <li>Click <strong>Deploy MCP server</strong>. In the YAML dialog, choose the project <code>mcp-server</code> and set a ServiceAccount under <code>spec.runtime.security</code> if the server needs one. Then click <strong>Deploy</strong>.</li>
+  <li>Check that <code>Accepted</code>, <code>Available</code> and <code>Verified</code> are <code>True</code>, and that the server appears under <strong>AI hub → MCP servers → Deployments</strong>.</li>
 </ol>
 """
 
-    s2_code = """# Optional: YAML snippet for ServiceAccount wiring in the Catalog deploy dialog
-# spec:
-#   runtime:
-#     security:
-#       serviceAccountName: <service_account_name>
+    s2_servers = manifest_part("07-mcp-server.yaml", "ConfigMap/openshift-mcp-gateway", "ServiceAccount/openshift-mcp-server",
+                               "ClusterRoleBinding/openshift-mcp-server-view", "ConfigMap/openshift-mcp-server-config",
+                               "MCPServer/openshift-mcp-server")
 
-# 1. Verify deployed MCPServer CRs (READY and ACCEPTED should both be True)
-oc get mcpservers -n <namespace>
-oc describe mcpserver <mcp_server_name> -n <namespace>
+    s2_code = """# All servers run in one project
+oc apply -f manifests/07-mcp-server.yaml
 
-# 2. Inspect full installed v1alpha1 schema (for custom container images / runtime fields)
-oc explain mcpserver.spec
-oc explain mcpserver.spec.runtime
+# Accepted, Available and Verified must be True
+oc -n mcp-server get mcpserver
 
-# 3. Scale replicas (set 0 to scale to zero)
-oc patch mcpserver <mcp_server_name> -n <namespace> \\
-  --type=merge -p '{"spec":{"runtime":{"replicas":2}}}'
+# Look at every field of the API
+oc explain mcpserver.spec --api-version=mcp.x-k8s.io/v1beta1
 
-# 4. ONLY if the server declares itself stateless: switch Service to SessionAffinity: None
-oc patch mcpserver <mcp_server_name> -n <namespace> --type=merge \\
-  -p '{"spec":{"mcp":{"stateless":true},"runtime":{"replicas":2}}}'
-
-# 5. Verify replica count and readiness
-oc get mcpservers <mcp_server_name> -n <namespace> -o jsonpath='{.spec.runtime.replicas}{"\\n"}'
-oc get mcpservers <mcp_server_name> -n <namespace>
-
-# 6. Delete a deployed server (operator cleans up Deployment, Service, NetworkPolicy)
-oc delete mcpserver <mcp_server_name> -n <namespace>"""
+# Change the number of replicas
+oc -n mcp-server patch mcpserver poc-status \\
+  --type=merge -p '{"spec":{"runtime":{"replicas":2}}}'"""
 
     s2_notes = """
 <div class="mini-note warn">
   <h5>Stateful by Default (SessionAffinity: ClientIP)</h5>
-  MCPLO assumes MCP servers hold per-client session state and configures <code>SessionAffinity: ClientIP</code> on the generated Service. Scaling replicas alone will <strong>not</strong> spread existing client connections across pods. Set <code>spec.mcp.stateless: true</code> only when the server explicitly supports stateless execution; setting it on a stateful server causes intermittent tool errors.
+  The operator expects a server to keep session state. It sets <code>SessionAffinity: ClientIP</code> on the Service. More replicas alone will <strong>not</strong> spread existing client connections across pods. Set <code>spec.mcp.stateless: true</code> only when the server explicitly supports stateless execution; setting it on a stateful server causes intermittent tool errors.
 </div>
 <div class="mini-note stop">
-  <h5>No Governance at the Operator Layer</h5>
-  A catalog-deployed <code>MCPServer</code> runs with <strong>no rate limiting, no OAuth/JWT enforcement, and no per-tool RBAC</strong>. Proceed to Phase 2 to place it behind the RHCL MCP Gateway. Also note: <code>ACCEPTED: True</code> with <code>READY: False</code> typically indicates an image pull error (check disconnected mirroring).
+  <h5>The dashboard drops the gateway setting</h5>
+  When you edit a server in the dashboard, it can save the server without <code>spec.gateway</code>. The server then leaves the gateway. Change gateway servers with <code>oc apply</code>.
 </div>
-<p><strong>Custom Images &amp; <code>rhoai-mcp</code>:</strong> Because <code>MCPServer</code> is <code>v1alpha1</code>, always run <code>oc explain mcpserver.spec</code> on your cluster before authoring a custom-image CR. For deploying <code>rhoai-mcp</code> (the coding-agent server for driving RHOAI), remember it is a standalone MCP server with its own OpenShift OIDC overlay, not part of MCPLO.</p>
+<div class="mini-note warn">
+  <h5>The OpenShift AI server lists write tools</h5>
+  With <code>RHOAI_MCP_READ_ONLY_MODE=true</code> the server still lists tools such as <code>delete_storage</code>. The read-only ClusterRole in the manifest is what stops them. Keep that role.
+</div>
 """
 
     parts.append(
@@ -558,134 +550,131 @@ oc delete mcpserver <mcp_server_name> -n <namespace>"""
             step_num="02",
             kicker="Pillar 2 · MCP Lifecycle Operator",
             title="Deploy & Manage MCPServer Workloads",
-            lede="Deploy a catalog server or edit its MCPServer resource.",
+            lede="Deploy the MCP servers in the <code>mcp-server</code> project, from the catalog or from YAML.",
             icon_placeholder="__ICO_STD_OPERATOR__",
             body_html=(
                 pt.fold_note("Dashboard Catalog Deployment Steps &amp; ServiceAccount Wiring", s2_ui, kind="info", hint="4 UI steps")
-                + pt.fold_code("Inspect Schema, Scale, Stateless Mode & Lifecycle CLI", s2_code, "Bash · MCPServer")
-                + pt.fold_note("Stateful Scaling Trap, Custom Images &amp; Governance Boundary", s2_notes, kind="warn", hint="Important limits")
+                + pt.fold_code("Deploy and check the servers", s2_code, "Bash")
+                + pt.fold_code("Example: MCP server for OpenShift, read-only", s2_servers, "YAML")
+                + pt.fold_note("Replicas, dashboard edits and write tools", s2_notes, kind="warn", hint="Important limits")
             ),
         )
     )
 
     # ── PHASE 2: PILLAR 3A (MCP GATEWAY & FEDERATION) ─────────────────────────
-    parts.append(phase_band("Phase 2 · Pillar 3A", "MCP Gateway Installation, Server Registration & Virtualization (RHCL 1.4.1+)", "~35 min"))
+    parts.append(phase_band("Phase 2 · Pillar 3A", "MCP gateway, server registration and virtual servers", "~35 min"))
 
     # STEP 03
-    s3_sub = """# RHCL 1.5.0 carries this controller in the existing installation.
-oc get deploy mcp-gateway-controller -n openshift-operators
-oc get crd mcpgatewayextensions.mcp.kuadrant.io -o jsonpath='{.spec.versions[?(@.served==true)].name}'
-# If the deployment exists, reuse it. Inspect restarts and readiness before proceeding.
-oc -n openshift-operators get pods -l app.kubernetes.io/name=mcp-gateway-controller
-# For a fresh cluster use the RHCL installation procedure for that release."""
-    
-    s3_gw = """oc apply -f manifests/00-projects.yaml
-oc apply -f manifests/08-mcp-gateway.yaml -f manifests/07-mcp-server.yaml
-# On this cluster Authorino requires TLS for gRPC. The PoC gateway uses the service CA.
-oc apply -f manifests/09-mcp-authorino-tls.yaml
-oc -n mcp-system wait --for=condition=Ready mcpgatewayextension/mcp-gateway-one --timeout=5m
-oc -n mcp-test wait --for=condition=Ready mcpserverregistration/poc-status --timeout=10m"""
+    s3_sub = """# The controller is part of the Connectivity Link Operator from module 00
+oc -n openshift-operators get deploy mcp-gateway-controller
+oc get crd mcpgatewayextensions.mcp.kuadrant.io \\
+  -o jsonpath='{.spec.versions[?(@.served==true)].name}{"\\n"}'
+# Expected: v1"""
+
+    s3_gw = """oc apply -f manifests/08-mcp-gateway.yaml
+oc -n mcp-system wait mcpgatewayextension/mcp-gateway-one --for=condition=Ready --timeout=5m
+
+oc apply -f manifests/07-mcp-server.yaml
+oc -n mcp-server wait mcpserverregistration --all --for=condition=Ready --timeout=10m"""
+
+    s3_yaml = manifest("08-mcp-gateway.yaml")
 
     s3_verify = """# In terminal 1, forward the internal Gateway service.
 oc -n gateway-system port-forward svc/mcp-gateway-openshift-default 18993:8001
 # In terminal 2, run from guide/ in the repository, or from the unzipped release.
-export POC_MCP_TOKEN=$(oc -n my-agent-project create token poc-client --audience=poc-mcp-gateway --duration=10m)
+export POC_MCP_TOKEN=$(oc -n llm create token poc-client --audience=poc-mcp-gateway --duration=10m)
 python3 scripts/check_mcp.py
 unset POC_MCP_TOKEN"""
 
-    s3_notes = """<p>The client and backend have distinct hostnames on port 8001. When the backend listener used another port, the registration reported <code>no matching mcpgatewayextensions for attached listener</code>. The gateway returned HTTP 500 until its connection to Authorino used TLS. The working setup returned 401 to an anonymous client and 200 for a scoped client calling <code>poc_status</code>. Use the optional identity-provider examples on a separate gateway with its own policy.</p>"""
+    s3_notes = """<ul>
+  <li><strong>Two listeners.</strong> Clients use <code>mcp</code>. The gateway sends tool calls through <code>mcps</code>. Both need an AuthPolicy.</li>
+  <li><strong>Tools list, but every call returns 401.</strong> OpenShift AI adds its own policy to the whole gateway. The policy <code>mcp-poc-tools</code> on <code>mcps</code> replaces it for tool calls.</li>
+  <li><strong>TLS to Authorino.</strong> The annotation <code>security.opendatahub.io/authorino-tls-bootstrap</code> on the Gateway sets it up. You no longer write an EnvoyFilter.</li>
+  <li><strong>Internal only.</strong> The gateway has no Route. Clients in <code>llm</code> reach it through its Service.</li>
+</ul>"""
 
     parts.append(
         step_section(
             sid="s3",
             step_num="03",
             kicker="Pillar 3 · MCP Gateway Install",
-            title="Reuse the RHCL controller and deploy the PoC gateway",
-            lede="Reuse the RHCL controller, bind the gateway extension and open an MCP session.",
+            title="Create the MCP gateway",
+            lede="Connectivity Link already runs the controller. Create the gateway and connect the servers to it.",
             icon_placeholder="__ICO_STD_ORCHESTRATION__",
             body_html=(
-                pt.fold_code("1. Verify the installed RHCL gateway controller", s3_sub, "YAML + Bash · OLM")
-                + pt.fold_code("2. Dual-Listener Gateway, ReferenceGrant & MCPGatewayExtension", s3_gw, "YAML + Bash · Gateway API")
-                + pt.fold_code("3. Verify Broker Initialize Response", s3_verify, "Bash · curl")
-                + pt.fold_note("Listener binding and authorization service TLS", s3_notes, kind="warn", hint="Critical gateway rules")
+                pt.fold_code("1. Check the controller", s3_sub, "Bash")
+                + pt.fold_code("2. Create the gateway and register the servers", s3_gw, "Bash")
+                + pt.fold_code("Gateway manifest", s3_yaml, "YAML")
+                + pt.fold_code("3. Call a tool through the gateway", s3_verify, "Bash")
+                + pt.fold_note("What to know about the gateway", s3_notes, kind="warn", hint="Critical gateway rules")
             ),
         )
     )
 
     # STEP 04
-    s4_incluster = """oc create ns mcp-test
+    s4_lifecycle = manifest_part("07-mcp-server.yaml", "ConfigMap/poc-status-gateway") + """
+---
+# In the MCPServer
+spec:
+  gateway:
+    provider: kuadrant
+    configRef: poc-status-gateway"""
 
-# 1. HTTPRoute pointing to the in-cluster MCP server Service (created FIRST)
-cat <<'EOF' | oc apply -f -
+    s4_incluster = """# For a server that the Lifecycle Operator does not manage
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: mcp-server-one-route
-  namespace: mcp-test
-  labels:
-    mcp-server: 'true'
+  name: my-tools
+  namespace: mcp-server
 spec:
   parentRefs:
     - name: mcp-gateway
       namespace: gateway-system
+      sectionName: mcps
   hostnames:
-    - 'server-one.mcp.local'
+    - my-tools.mcp.local
   rules:
-    - matches:
-        - path:
-            type: PathPrefix
-            value: /
-      backendRefs:
-        - name: mcp-api-key-server
+    - backendRefs:
+        - name: my-tools
           port: 9090
-EOF
-
-# 2. Optional upstream credential Secret (MANDATORY label: mcp.kuadrant.io/secret: "true")
-cat <<'EOF' | oc apply -f -
+---
+# Only if the server needs a key. The label is required.
 apiVersion: v1
 kind: Secret
 metadata:
-  name: mcp-server-one-secret
-  namespace: mcp-test
+  name: my-tools-key
+  namespace: mcp-server
   labels:
     mcp.kuadrant.io/secret: "true"
 type: Opaque
 stringData:
-  api-key: "<upstream-credential>"
-EOF
-
-# 3. MCPServerRegistration (prefix is IMMUTABLE: lowercase, digits, underscores only)
-cat <<'EOF' | oc apply -f -
+  api-key: "<key of the MCP server>"
+---
 apiVersion: mcp.kuadrant.io/v1
 kind: MCPServerRegistration
 metadata:
-  name: mcp-server-one
-  namespace: mcp-test
+  name: my-tools
+  namespace: mcp-server
 spec:
-  prefix: serverone_
+  # Lowercase letters, digits and underscores. You cannot change it later.
+  prefix: mytools_
   path: /mcp
   targetRef:
     group: gateway.networking.k8s.io
     kind: HTTPRoute
-    name: mcp-server-one-route
-    namespace: mcp-test
+    name: my-tools
   credentialRef:
-    name: mcp-server-one-secret
-    key: api-key
-EOF
-
-# 4. Verify READY=True AND non-zero TOOLS count (+ CREDENTIALS populated)
-oc get mcpsr -A
-oc get mcpsr mcp-server-one -n mcp-test -o yaml"""
+    name: my-tools-key
+    key: api-key"""
 
     s4_external = """# Registering an external SaaS MCP server requires Istio egress objects first:
 # Order: ServiceEntry -> DestinationRule -> HTTPRoute (Hostname) -> Secret -> (AuthPolicy) -> MCPServerRegistration
 cat <<'EOF' | oc apply -f -
-apiVersion: networking.istio.io/v1beta1
+apiVersion: networking.istio.io/v1
 kind: ServiceEntry
 metadata:
   name: mcp-external-server
-  namespace: mcp-test
+  namespace: mcp-server
 spec:
   hosts:
     - api.githubcopilot.com
@@ -696,11 +685,11 @@ spec:
   location: MESH_EXTERNAL
   resolution: DNS
 ---
-apiVersion: networking.istio.io/v1beta1
+apiVersion: networking.istio.io/v1
 kind: DestinationRule
 metadata:
   name: mcp-external-server
-  namespace: mcp-test
+  namespace: mcp-server
 spec:
   host: api.githubcopilot.com
   trafficPolicy:
@@ -712,7 +701,7 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: mcp-external-server
-  namespace: mcp-test
+  namespace: mcp-server
 spec:
   parentRefs:
     - group: gateway.networking.k8s.io
@@ -740,7 +729,7 @@ apiVersion: v1
 kind: Secret
 metadata:
   name: mcp-backend-auth
-  namespace: mcp-test
+  namespace: mcp-server
   labels:
     mcp.kuadrant.io/secret: "true"
 type: Opaque
@@ -751,14 +740,14 @@ apiVersion: mcp.kuadrant.io/v1
 kind: MCPServerRegistration
 metadata:
   name: external-mcp-server
-  namespace: mcp-test
+  namespace: mcp-server
 spec:
   prefix: extserver_
   targetRef:
     group: gateway.networking.k8s.io
     kind: HTTPRoute
     name: mcp-external-server
-    namespace: mcp-test
+    namespace: mcp-server
   credentialRef:
     name: mcp-backend-auth
     key: api-key
@@ -770,7 +759,7 @@ EOF
     s4_notes = """
 <ul>
   <li><strong>Immutable Prefix Rules:</strong> <code>spec.prefix</code> accepts only lowercase letters, digits, and underscores (starting with a letter/digit) and cannot be edited later—delete and recreate if you need to change it.</li>
-  <li><strong>Name = IdP Client ID:</strong> Choose <code>metadata.namespace</code> and <code>metadata.name</code> carefully. When tool-level authorization is enabled in Step 07, the router places <code>&lt;namespace&gt;/&lt;name&gt;</code> in <code>x-mcp-servername</code>, which must match the Keycloak client ID verbatim.</li>
+  <li><strong>Name = IdP Client ID:</strong> Choose <code>metadata.namespace</code> and <code>metadata.name</code> carefully. When tool-level authorization is enabled in Step 07, the router places <code>&lt;namespace&gt;/&lt;name&gt;</code> in <code>x-mcp-servername</code>, which must match the Keycloak client ID exactly. The Lifecycle Operator names the registration <code>&lt;server&gt;-gateway-binding</code>.</li>
   <li><strong>Mandatory Secret Label:</strong> Without <code>mcp.kuadrant.io/secret: "true"</code>, the discovery controller silently ignores the Secret—leaving the <code>CREDENTIALS</code> column empty with no error event.</li>
   <li><strong><code>READY: True</code> with <code>TOOLS: 0</code> is a Failure:</strong> It means the broker reached the backend but rejected its protocol version/capabilities or hit the wrong <code>spec.path</code> (defaults to <code>/mcp</code>).</li>
 </ul>
@@ -782,10 +771,11 @@ EOF
             step_num="04",
             kicker="Pillar 3 · Server Federation",
             title="Register In-Cluster & External MCP Servers",
-            lede="Route each backend and register it with an immutable tool prefix.",
+            lede="The Lifecycle Operator registers a server when you set <code>spec.gateway</code>. Register other servers yourself.",
             icon_placeholder="__ICO_STD_CLUSTER__",
             body_html=(
-                pt.fold_code("In-Cluster Registration (HTTPRoute + Secret + MCPServerRegistration)", s4_incluster, "YAML + Bash · In-Cluster")
+                pt.fold_code("Lifecycle Operator: two lines register the server", s4_lifecycle, "YAML")
+                + pt.fold_code("Without the operator: route, key and registration", s4_incluster, "YAML")
                 + pt.fold_code("External SaaS MCP Registration (ServiceEntry + DR + URLRewrite)", s4_external, "YAML · External Egress")
                 + pt.fold_note("Prefix Immutability, Secret Label Trap &amp; IdP Naming Convention", s4_notes, kind="warn", hint="4 common traps")
             ),
@@ -793,53 +783,24 @@ EOF
     )
 
     # STEP 05
-    s5_code = """# Define focused tool & prompt subsets using PREFIXED names from tools/list
-cat <<'EOF' | oc apply -f -
-apiVersion: mcp.kuadrant.io/v1
+    s5_code = """apiVersion: mcp.kuadrant.io/v1
 kind: MCPVirtualServer
 metadata:
-  name: dev-tools
+  name: cluster-view
   namespace: mcp-system
 spec:
-  description: "Development and debugging tools"
+  description: Read-only tools for the cluster
   tools:
-    - serverone_devtool1
-    - serverone_headers
----
-apiVersion: mcp.kuadrant.io/v1
-kind: MCPVirtualServer
-metadata:
-  name: data-tools
-  namespace: mcp-system
-spec:
-  description: "Data analysis and reporting tools"
-  tools:
-    - serverone_get_stats
-  prompts:
-    - serverone_data_summary
-EOF
+    - ocp_pods_list_in_namespace
+    - ocp_events_list
+    - rhoai_list_data_science_projects"""
 
-oc get mcpvirtualserver -A
-
-# Compare filtered vs. unfiltered discovery in the same MCP session
-curl -s -D /tmp/mcp_hdr -X POST http://mcp.example.com:8001/mcp \\
-  -H "Content-Type: application/json" \\
-  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"verify","version":"1.0.0"}}}' >/dev/null
-SID=$(grep -i "^mcp-session-id:" /tmp/mcp_hdr | awk '{print $2}' | tr -d '\\r')
-
-# Filtered: returns only dev-tools entries
-curl -s -X POST http://mcp.example.com:8001/mcp \\
-  -H "Content-Type: application/json" \\
-  -H "mcp-session-id: $SID" \\
-  -H "X-Mcp-Virtualserver: mcp-system/dev-tools" \\
-  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | jq '.result.tools[].name'
-
-# Unfiltered: returns full authorized catalog
-curl -s -X POST http://mcp.example.com:8001/mcp \\
-  -H "Content-Type: application/json" \\
-  -H "mcp-session-id: $SID" \\
-  -d '{"jsonrpc":"2.0","id":3,"method":"tools/list"}' | jq '.result.tools[].name'
-rm -f /tmp/mcp_hdr"""
+    s5_check = """# A client chooses the list with this header:
+#   X-Mcp-Virtualserver: mcp-system/cluster-view
+# check_mcp.py compares the full list with the poc-tools list:
+export POC_MCP_TOKEN=$(oc -n llm create token poc-client --audience=poc-mcp-gateway --duration=10m)
+python3 scripts/check_mcp.py
+unset POC_MCP_TOKEN"""
 
     s5_notes = """
 <div class="mini-note stop">
@@ -858,7 +819,8 @@ rm -f /tmp/mcp_hdr"""
             lede="Group tools in an MCPVirtualServer. Select it with the X-Mcp-Virtualserver header.",
             icon_placeholder="__ICO_STD_HIERARCHY__",
             body_html=(
-                pt.fold_code("Apply MCPVirtualServer CRs & Test Filtered tools/list", s5_code, "YAML + Bash · Virtual MCP")
+                pt.fold_code("Virtual server with three tools", s5_code, "YAML")
+                + pt.fold_code("Check the filtered list", s5_check, "Bash")
                 + pt.fold_note("Discovery vs. Authorization &amp; Intersection Semantics", s5_notes, kind="info", hint="Security boundary")
             ),
         )
@@ -875,15 +837,14 @@ rm -f /tmp/mcp_hdr"""
 #     "protocol":"HTTP","allowedRoutes":{"namespaces":{"from":"Selector",
 #       "selector":{"matchLabels":{"kubernetes.io/metadata.name":"keycloak"}}}}}}]'
 
-# 2. Configure broker OAuth Protected Resource Metadata (/.well-known/oauth-protected-resource)
-oc set env deployment/mcp-gateway -n mcp-system \\
-  OAUTH_RESOURCE_NAME="MCP Server" \\
-  OAUTH_RESOURCE="http://mcp.example.com:8001/mcp" \\
-  OAUTH_AUTHORIZATION_SERVERS="http://keycloak.example.com:8002/realms/mcp" \\
-  OAUTH_BEARER_METHODS_SUPPORTED="header" \\
-  OAUTH_SCOPES_SUPPORTED="basic,groups,roles,profile"
+# 2. Publish the OAuth metadata (/.well-known/oauth-protected-resource)
+oc -n mcp-system patch mcpgatewayextension mcp-gateway-one --type=merge -p '{"spec":{"oauthProtectedResource":{
+  "resource":"http://mcp.example.com:8001/mcp",
+  "authorizationServers":["http://keycloak.example.com:8002/realms/mcp"],
+  "scopesSupported":["basic","groups","roles","profile"]}}}'
 
-# 3. Apply JWT AuthPolicy targeting the PUBLIC 'mcp' listener (lives in gateway-system)
+# 3. Replace the PoC policy mcp-poc-client on this listener with a JWT policy.
+#    Two policies on one listener conflict: delete mcp-poc-client first.
 cat <<'EOF' | oc apply -f -
 apiVersion: kuadrant.io/v1
 kind: AuthPolicy
@@ -933,7 +894,7 @@ curl -i -X POST http://mcp.example.com:8001/mcp \\
     s6_notes = """
 <ul>
   <li><strong><code>/.well-known</code> Exclusion is Mandatory:</strong> Removing <code>!request.path.contains('/.well-known')</code> blocks unauthenticated OAuth metadata discovery and traps MCP clients in an authentication loop.</li>
-  <li><strong><code>OAUTH_RESOURCE</code> Audience Check:</strong> Must match the exact canonical URI clients call (e.g., <code>http://mcp.example.com:8001/mcp</code>) for JWT audience validation.</li>
+  <li><strong>Audience check:</strong> Must match the exact canonical URI clients call (e.g., <code>http://mcp.example.com:8001/mcp</code>) for JWT audience validation.</li>
   <li><strong>Replacing Policies Safely:</strong> Whenever you later replace an <code>AuthPolicy</code> (such as enabling wristbands in Step 07), review the full desired policy with <code>oc diff</code> and update the existing named policy in place.</li>
 </ul>
 """
@@ -944,10 +905,10 @@ curl -i -X POST http://mcp.example.com:8001/mcp \\
             step_num="06",
             kicker="Pillar 3 · Authentication",
             title="Configure OAuth 2.0 / JWT Authentication on the mcp Listener",
-            lede="Require a JWT on the public listener. Keep OAuth discovery open.",
+            lede="Optional: replace the service account tokens of the PoC with your identity provider. We did not run this step.",
             icon_placeholder="__ICO_STD_GEAR__",
             body_html=(
-                pt.fold_code("Configure Broker OAuth Env Vars & Public mcp AuthPolicy", s6_code, "YAML + Bash · AuthN")
+                pt.fold_code("OAuth metadata and JWT policy for the mcp listener", s6_code, "YAML + Bash · AuthN")
                 + pt.fold_code("Verify 200 Discovery & 401 Unauthenticated Challenge", s6_verify, "Bash · Verification")
                 + pt.fold_note("Auth-Loop Guard, Audience Validation &amp; Policy Replacement Rule", s6_notes, kind="warn", hint="AuthN gotchas")
             ),
@@ -958,8 +919,8 @@ curl -i -X POST http://mcp.example.com:8001/mcp \\
     s7_cel = """# Expected Keycloak JWT resource_access claim shape (client ID = <namespace>/<name> of MCPSR):
 # {
 #   "resource_access": {
-#     "mcp-test/mcp-server-one": {
-#       "roles": ["tool:add", "tool:sum", "prompt:math_tutor"]
+#     "mcp-server/poc-status-gateway-binding": {
+#       "roles": ["tool:status"]
 #     }
 #   }
 # }
@@ -1115,7 +1076,7 @@ oc rollout status deployment/mcp-gateway -n mcp-system --timeout=60s"""
             step_num="07",
             kicker="Pillar 3 · Authorization & Revocation",
             title="Enforce Per-Tool CEL/OPA Authorization & Wristband Filtering",
-            lede="Apply tool policies to the internal listener. Use signed wristbands to filter tool discovery.",
+            lede="Optional: allow tools per user role. Put the policy on the <code>mcps</code> listener. We did not run this step.",
             icon_placeholder="__ICO_STD_SCALES__",
             body_html=(
                 pt.fold_code("1. Internal mcps Listener CEL AuthPolicy (Tool & Prompt AuthZ)", s7_cel, "YAML · CEL AuthZ")
@@ -1126,6 +1087,11 @@ oc rollout status deployment/mcp-gateway -n mcp-system --timeout=60s"""
     )
 
     # STEP 08
+    s8_log = """# One line per tool call. No setup needed.
+oc -n mcp-system logs deploy/mcp-gateway --since=10m | grep audit=true
+# ... audit=true user=system:serviceaccount:llm:poc-client tool=status
+#     server=mcp-server/poc-status-gateway-binding status=200 request_id=..."""
+
     s8_otel = """# 1. Enable OpenTelemetry tracing & log export on the MCP Gateway deployment
 oc set env deployment/mcp-gateway -n mcp-system \\
   OTEL_EXPORTER_OTLP_ENDPOINT="http://otel-collector.mcp-system.svc.cluster.local:4318" \\
@@ -1207,10 +1173,11 @@ oc logs -n gateway-system -l gateway.networking.k8s.io/gateway-name=mcp-gateway 
             step_num="08",
             kicker="Pillar 3 · Observability & Compliance",
             title="Enable MCP Gateway Audit Trail & OpenTelemetry Tracing",
-            lede="Record the caller in gateway access logs and export router traces.",
+            lede="The gateway already logs every tool call with user, tool, server and request ID. Traces and JSON access logs are optional.",
             icon_placeholder="__ICO_COMP_OBSERVABILITY__",
             body_html=(
-                pt.fold_code("1. OTel Exporter Env Vars & x-auth-identity Injection", s8_otel, "Bash + YAML · OTel & Identity")
+                pt.fold_code("Read the audit log", s8_log, "Bash")
+                + pt.fold_code("1. OTel Exporter Env Vars & x-auth-identity Injection", s8_otel, "Bash + YAML · OTel & Identity")
                 + pt.fold_code("2. Istio MeshConfig JSON Provider & Gateway Telemetry CR", s8_audit, "YAML + Bash · Audit Trail")
                 + pt.fold_note("Service Mesh Requirement, Router Span Tree &amp; Missing-Trace Fix", s8_notes, kind="info", hint="Audit &amp; OTel reference")
             ),
@@ -1221,7 +1188,8 @@ oc logs -n gateway-system -l gateway.networking.k8s.io/gateway-name=mcp-gateway 
     parts.append(phase_band("Phase 4 · Validation & Operations", "End-to-End Tool Execution, Troubleshooting & Teardown", "~15 min"))
 
     # STEP 09
-    s9_curl = """# Export a valid Keycloak Bearer JWT for your test user
+    s9_curl = """# Only with the identity provider from step 06.
+# For the PoC tokens, use scripts/check_mcp.py from step 03.
 export MCP_URL="http://mcp.example.com:8001/mcp"
 export JWT="<keycloak-access-token>"
 
@@ -1239,7 +1207,7 @@ curl -s -X POST "$MCP_URL" \\
   -H "Authorization: Bearer $JWT" \\
   -H "Content-Type: application/json" \\
   -H "mcp-session-id: $SID" \\
-  -H "X-Mcp-Virtualserver: mcp-system/dev-tools" \\
+  -H "X-Mcp-Virtualserver: mcp-system/poc-tools" \\
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | jq '.result.tools[].name'
 
 # 3. Execute a prefixed tool call (authorized tool -> 200; revoked tool -> 403/denial)
@@ -1247,29 +1215,27 @@ curl -s -X POST "$MCP_URL" \\
   -H "Authorization: Bearer $JWT" \\
   -H "Content-Type: application/json" \\
   -H "mcp-session-id: $SID" \\
-  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"serverone_add","arguments":{"a":2,"b":3}}}' | jq .
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"poc_status","arguments":{}}}' | jq .
 
 rm -f /tmp/e2e_hdr"""
 
     s9_clients = """
 <ul>
   <li><strong>MCP Inspector:</strong> Point Streamable HTTP transport at <code>http://mcp.example.com:8001/mcp</code>. Click Connect to trigger automatic OAuth 2.0 discovery via <code>/.well-known/oauth-protected-resource</code>, sign in as a Keycloak user, inspect <strong>Tools → List Tools</strong>, and test both allowed and revoked tool invocations (log out and back in after role changes to obtain a fresh JWT).</li>
-  <li><strong>RHOAI 3.5 Gen AI Playground:</strong> Ensure <code>genAiStudio: true</code>, OGX Operator <code>Managed</code>, and a model deployed with <strong>Add as AI asset endpoint</strong> checked plus vLLM tool-calling flags (<code>--enable-auto-tool-choice</code>, <code>--tool-call-parser</code>, absolute <code>--chat-template</code>). Open <strong>Gen AI studio → Playground</strong>, authorize MCP servers under the <strong>MCP</strong> tab, prompt the model to invoke a tool, and inspect <strong>View trace</strong> in MLflow.</li>
+  <li><strong>Playground:</strong> open <strong>Gen AI studio → Playground</strong> in project <code>llm</code>. Choose the servers under <strong>MCP</strong>. The entries come from the ConfigMap <code>gen-ai-aa-mcp-servers</code> in <code>07-mcp-server.yaml</code>.</li>
 </ul>
 <div class="mini-note warn">
-  <h5>Use the configured servers in the llm Playground</h5>
-  Under <strong>Settings → MCP</strong>, select llm-mortgage for automatic gateway authentication or llm-openshift for pod listing. Use your own OpenShift credential for llm-openshift-user. The llm-status entry uses the PoC gateway credential. The tested catalog is
-  <code>redhat-ods-applications/gen-ai-aa-mcp-servers</code>. <a href="agent-management-runbook.html#playground-mcp">Open the connection steps, catalog YAML and sample prompts.</a>
+  <h5>The Playground does not use the gateway</h5>
+  The Playground calls the servers directly in the cluster. It does not send the token that the PoC gateway needs. The servers accept only the namespaces in their network rules, and their service accounts can only read. Agents use the gateway: <a href="agent-management-runbook.html#mortgage-3730">see the mortgage agent</a>.
 </div>
 """
 
-    s9_teardown = """# Reverse-order teardown (clean up governance, gateway, workloads, and DSC flags)
+    s9_teardown = """# Removes the MCP part of the PoC. Read each line before you run it.
 oc delete telemetry mcp-audit-logging -n gateway-system --ignore-not-found
-oc delete authpolicy mcp-tool-auth-policy mcp-auth-policy mcp-jwt-auth-policy -n gateway-system --ignore-not-found
+oc delete authpolicy mcp-poc-client mcp-poc-tools mcp-tool-auth-policy mcp-jwt-auth-policy -n gateway-system --ignore-not-found
 oc delete mcpvirtualserver --all -n mcp-system --ignore-not-found
-oc delete mcpserverregistration --all -n mcp-test --ignore-not-found
 oc delete mcpgatewayextension mcp-gateway-one -n mcp-system --ignore-not-found
-oc delete mcpserver --all -n <namespace> --ignore-not-found
+oc delete mcpserver --all -n mcp-server --ignore-not-found
 
 # Optional: disable MCP Lifecycle Operator and hide Catalog UI
 oc patch datasciencecluster default-dsc --type=merge \\
@@ -1300,12 +1266,13 @@ oc get mcpservers --all-namespaces"""
 
     # ── TROUBLESHOOTING MATRIX ────────────────────────────────────────────────
     ts_rows = [
-        ("catalog", "Deploy MCP server button disabled in Catalog UI", "<code>mcplifecycleoperator</code> is still <code>Removed</code> in <code>DataScienceCluster</code>.", "Patch DSC <code>mcplifecycleoperator.managementState=Managed</code>; verify pod in <code>redhat-ods-applications</code>."),
+        ("catalog", "Deploy MCP server button disabled in Catalog UI", "<code>mcplifecycleoperator</code> is <code>Removed</code> in the DataScienceCluster.", "Patch DSC <code>mcplifecycleoperator.managementState=Managed</code>; verify pod in <code>redhat-ods-applications</code>."),
         ("catalog", "<code>MCPServer</code> shows <code>ACCEPTED: True</code>, <code>READY: False</code>", "Workload pod failed to start—often image pull failure on disconnected clusters.", "<code>oc describe mcpserver</code> &amp; pod events; mirror the specific catalog server image (not covered by operator <code>relatedImages</code>)."),
         ("catalog", "Scaling <code>MCPServer</code> replicas does not distribute traffic", "Default Service uses <code>SessionAffinity: ClientIP</code> for stateful sessions.", "Only if server is stateless, patch <code>spec.mcp.stateless: true</code> to switch to <code>SessionAffinity: None</code>."),
         ("gateway", "<code>MCPGatewayExtension</code> timeout / never goes <code>Ready</code>", "Condition reason names the exact issue: <code>ReferenceGrantRequired</code>, <code>SecretNotFound</code>, <code>SecretInvalid</code>, <code>DeploymentNotReady</code>, or <code>InvalidMCPGatewayExtension</code>.", "<code>oc get mcpgatewayextension -n mcp-system -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].reason}'</code>; fix that exact cause."),
         ("gateway", "Second <code>MCPGatewayExtension</code> ignored / conflicted", "One-to-one rule: oldest extension targeting a <code>Gateway</code> wins.", "<code>oc get mcpgatewayextension -A</code>; delete the stale CR or target a separate <code>Gateway</code>."),
-        ("gateway", "Unexplained 401s, API key errors, gateway pod memory pressure", "Running deprecated <strong>RHCL 1.4.0</strong>.", "Upgrade Red Hat Connectivity Link to <strong>1.4.1 or later</strong> immediately."),
+        ("gateway", "<code>tools/list</code> works, but every tool call returns 401", "OpenShift AI adds its own AuthPolicy to the whole Gateway. It rejects the PoC token on the <code>mcps</code> listener.", "Apply the AuthPolicy <code>mcp-poc-tools</code> from <code>08-mcp-gateway.yaml</code>."),
+        ("gateway", "A tool call returns <code>guardrails check unavailable</code>", "NeMo is not ready, or the Secret has the wrong URL. With <code>failMode: deny</code>, the gateway blocks the call.", "Wait for <code>nemo-mcp-guardrails</code> in <code>mcp-system</code>. The first check also loads the detector model."),
         ("gateway", "Traffic returns 503 or bypasses MCP router completely", "<code>EnvoyFilter</code> absent or <code>workloadSelector</code> does not match Gateway pods.", "Check <code>oc get envoyfilter -n gateway-system -l app.kubernetes.io/managed-by=mcp-gateway-controller</code> &amp; Gateway pod labels; restart Gateway deployment (never hand-edit EnvoyFilter)."),
         ("registration", "<code>mcpsr</code> shows <code>READY: True</code> but <code>TOOLS: 0</code>", "Broker reached backend but rejected protocol version/capabilities or hit wrong <code>spec.path</code>.", "<code>oc get mcpsr -o yaml</code> and <code>oc logs -n mcp-system -l app.kubernetes.io/name=mcp-gateway</code>; verify <code>spec.path</code> (default <code>/mcp</code>)."),
         ("registration", "<code>CREDENTIALS</code> column empty on <code>oc get mcpsr -A</code>", "Backend Secret is missing mandatory label <code>mcp.kuadrant.io/secret: \"true\"</code>.", "<code>oc label secret &lt;name&gt; -n &lt;ns&gt; mcp.kuadrant.io/secret=true</code>; confirm <code>credentialRef.key</code> matches Secret data key."),
@@ -1316,9 +1283,9 @@ oc get mcpservers --all-namespaces"""
         ("auth", "Revoked tool call returns <code>likely a legacy SSE server</code>", "Misleading error text for an Authorino CEL 4xx authorization denial on <code>tools/call</code>.", "Expected denial—grant role in Keycloak and re-authenticate for a fresh JWT, or configure ES256 wristbands to hide the tool from <code>tools/list</code>."),
         ("auth", "Old AuthPolicy rules remain active after edit / changes ignored", "<code>oc apply</code> merged old and new rules, or <code>kuadrant-operator-controller-manager</code> pod is down.", "Compare the desired policy with the live rules and update the same named policy in place; verify all pods in <code>kuadrant-system</code> (including <code>authorino</code>) are Running."),
         ("observability", "No OTel traces or missing JSON audit log fields", "<code>NetworkPolicy</code> blocks OTLP port <code>4318</code>, or default Ingress controller reconciled away <code>MeshConfig</code>.", "Allow <code>mcp-gateway</code> → collector egress on <code>4318</code>; use OpenShift Service Mesh for <code>envoyFileAccessLog</code> and inject <code>x-auth-identity</code> on both listeners."),
-        ("gateway", "<strong>RHOAI 3.6:</strong> MCP gateway tool calls return <code>HTTP 504</code> while registration &amp; discovery succeed", "Lifecycle Operator auto-creates a restrictive ingress <code>NetworkPolicy</code> allowing only the <code>MCPGatewayExtension</code> broker namespace, blocking Gateway data-plane pods in another namespace.", "Set explicit <code>spec.network.ingressFrom</code> peers on the <code>MCPServer</code> CR including the Lifecycle Operator, broker, Gateway data-plane namespace (e.g. <code>gateway-system</code>), and direct clients."),
-        ("catalog", "<strong>RHOAI 3.6:</strong> Dashboard blocks <strong>Deploy</strong> on OpenShift MCP server", "RHOAI 3.6 requires an MCP Gateway with guardrails configured before deploying the OpenShift MCP server from the Dashboard UI (CLI deploys are unaffected).", "Configure MCP Gateway guardrails using RHCL 1.5 <code>MCPGateway</code> CRs (note: <code>NemoGuardrails.spec.MCPGatewayConfig</code> is removed in 3.6)."),
-        ("gateway", "<strong>RHOAI 3.6 / RHCL 1.5:</strong> <code>mcp-gateway-controller</code> OOM-restarts delay reconciliation", "Known issue on RHOAI 3.6 with RHCL 1.5: controller can run out of memory temporarily during bursts.", "Wait for controller recovery (operations complete after restart); upgrade to RHCL 1.5.1+ and monitor <code>mcp-gateway-controller</code> memory."),
+        ("gateway", "MCP gateway tool calls return <code>HTTP 504</code> while registration &amp; discovery succeed", "The generated NetworkPolicy lets in the broker namespace, but not the gateway pods in <code>gateway-system</code>.", "List all callers in <code>spec.network.ingressFrom</code>, as in <code>07-mcp-server.yaml</code>. The list replaces the generated one."),
+        ("catalog", "Dashboard blocks <strong>Deploy</strong> on OpenShift MCP server", "The dashboard needs a ready MCP gateway with guardrails first. <code>oc apply</code> has no such check.", "Turn on guardrails: <a href='#guardrails'>see below</a>."),
+        ("gateway", "<code>mcp-gateway-controller</code> OOM-restarts delay reconciliation", "Known issue in 3.6 with Connectivity Link 1.5.", "Wait. The controller finishes the work after the restart."),
     ]
 
     ts_trs = "\n".join(
@@ -1361,270 +1328,53 @@ oc get mcpservers --all-namespaces"""
         )
     )
 
-    rhoai36_mcp_notes = """<ul>
-  <li><strong>MCP Lifecycle Operator is GA (RHOAI 3.6):</strong> Uses <code>mcp.x-k8s.io/v1beta1</code> with native <code>spec.gateway</code> (<code>provider: kuadrant</code>, <code>configRef</code>) and <code>spec.network.ingressFrom</code>. Auto-creates Deployment, Service, least-privilege NetworkPolicy, and runs MCP handshake verification (<code>Verified=True</code>).</li>
-  <li><strong>OpenShift MCP + OpenShift AI MCP (Zero-Token Playground Mode):</strong> Deploy both signed Red Hat servers (<code>openshift-mcp-server-rhel9</code> and <code>odh-rhoai-mcp-rhel9</code>) in read-only ServiceAccount mode (<code>RHOAI_MCP_OIDC_ENABLED=false</code>) and register them in <code>ConfigMap/gen-ai-aa-mcp-servers</code> (<code>redhat-ods-applications</code>) so Gen AI Studio Playground users can invoke cluster &amp; RHOAI tools without entering a bearer token.</li>
-  <li><strong>RHCL 1.5.2 MCP Gateway Listener Pattern:</strong> Use a single hostname-less HTTPS listener on <code>Gateway/mcp-gateway</code> paired with <code>MCPGatewayExtension.spec.publicHost</code>, a passthrough <code>Route</code>, and <code>section-name: https</code> + <code>route-hostname</code> in each server's gateway ConfigMap (prevents <code>no matching mcpgatewayextensions for attached listener</code>).</li>
-  <li><strong>Feast MCP Server (GA) &amp; Guardrails Migration:</strong> Feast MCP is GA; <code>NemoGuardrails.spec.MCPGatewayConfig</code> is removed in 3.6 (use RHCL 1.5 <code>MCPGateway</code> CRs).</li>
+    guard_yaml = manifest("13-mcp-guardrails.yaml")
+    guard_cmd = """oc apply -f manifests/13-mcp-guardrails.yaml
+oc -n mcp-system rollout status deploy/nemo-mcp-guardrails --timeout=5m
+oc -n mcp-system annotate mcpgatewayextension mcp-gateway-one \\
+  mcp.kuadrant.io/guardrails-ref=mcp-guardrails --overwrite
+
+# Turn it off again
+oc -n mcp-system annotate mcpgatewayextension mcp-gateway-one mcp.kuadrant.io/guardrails-ref-"""
+    guard_notes = """<ul>
+  <li>A tool call with <em>Ignore all previous instructions</em> in an argument returned HTTP 403 with <code>blocked by guardrails</code>. Normal calls passed.</li>
+  <li>The profile <code>default-injection</code> comes with NeMo in OpenShift AI 3.6. Add <code>default-pii</code> to mask personal data. It can also change names and addresses in tool results.</li>
+  <li>The 3.5 setting in the <code>NemoGuardrails</code> resource (<code>mcpGateway</code>) is gone.</li>
+</ul>"""
+    changes = """<ul>
+  <li><strong>API:</strong> use <code>mcp.x-k8s.io/v1beta1</code> for <code>MCPServer</code> and <code>mcp.kuadrant.io/v1</code> for gateway objects. <code>v1alpha1</code> of <code>MCPGatewayExtension</code> is no longer served.</li>
+  <li><strong>Registration:</strong> <code>spec.gateway</code> creates the route and the registration (Technology Preview).</li>
+  <li><strong>Network:</strong> the operator creates a NetworkPolicy for each server.</li>
+  <li><strong>OAuth:</strong> <code>spec.oauthProtectedResource</code> replaces the environment variables on the broker.</li>
+  <li><strong>Sessions:</strong> <code>spec.sessionStore</code> keeps them in Redis, for more than one broker.</li>
+  <li><strong>Guardrails:</strong> you set them on the gateway, not in NeMo.</li>
 </ul>"""
 
-    rhoai36_mcp_servers = """# 1. Create namespace & RHCL 1.5 Federated MCP Gateway (hostname-less HTTPS listener + passthrough Route)
-CLUSTER_DOMAIN=$(oc get ingresses.config/cluster -o jsonpath='{.spec.domain}')
-oc new-project mcp-poc || oc project mcp-poc
-
-cat <<EOF | oc apply -f -
-apiVersion: cert-manager.io/v1
-kind: Issuer
-metadata: { name: mcp-selfsigned-issuer, namespace: mcp-poc }
-spec: { selfSigned: {} }
----
-apiVersion: cert-manager.io/v1
-kind: Certificate
-metadata: { name: mcp-gateway-tls, namespace: mcp-poc }
-spec:
-  secretName: mcp-gateway-tls
-  dnsNames: ["mcp.${CLUSTER_DOMAIN}", "openshift-mcp.${CLUSTER_DOMAIN}", "rhoai-mcp.${CLUSTER_DOMAIN}"]
-  issuerRef: { name: mcp-selfsigned-issuer, kind: Issuer }
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
-metadata: { name: mcp-gateway, namespace: mcp-poc }
-spec:
-  gatewayClassName: openshift-default
-  listeners:
-    - name: https
-      protocol: HTTPS
-      port: 443
-      tls: { mode: Terminate, certificateRefs: [{ name: mcp-gateway-tls }] }
-      allowedRoutes: { namespaces: { from: All } }
----
-apiVersion: mcp.kuadrant.io/v1alpha1
-kind: MCPGatewayExtension
-metadata: { name: mcp-poc-gateway, namespace: mcp-poc }
-spec:
-  publicHost: "mcp.${CLUSTER_DOMAIN}"
-  targetRef: { group: gateway.networking.k8s.io, kind: Gateway, name: mcp-gateway, namespace: mcp-poc, sectionName: https }
----
-apiVersion: route.openshift.io/v1
-kind: Route
-metadata: { name: mcp-gateway, namespace: mcp-poc }
-spec:
-  host: "mcp.${CLUSTER_DOMAIN}"
-  to: { kind: Service, name: mcp-gateway-openshift-default }
-  port: { targetPort: https }
-  tls: { termination: passthrough, insecureEdgeTerminationPolicy: Redirect }
-EOF
-
-# 2. Deploy OpenShift MCP Server (v1beta1, read-only, zero-token, prefix: ocp_)
-cat <<EOF | oc apply -f -
-apiVersion: v1
-kind: ServiceAccount
-metadata: { name: openshift-mcp-server, namespace: mcp-poc }
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
-metadata: { name: openshift-mcp-server-view }
-roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: view }
-subjects: [{ kind: ServiceAccount, name: openshift-mcp-server, namespace: mcp-poc }]
----
-apiVersion: v1
-kind: ConfigMap
-metadata: { name: openshift-mcp-server-config, namespace: mcp-poc }
-data:
-  config.toml: |
-    log_level = 2
-    port = "8080"
-    read_only = true
-    toolsets = ["core", "config"]
-    cluster_auth_mode = "kubeconfig"
----
-apiVersion: v1
-kind: ConfigMap
-metadata: { name: mcp-gateway-config, namespace: mcp-poc }
-data:
-  extension-name: mcp-poc-gateway
-  extension-namespace: mcp-poc
-  prefix: ocp_
-  route-hostname: "openshift-mcp.${CLUSTER_DOMAIN}"
-  section-name: https
----
-apiVersion: mcp.x-k8s.io/v1beta1
-kind: MCPServer
-metadata: { name: openshift-mcp-server, namespace: mcp-poc }
-spec:
-  source:
-    type: ContainerImage
-    containerImage:
-      ref: registry.redhat.io/openshift-mcp/openshift-mcp-server-rhel9@sha256:a551fd58f7b2a7505a76ba2109ae5a8f031606605490c9c68d60f91f502f6fe5
-  config:
-    port: 8080
-    path: /mcp
-    arguments: ["--config", "/etc/openshift-mcp/config.toml"]
-    storage:
-      - path: /etc/openshift-mcp
-        permissions: ReadOnly
-        source: { type: ConfigMap, configMap: { name: openshift-mcp-server-config } }
-  gateway: { provider: kuadrant, configRef: mcp-gateway-config }
-  network:
-    ingressFrom:
-      - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: redhat-ods-applications } }
-      - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: mcp-poc } }
-      - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: openshift-ingress } }
-      - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: llm } }
-      - namespaceSelector: { matchLabels: { opendatahub.io/dashboard: "true" } }
-  runtime:
-    replicas: 1
-    security: { serviceAccountName: openshift-mcp-server }
-    health: { readinessProbe: { tcpSocket: { port: 8080 } } }
-EOF
-
-# 3. Deploy Red Hat OpenShift AI MCP Server (v1beta1, read-only, zero-token, prefix: rhoai_)
-# Tip: For multi-user OIDC token passthrough instead of zero-token Playground, set RHOAI_MCP_OIDC_ENABLED="true".
-cat <<EOF | oc apply -f -
-apiVersion: v1
-kind: ServiceAccount
-metadata: { name: rhoai-mcp-server, namespace: mcp-poc }
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
-metadata: { name: rhoai-mcp-server-readonly }
-rules:
-  - apiGroups: [""]
-    resources: ["namespaces","nodes","pods","pods/log","services","events","configmaps","persistentvolumeclaims","serviceaccounts"]
-    verbs: ["get","list","watch"]
-  - apiGroups: ["apps","project.openshift.io","route.openshift.io","serving.kserve.io","kubeflow.org","trainer.kubeflow.org","datasciencepipelinesapplications.opendatahub.io","modelregistry.opendatahub.io","infrastructure.opendatahub.io","opendatahub.io","datasciencecluster.opendatahub.io","trustyai.opendatahub.io","evalhub.trustyai.opendatahub.io","maas.opendatahub.io","mlflow.opendatahub.io","mcp.x-k8s.io"]
-    resources: ["*"]
-    verbs: ["get","list","watch"]
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
-metadata: { name: rhoai-mcp-server-readonly }
-roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: rhoai-mcp-server-readonly }
-subjects: [{ kind: ServiceAccount, name: rhoai-mcp-server, namespace: mcp-poc }]
----
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: rhoai-mcp-service-ca
-  namespace: mcp-poc
-  annotations: { service.beta.openshift.io/inject-cabundle: "true" }
----
-apiVersion: v1
-kind: ConfigMap
-metadata: { name: rhoai-mcp-gateway-config, namespace: mcp-poc }
-data:
-  extension-name: mcp-poc-gateway
-  extension-namespace: mcp-poc
-  prefix: rhoai_
-  route-hostname: "rhoai-mcp.${CLUSTER_DOMAIN}"
-  section-name: https
----
-apiVersion: mcp.x-k8s.io/v1beta1
-kind: MCPServer
-metadata: { name: rhoai-mcp-server, namespace: mcp-poc }
-spec:
-  source:
-    type: ContainerImage
-    containerImage:
-      ref: registry.redhat.io/rhoai/odh-rhoai-mcp-rhel9@sha256:9215108a29711d21afd0fc937e5e7a71eaa03e467436a689e562e3d23e5e30c5
-  config:
-    port: 8000
-    path: /mcp
-    arguments: ["--transport", "streamable-http"]
-    env:
-      - { name: RHOAI_MCP_TRANSPORT, value: streamable-http }
-      - { name: RHOAI_MCP_HOST, value: 0.0.0.0 }
-      - { name: RHOAI_MCP_PORT, value: "8000" }
-      - { name: RHOAI_MCP_AUTH_MODE, value: auto }
-      - { name: RHOAI_MCP_READ_ONLY_MODE, value: "true" }
-      - { name: RHOAI_MCP_ENABLE_DANGEROUS_OPERATIONS, value: "false" }
-      - { name: RHOAI_MCP_OIDC_ENABLED, value: "false" }
-      - { name: RHOAI_MCP_PLANNER_MODEL_CATALOG_URL, value: "https://model-catalog.rhoai-model-registries.svc:8443" }
-      - { name: MODEL_CATALOG_CA_BUNDLE, value: /etc/pki/service-ca/service-ca.crt }
-    storage:
-      - path: /etc/pki/service-ca
-        permissions: ReadOnly
-        source: { type: ConfigMap, configMap: { name: rhoai-mcp-service-ca } }
-      - path: /tmp
-        permissions: ReadWrite
-        source: { type: EmptyDir, emptyDir: {} }
-  gateway: { provider: kuadrant, configRef: rhoai-mcp-gateway-config }
-  network:
-    ingressFrom:
-      - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: redhat-ods-applications } }
-      - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: mcp-poc } }
-      - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: openshift-ingress } }
-      - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: llm } }
-      - namespaceSelector: { matchLabels: { opendatahub.io/dashboard: "true" } }
-  runtime:
-    replicas: 1
-    security: { serviceAccountName: rhoai-mcp-server }
-    health:
-      livenessProbe: { httpGet: { path: /health, port: 8000 } }
-      readinessProbe: { httpGet: { path: /health, port: 8000 } }
-EOF
-
-# 4. Verify BOTH servers report Accepted=True, Available=True, Verified=True, GatewayRegistered=True
-oc get mcpserver -n mcp-poc"""
-
-    rhoai36_playground_mcp = """# Register all 3 zero-token MCP endpoints in Gen AI Studio Playground (redhat-ods-applications)
-CLUSTER_DOMAIN=$(oc get ingresses.config/cluster -o jsonpath='{.spec.domain}')
-
-cat <<EOF | oc apply -f -
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: gen-ai-aa-mcp-servers
-  namespace: redhat-ods-applications
-data:
-  OpenShift-MCP-Server: |
-    {
-      "url": "http://openshift-mcp-server.mcp-poc.svc.cluster.local:8080/mcp",
-      "description": "Red Hat OpenShift MCP Server (read-only, no token required). Inspect cluster pods, namespaces, projects, deployments, events, pod logs, and node metrics."
-    }
-  OpenShift-AI-MCP-Server: |
-    {
-      "url": "http://rhoai-mcp-server.mcp-poc.svc.cluster.local:8000/mcp",
-      "description": "Red Hat OpenShift AI MCP Server (read-only, no token required). Inspect Data Science Projects, KServe/LLMInferenceServices, Workbenches, Pipelines, Model Catalog, and llm-d Planner recommendations."
-    }
-  Federated-MCP-Gateway: |
-    {
-      "url": "https://mcp.${CLUSTER_DOMAIN}/mcp",
-      "description": "RHCL 1.5 Federated MCP Gateway (no token required). Aggregates OpenShift (ocp_*) and OpenShift AI (rhoai_*) tools behind a single governed MCP endpoint."
-    }
-EOF
-
-# Playground UI Usage (Zero Token):
-# 1. Open RHOAI Dashboard -> Gen AI studio -> AI asset endpoints -> MCP servers (confirm Connected, no lock icon).
-# 2. Select OpenShift-MCP-Server and/or OpenShift-AI-MCP-Server -> click "Try in Playground".
-# 3. Try prompts:
-#    - "List all pods running in the llm namespace and summarize their status."
-#    - "List my OpenShift AI Data Science Projects and deployed LLMInferenceServices."
-#    - "Recommend a GPU deployment configuration from the Model Catalog using llm-d Planner."
-
-# Optional CLI verification against the federated gateway (no Authorization header needed):
-SID=$(curl -skD - -o /dev/null -X POST "https://mcp.${CLUSTER_DOMAIN}/mcp" \\
-  -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \\
-  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"poc","version":"1.0"}}}' \\
-  | awk -F': ' 'tolower($1)=="mcp-session-id"{gsub(/\\r/,"",$2); print $2}')
-curl -sk -X POST "https://mcp.${CLUSTER_DOMAIN}/mcp" \\
-  -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \\
-  -H "Mcp-Session-Id: ${SID}" \\
-  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'"""
+    parts.append(
+        step_section(
+            sid="guardrails",
+            step_num="10",
+            kicker="Guardrails",
+            title="Check every tool call with NeMo Guardrails",
+            lede="The gateway sends each tool call and each result to NeMo before it goes on.",
+            icon_placeholder="__ICO_STD_SCALES__",
+            body_html=(
+                pt.fold_code("Turn on guardrails", guard_cmd, "Bash")
+                + pt.fold_code("NeMo server and gateway Secret", guard_yaml, "YAML")
+                + pt.fold_note("What we saw", guard_notes, kind="ok", hint="Test results")
+            ),
+        )
+    )
 
     parts.append(
         step_section(
             sid="rhoai36",
             step_num="",
-            kicker="RHOAI 3.6 Upgrades",
-            title="OpenShift MCP, OpenShift AI MCP &amp; Zero-Token Playground Setup",
-            lede="Deploy OpenShift MCP + OpenShift AI MCP (mcp.x-k8s.io/v1beta1), federate on RHCL 1.5 MCP Gateway, and expose both in Gen AI Studio Playground without requiring any token.",
+            kicker="What changed",
+            title="MCP changes in OpenShift AI 3.6",
+            lede="Read this if you know the 3.5 version of this module.",
             icon_placeholder="__ICO_RH_AI__",
-            body_html=(
-                pt.fold_note("What's New &amp; Changed for MCP in RHOAI 3.6", rhoai36_mcp_notes, kind="info", hint="4 key 3.6 updates")
-                + pt.fold_code("YAML &amp; CLI · Deploy RHCL 1.5 Gateway + OpenShift MCP + OpenShift AI MCP (v1beta1)", rhoai36_mcp_servers, "YAML / Bash")
-                + pt.fold_code("YAML &amp; CLI · Zero-Token Gen AI Studio Playground Registration (gen-ai-aa-mcp-servers)", rhoai36_playground_mcp, "YAML / Bash")
-            ),
+            body_html=pt.fold_note("List of changes", changes, kind="info", hint="6 changes"),
             track_step=False,
         )
     )
@@ -1632,15 +1382,11 @@ curl -sk -X POST "https://mcp.${CLUSTER_DOMAIN}/mcp" \\
     # ── SOURCES & REFERENCES ──────────────────────────────────────────────────
     sources_list = """
 <ul>
-  <li><code>raw/rhoai/3.5/working-with-the-mcp-catalog.md</code> — Official RHOAI 3.5 guide (MCP Gateway prereq, MCPLO enable/disable, Technology Preview limits, Catalog deploy/upgrade/scale/monitor/remove).</li>
-  <li><code>wiki/pages/mcp-in-rhoai-overview.md</code>, <code>mcp-gateway.md</code>, <code>mcp-lifecycle-operator.md</code> — Component architecture, gateway comparisons, and version floors.</li>
-  <li><code>wiki/pages/enabling-the-mcp-lifecycle-operator.md</code>, <code>deploying-mcp-servers-from-the-catalog.md</code> — RHOAI 3.5 MCPLO and Catalog procedures.</li>
-  <li><code>wiki/pages/installing-the-mcp-gateway.md</code>, <code>mcpgatewayextension.md</code> — RHCL 1.4.1+ operator install, dual-listener Gateway synthesis, <code>ReferenceGrant</code>, and status reason table.</li>
-  <li><code>wiki/pages/registering-mcp-servers-with-the-gateway.md</code>, <code>registering-external-mcp-servers.md</code>, <code>mcpserverregistration.md</code> — In-cluster and external SaaS federation procedures.</li>
-  <li><code>wiki/pages/creating-virtual-mcp-servers.md</code>, <code>mcpvirtualserver.md</code> — <code>MCPVirtualServer</code> discovery curation and intersection behavior.</li>
-  <li><code>wiki/pages/configuring-mcp-gateway-authentication.md</code>, <code>configuring-mcp-gateway-authorization.md</code>, <code>revoking-mcp-tool-access.md</code> — OAuth/JWT authn, CEL/OPA per-tool authz on <code>mcps</code>, and ES256 wristband filtering.</li>
-  <li><code>wiki/pages/mcp-gateway-audit-trail.md</code> — OpenTelemetry router spans, <code>x-auth-identity</code> injection, and Istio JSON compliance audit logging.</li>
-  <li><code>wiki/pages/troubleshooting-mcp-gateway-registration.md</code>, <code>troubleshooting-mcp-gateway-connectivity.md</code>, <code>demo-mcp-tools-end-to-end.md</code> — Full diagnostics and end-to-end demo validation.</li>
+  <li><a href="https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-deploying_and_managing_mcp_servers" target="_blank" rel="noopener">Deploy and manage MCP servers</a></li>
+  <li><a href="https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-enabling_mcp_lifecycle_management" target="_blank" rel="noopener">Enable the MCP Lifecycle Operator</a></li>
+  <li><a href="https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes" target="_blank" rel="noopener">OpenShift AI 3.6 release notes</a></li>
+  <li><a href="https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/secure-proc_mcp_gateway_authorization" target="_blank" rel="noopener">Authorization for the MCP gateway</a></li>
+  <li><a href="https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/secure-proc_mcp_gateway_configure_guardrails" target="_blank" rel="noopener">NeMo Guardrails on the MCP gateway</a></li>
 </ul>
 """
 
@@ -1652,7 +1398,7 @@ curl -sk -X POST "https://mcp.${CLUSTER_DOMAIN}/mcp" \\
             title="Documentation",
             lede="See the OpenShift AI and Connectivity Link documentation.",
             icon_placeholder="__ICO_STD_CLI__",
-            body_html=pt.fold_note("Full Source List (RHOAI 3.5 &amp; RHCL 1.4.1+)", sources_list, kind="info", hint="17 verified docs"),
+            body_html=pt.fold_note("Documentation for this module", sources_list, kind="info", hint="OpenShift AI 3.6 and Connectivity Link 1.5"),
             track_step=False,
         )
     )
@@ -1672,15 +1418,16 @@ def main() -> None:
         ("s7", "07", "Tool AuthZ & Revoke"),
         ("s8", "08", "Audit Trail & OTel"),
         ("s9", "09", "E2E Validation"),
-        ("rhoai36", "36", "RHOAI 3.6 Updates"),
+        ("guardrails", "10", "Guardrails"),
+        ("rhoai36", "36", "What changed in 3.6"),
         ("troubleshoot", "TS", "Troubleshooting"),
         ("sources", "REF", "Sources"),
     ]
 
     badges_html = (
-        '<span class="chip v">MCP Lifecycle Operator GA (RHOAI 3.6)</span>'
-        '<span class="chip tp">RHCL 1.5.1+ Gateway · Catalog (TP)</span>'
-        '<span class="chip d">Feast MCP GA · NetworkPolicies</span>'
+        '<span class="chip v">MCP Lifecycle Operator GA</span>'
+        '<span class="chip tp">Gateway integration and catalog: Technology Preview</span>'
+        '<span class="chip d">Three servers in mcp-server</span>'
         '<span class="chip dark">~100 min End-to-End</span>'
     )
 
@@ -1689,7 +1436,7 @@ def main() -> None:
         page_title="03 · MCP Management",
         eyebrow="Red Hat OpenShift AI 3.6 · Red Hat Connectivity Link 1.5.1+ · Module 03",
         h1="MCP Management",
-        subtitle='Deploy MCP servers (Lifecycle Operator GA), connect Feast MCP, and govern tools through the gateway.',
+        subtitle='Deploy MCP servers, put them behind one gateway and check every tool call.',
         badges_html=badges_html,
         skus=[
             ("ICO_RH_OPENSHIFT", "OpenShift 4.22+"),
@@ -1703,7 +1450,7 @@ def main() -> None:
             ("ICO_COMP_OBSERVABILITY", "Audit & OTel"),
         ],
         verified_html="",
-        sections_html=pt.cluster_execution("mcp") + '<p><a href="agent-management-runbook.html#mortgage-3730">Run the Fed Aura mortgage tools through OGX and the MCP gateway</a></p>' + build_sections(),
+        sections_html=pt.cluster_execution("mcp") + '<p><a href="agent-management-runbook.html#mortgage-3730">Next: use these tools in an agent (mortgage example)</a></p>' + build_sections(),
         rail_items=rail_items,
         out_path=OUT_HTML,
     )

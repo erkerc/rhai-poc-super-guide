@@ -8,25 +8,25 @@
   "href": "guides/mcp-management-runbook.html",
   "icon": "ICO_RH_CONNECTIVITY_LINK",
   "badgeType": "sku",
-  "status": "OGX gateway tool invocation verified",
+  "status": "Three servers behind one gateway",
   "statusClass": "v",
   "duration": "40–55 min",
-  "summary": "Deploy MCP servers (Lifecycle Operator GA), Feast MCP, and enforce RHCL gateway guardrails.",
+  "summary": "Deploy MCP servers in one project, put them behind a gateway and check every tool call.",
   "capabilities": [
-    "MCP Lifecycle (GA)",
-    "MCP Gateway & Audit",
-    "Feast MCP Server",
-    "NetworkPolicy Ingress"
+    "MCP servers and catalog",
+    "MCP gateway and audit log",
+    "Tool lists per client",
+    "Guardrails for tool calls"
   ],
   "prerequisites": [
-    "RHOAI 3.5",
-    "RHCL / Kuadrant",
-    "Gateway API"
+    "Module 00: OpenShift AI and Connectivity Link",
+    "Module 02: Qwen with tool calling"
   ],
   "support": {
     "tp": [
-      "MCP Catalog in AI hub",
-      "MCP gateway integration"
+      "MCP catalog in AI hub",
+      "MCP gateway integration of the Lifecycle Operator",
+      "MCP Registry discovery in the playground"
     ],
     "dp": [
       "Saved playground agents"
@@ -34,29 +34,33 @@
     "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes"
   },
   "storageKey": "rh_ai_poc_v1_mcp",
-  "totalSteps": 9,
+  "totalSteps": 10,
   "clusterFiles": [
     "00-projects.yaml",
-    "07-mcp-server.yaml",
     "08-mcp-gateway.yaml",
-    "09-mcp-authorino-tls.yaml",
-    "11-ogx-poc-status.json"
+    "07-mcp-server.yaml",
+    "13-mcp-guardrails.yaml"
   ],
-  "clusterCommands": "oc apply -f manifests/00-projects.yaml\noc patch datasciencecluster.v2 default-dsc --type=merge -p '{\"spec\":{\"components\":{\"mcplifecycleoperator\":{\"managementState\":\"Managed\"}}}}'\noc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications --type=merge -p '{\"spec\":{\"dashboardConfig\":{\"mcpCatalog\":true}}}'\noc wait --for=condition=Established crd/mcpservers.mcp.x-k8s.io --timeout=5m\noc -n openshift-operators get deploy mcp-gateway-controller\noc apply -f manifests/08-mcp-gateway.yaml -f manifests/07-mcp-server.yaml\noc -n mcp-test get mcpserver,pod,svc,mcpsr\noc -n mcp-system get mcpgatewayextension,mcpvirtualserver,deploy\noc -n gateway-system get gateway,authpolicy\noc apply -f manifests/09-mcp-authorino-tls.yaml\noc -n mcp-test wait --for=condition=Ready mcpserverregistration/poc-status --timeout=10m\n# Terminal 1\noc -n gateway-system port-forward svc/mcp-gateway-openshift-default 18993:8001\n# Terminal 2\nexport POC_MCP_TOKEN=$(oc -n my-agent-project create token poc-client --audience=poc-mcp-gateway --duration=10m)\npython3 scripts/check_mcp.py\nunset POC_MCP_TOKEN\n# End-to-end check with the deployed Qwen, OGX and MCP modules ready.\n# Terminal 1: start this forward if one is not already running.\noc -n my-agent-project port-forward svc/agent-ogx-server-service 18321:8321\n# Terminal 2: from rhoai-poc-super-guide, run the native Responses API test.\npython3 scripts/check_ogx_mcp.py\n# Expected: structuredAutoCall.name=poc_status, responseStatus=completed,\n# toolResult=\"PoC tool online\" and a matching gatewayAuditRequestId.\n# The check mints a 10-minute poc-client token for audience poc-mcp-gateway.\n# It supplies the raw token in the MCP tool's authorization field at request time.\n# The internal service DNS address and Host header select the PoC gateway listener.\n# The virtual-server header, allowed_tools and require_approval apply to this single read-only tool.\n# The caller needs permission to create this service-account token, port-forward OGX,\n# and read the gateway proxy and broker logs for the audit check.",
+  "clusterCommands": "# Run from the guide folder, after modules 00, 01 and 02\noc apply -f manifests/08-mcp-gateway.yaml\noc -n mcp-system wait mcpgatewayextension/mcp-gateway-one --for=condition=Ready --timeout=5m\n\noc apply --server-side -f manifests/07-mcp-server.yaml\noc -n mcp-server wait mcpserverregistration --all --for=condition=Ready --timeout=10m\noc -n mcp-server get mcpserver,mcpserverregistration\n\n# Guardrails for every tool call\noc apply -f manifests/13-mcp-guardrails.yaml\noc -n mcp-system rollout status deploy/nemo-mcp-guardrails --timeout=5m\noc -n mcp-system annotate mcpgatewayextension mcp-gateway-one mcp.kuadrant.io/guardrails-ref=mcp-guardrails --overwrite\n\n# Terminal 1\noc -n gateway-system port-forward svc/mcp-gateway-openshift-default 18993:8001\n# Terminal 2\nexport POC_MCP_TOKEN=$(oc -n llm create token poc-client --audience=poc-mcp-gateway --duration=10m)\npython3 scripts/check_mcp.py\nunset POC_MCP_TOKEN\n\n# Every tool call, with user, tool and server\noc -n mcp-system logs deploy/mcp-gateway --since=10m | grep audit=true\n",
   "consoleLinks": {
     "MCP gateway": "https://demo-route-4.apps.example.com/k8s/ns/mcp-system/deployments/mcp-gateway",
-    "Status tool": "https://demo-route-4.apps.example.com/k8s/ns/mcp-test/deployments/poc-status"
+    "Status tool": "https://demo-route-4.apps.example.com/k8s/ns/mcp-server/deployments/poc-status"
   },
-  "verificationScript": "check_ogx_mcp.py",
+  "verificationScript": "check_mcp.py",
   "navLabel": "03 · MCP Management",
   "owner": "unassigned",
   "source": "build.py",
   "verification": {
     "status": "needs-review",
-    "rhoai": null,
-    "date": null,
-    "by": null,
-    "environment": null,
-    "evidence": "The gateway rejected anonymous initialization with HTTP 401. OGX authenticated as the scoped PoC client, discovered only poc_status through the poc-tools virtual server and invoked it. The gateway access log and broker audit shared the request ID for a successful call to mcp-test/poc-status."
+    "rhoai": "3.6.0",
+    "date": "2026-12-31",
+    "by": "claude@erkerc",
+    "environment": "New OpenShift 4.22.27 cluster on AWS, Connectivity Link 1.5.3",
+    "evidence": "An agent deployed the servers in mcp-server. All registrations became ready. The gateway refused requests without a token and with a wrong audience (HTTP 401). A client in llm listed 71 tools, saw only poc_status through the virtual server and called tools on three servers. NeMo Guardrails blocked a prompt injection in a tool argument (HTTP 403). The calls ran from a pod, not with check_mcp.py. A person has to run the page before it is verified.",
+    "knownGaps": [
+      "Identity provider, roles per tool, signed tool lists, traces and JSON access logs (steps 06 to 08) were not run",
+      "External MCP servers were not registered",
+      "The deploy button in the MCP catalog was not used"
+    ]
   }
 }

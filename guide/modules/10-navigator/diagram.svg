@@ -26,26 +26,26 @@
     <text x="115" y="214" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">playground</text>
     <text x="115" y="230" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">MaaS governance</text>
   </g>
-  <g class="arch-node" data-title="rhoai-mcp" data-sub="27 tools" data-tip="Navigator: plans, checks readiness and publishes a model. It cannot grant access.">
+  <g class="arch-node" data-title="rhoai-mcp" data-sub="27 tools" data-tip="Navigator: plans, checks readiness and publishes a model. It cannot change or delete models, and it cannot grant access.">
     <rect x="246" y="24" width="198" height="100" rx="6" fill="#ffffff" stroke="#ee0000" stroke-width="1.5"/>
     <rect x="246" y="24" width="198" height="22" rx="6" fill="#ee0000"/>
-    <text x="345" y="39" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">NAVIGATOR-DEMO</text>
-    <text x="345" y="66" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">rhoai-mcp</text>
+    <text x="345" y="39" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">MCP-SERVER</text>
+    <text x="345" y="66" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">Navigator</text>
     <text x="345" y="84" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">planner + MaaS tools</text>
-    <text x="345" y="100" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">writes in one namespace</text>
+    <text x="345" y="100" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">creates models in llm</text>
   </g>
   <g class="arch-node" data-title="Playground (OGX)" data-sub="Gen AI studio" data-tip="Any model with tool calling can play this part.">
     <rect x="246" y="154" width="198" height="100" rx="6" fill="#ffffff" stroke="#5e40be" stroke-width="1.5"/>
     <rect x="246" y="154" width="198" height="22" rx="6" fill="#5e40be"/>
-    <text x="345" y="169" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">NAVIGATOR-DEMO</text>
+    <text x="345" y="169" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">LLM</text>
     <text x="345" y="196" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">Playground (OGX)</text>
-    <text x="345" y="214" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">a tool-calling model</text>
+    <text x="345" y="214" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">Qwen from module 02</text>
     <text x="345" y="230" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">drives the MCP tools</text>
   </g>
   <g class="arch-node" data-title="Published model" data-sub="Act 3" data-tip="The live demo deploys a CPU stand-in. Production uses the same kind of object with a GPU.">
     <rect x="476" y="24" width="198" height="100" rx="6" fill="#ffffff" stroke="#5e40be" stroke-width="1.5"/>
     <rect x="476" y="24" width="198" height="22" rx="6" fill="#5e40be"/>
-    <text x="575" y="39" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">NAVIGATOR-DEMO</text>
+    <text x="575" y="39" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">LLM</text>
     <text x="575" y="66" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">Published model</text>
     <text x="575" y="84" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">LLMInferenceService</text>
     <text x="575" y="100" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">+ MaaSModelRef</text>
@@ -72,6 +72,6 @@
     <text x="805" y="169" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">ELSEWHERE</text>
     <text x="805" y="196" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">Shared large model</text>
     <text x="805" y="214" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">external provider</text>
-    <text x="805" y="230" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">OpenAI-compatible</text>
+    <text x="805" y="230" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">GLM from module 08</text>
   </g>
 </svg>

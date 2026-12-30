@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>MaaS PoC Runbook — Red Hat OpenShift AI 3.5</title>
+<title>MaaS PoC Runbook — Red Hat OpenShift AI 3.6</title>
 <!-- build:styles -->
 </head>
 <body data-style="deck">
@@ -15,7 +15,7 @@
       <span class="brand-sep" aria-hidden="true"></span>
       <a class="tb-hub" href="../index.html">← AI PoC Hub</a>
       <span class="brand-title">MaaS PoC Runbook</span>
-      <span class="ver-pill">RHOAI 3.5</span>
+      <span class="ver-pill">RHOAI 3.6</span>
     </div>
     <div class="top-controls">
       <span class="pill-prog" id="progPill" title="Completed PoC steps">0/10 done</span>
@@ -30,7 +30,7 @@
 <aside class="rail">
   <div class="rail-brand">
     <span class="mark">MaaS PoC Runbook</span>
-    <span class="sub">Compact Mode · RHOAI 3.5</span>
+    <span class="sub">Compact Mode · RHOAI 3.6</span>
   </div>
   <div class="rail-bar"><div id="railFill"></div></div>
   <nav aria-label="Contents">
@@ -40,14 +40,14 @@
     </ol>
     <div class="rail-phase">Phase 1 · Platform</div>
     <ol id="toc-1">
-      <li><a href="#operators" data-nav="01"><span class="n">01</span><span>Operators</span><span class="chk">✓</span></a></li>
+      <li><a href="#operators" data-nav="01"><span class="n">01</span><span>Check the platform</span><span class="chk">✓</span></a></li>
       <li><a href="#gateways" data-nav="02"><span class="n">02</span><span>Two Gateways</span><span class="chk">✓</span></a></li>
       <li><a href="#database" data-nav="03"><span class="n">03</span><span>PostgreSQL 16</span><span class="chk">✓</span></a></li>
       <li><a href="#redis" data-nav="04"><span class="n">04</span><span>Redis 7 Counters</span><span class="chk">✓</span></a></li>
     </ol>
     <div class="rail-phase">Phase 2 · Activate &amp; Serve</div>
     <ol id="toc-2">
-      <li><a href="#enable" data-nav="05"><span class="n">05</span><span>Enable MaaS &amp; UI</span><span class="chk">✓</span></a></li>
+      <li><a href="#enable" data-nav="05"><span class="n">05</span><span>Check MaaS</span><span class="chk">✓</span></a></li>
       <li><a href="#model" data-nav="06"><span class="n">06</span><span>Deploy Model</span><span class="chk">✓</span></a></li>
     </ol>
     <div class="rail-phase">Phase 3 · Govern &amp; Demo</div>
@@ -66,7 +66,7 @@
   <div class="rail-foot">
     Details are hidden by default. Hover diagram boxes or click drawers to inspect.<br><br>
     <span class="chip v">verified</span> live cluster<br>
-    <span class="chip d">docs 3.5</span> RH docs (Nov 2026)<br>
+    <span class="chip d">docs 3.6</span> Red Hat documentation<br>
     <span class="chip u">check</span> verify on cluster
   </div>
 </aside>
@@ -77,21 +77,14 @@
 <!-- build:banner -->
 
 <details class="fold ok">
-  <summary><span class="s-left"><span class="chev">▸</span><span>Live-cluster validated end-to-end — RHOAI 3.5.4 + OCP 4.22 + RHCL 1.5.0 + Loki 6.7.0 (2026-12-01) <span class="chip v">verified</span> <span class="chip d">docs 3.5</span></span></span><span class="s-hint">Details</span></summary>
+  <summary><span class="s-left"><span class="chev">▸</span><span>Tested on OpenShift AI 3.6.0, OpenShift 4.22.27 and Connectivity Link 1.5.3</span></span><span class="s-hint">Details</span></summary>
   <div class="fold-body">
-<p>This copy was cross-checked, command by command, against a running RHOAI 3.5.1 MaaS deployment rather than read cold. What matched exactly:</p>
-  <ul>
-    <li><code>AIGatewayReady</code>, <code>ModelsAsAServiceReady</code>, DSCI <code>MonitoringReady</code> and <code>PersesAvailable</code> all read <code>True</code>, and <code>odhdashboardconfig</code>'s <code>observabilityDashboard</code> flag is <code>true</code> — §05's and §10's prerequisites both hold as documented.</li>
-    <li><code>maas-api</code> does run in <code>redhat-ai-gateway-infra</code> on 3.5, exactly as §03's callout warns.</li>
-    <li><code>authorized_hits_total</code> and <code>authorized_calls_total</code> exist with the <code>_total</code> suffix and the label set §10 describes, confirmed by querying the Prometheus instance that actually backs the RHOAI dashboard — not just reading the API.</li>
+<ul>
+    <li>The CPU simulator, Qwen3.8-27B-INT4 on one L40S and one external model answered through the same gateway.</li>
+    <li>New policies need a short time. Requests can return 500 until they are enforced.</li>
+    <li>Usage logs need two extra settings on a cluster with ODF. They are in step 10.</li>
+    <li>What was not run is listed under <a href="#sources">Status &amp; sources</a>.</li>
   </ul>
-  <p>What did <strong>not</strong> match out of the box, and is now covered in two new subsections inside §10:</p>
-  <ul>
-    <li><code>MaasTenantConfig</code>'s <code>captureUser</code> was at its documented default of <code>false</code> — and on this cluster that was the entire reason the usage dashboards showed <strong>zero</strong>, even though the underlying counters were correct. See <a href="#fix-captureuser">Fixing dashboards that show zero</a>.</li>
-    <li><code>usageLogging: true</code> alone was not sufficient to populate the log-based dashboards: the pipeline it creates expects an external Loki backend that was never installed on this cluster. See <a href="#enable-logging">Optional — enabling per-request usage logs</a>.</li>
-    <li>Limitador's <code>spec.storage</code> was empty — still in-memory, not pointed at Redis — so §04's warning about counters resetting on restart applies as-is here.</li>
-  </ul>
-  <p><strong>Live-validated 2026-12-01 on OpenShift 4.22.22 + RHOAI 3.5.4 + RHCL 1.5.0 + Loki 6.7.0 + OTel 0.158.0:</strong> Every step executed and verified end-to-end — including <code>ClusterIP</code> + <code>passthrough</code> Route gateway (§02), RHCL 1.5.0 operator CPU bump (§01/§11), RHEL 9 Redis 7 <code>run-redis</code> entrypoint fix (§04), 3.5.4 <code>OdhDashboardConfig</code> CEL deprecation fix (§05), API key mint/search/revoke (<code>HTTP 403</code>), burst <code>429</code> + Redis persistence, Prometheus/Thanos counters (<code>authorized_hits_total</code>, <code>authorized_calls_total</code>, <code>limited_calls_total</code>), and minimal <code>1x.demo</code> LokiStack usage logging on NooBaa S3 (§10).</p>
   </div>
 </details>
 
@@ -110,7 +103,7 @@
 <figure class="arch-fig" data-diag="d1">
   <div class="arch-head">
     <div>
-      <span class="arch-kicker">Architecture · RHOAI 3.5</span>
+      <span class="arch-kicker">Architecture · RHOAI 3.6</span>
       <div class="arch-title">MaaS Component Topology</div>
     </div>
     <div class="arch-legend">
@@ -120,7 +113,7 @@
     </div>
   </div>
   <div class="arch-canvas">
-    <svg viewBox="0 0 980 426" width="100%" role="img" aria-label="Red Hat OpenShift AI 3.5 MaaS Architecture">
+    <svg viewBox="0 0 980 426" width="100%" role="img" aria-label="Red Hat OpenShift AI 3.6 MaaS Architecture">
       <defs>
         <marker id="a-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
           <path d="M0,1.5 L9,5 L0,8.5 z" fill="#ee0000"/>
@@ -138,7 +131,7 @@
 
       <!-- Outer OpenShift Cluster Frame -->
       <rect x="172" y="8" width="798" height="410" rx="10" fill="var(--diag-bg)" stroke="var(--line-strong)" stroke-width="1.2"/>
-      <text x="190" y="29" class="svg-cluster-lbl">RED HAT OPENSHIFT 4.19.9+ · OPENSHIFT AI 3.5</text>
+      <text x="190" y="29" class="svg-cluster-lbl">RED HAT OPENSHIFT 4.22 · OPENSHIFT AI 3.6</text>
 
       <!-- Dedicated Top Inference Highway (strictly below cluster title, strictly above namespaces) -->
       <path d="M366,112 L386,112 L386,52 L696,52 L696,120 L720,120" fill="none" stroke="#ee0000" stroke-width="2.2" marker-end="url(#a-red)"/>
@@ -172,7 +165,7 @@
 
       <!-- NS 2: kuadrant-system -->
       <rect x="424" y="72" width="246" height="162" rx="14" fill="var(--surface)" stroke="#5e40be" stroke-width="1.2" stroke-dasharray="4 3"/>
-      <text x="436" y="90" class="svg-ns" style="fill:var(--info-deep)">kuadrant-system (RHCL 1.4)</text>
+      <text x="436" y="90" class="svg-ns" style="fill:var(--info-deep)">kuadrant-system (RHCL 1.5)</text>
 
       <g class="diag-node" tabindex="0" data-diag="d1" data-node="authorino">
         <rect x="436" y="100" width="222" height="54" rx="9" fill="var(--info-soft)" stroke="#5e40be" stroke-width="1.4"/>
@@ -342,182 +335,52 @@
 <details class="fold info">
   <summary><span class="s-left"><span class="chev">▸</span><span>The fuller reference <span class="chip v">verified</span></span></span><span class="s-hint">Details</span></summary>
   <div class="fold-body">
-<p>The Red Hat AI BU's <a href="https://rh-aiservices-bu.github.io/rhoai-maas-guide/modules/main/index.html">RHOAI MaaS Guide</a> covers disconnected installs, MetalLB, a model catalogue and 3.4→3.5 upgrades, with an automation script. This runbook is the copy-pasteable path with every manifest visible.</p>
+<p>The Red Hat AI BU's <a href="https://rh-aiservices-bu.github.io/rhoai-maas-guide/modules/main/index.html">RHOAI MaaS Guide</a> covers disconnected installs, MetalLB, a model catalog and upgrades, with an automation script. This runbook is the copy-pasteable path with every manifest visible.</p>
   </div>
 </details>
 </section>
 
-<div class="phase-band"><div><div class="pk">Phase 1 of 4 · Platform Foundation</div><div class="pt">Operators, Gateways, PostgreSQL &amp; Redis</div></div><span class="pd">~45 min</span></div>
+<div class="phase-band"><div><div class="pk">Phase 1 of 4 · Platform Foundation</div><div class="pt">Gateways, PostgreSQL &amp; Redis</div></div><span class="pd">~45 min</span></div>
 
 <!-- 01 -->
 <section id="operators" data-step="01">
 <div class="sec-head">
   <div class="sec-title-box">
     <div class="sec-ico"><img class="rh-ico s24" src="__ICO_STD_OPERATOR__" alt=""></div>
-    <div><div class="sec-kicker">Step 01 · Prerequisites</div><h2>Operators</h2></div>
+    <div><div class="sec-kicker">Step 01 · Prerequisites</div><h2>Check the platform</h2></div>
   </div>
   <label class="check-pill"><input type="checkbox"> Mark done</label>
 </div>
 
-<p class="lede">Install five Operators together and wait for their CRDs before applying manifests.</p>
-
-<details class="fold stop">
-  <summary><span class="s-left"><span class="chev">▸</span><span>Official RHOAI 3.5 prerequisites + RHCL 1.5.0 live CPU tuning <span class="chip v">verified</span> <span class="chip d">docs 3.5</span></span></span><span class="s-hint">Details</span></summary>
-  <div class="fold-body">
-<ul>
-    <li><strong>OpenShift 4.19.9+</strong> (live-validated on 4.22.22), cluster-admin access, and valid Ingress TLS certificates.</li>
-    <li><strong>Red Hat Connectivity Link 1.4.x / 1.5.0</strong> (official 3.5 docs pin 1.4.x; live-validated on <code>rhcl-operator.v1.5.0</code>). On RHCL 1.5.0, raise the operator CPU limit from <code>200m</code> to <code>1</code> via OLM <code>Subscription.spec.config.resources</code> (see §11) to prevent liveness <code>exitCode 137</code> crash-loops and Envoy <code>503 wasm_fail_stream</code> under active <code>TelemetryPolicy</code>.</li>
-    <li><strong>Do not install OSSM v2</strong> (<code>servicemeshoperator</code>) or manual <code>servicemeshoperator3</code> — conflicts with OpenShift Gateway API.</li>
-    <li><strong>Optional usage logging (§10):</strong> Install <strong>Loki Operator</strong> (<code>openshift-operators-redhat</code>) + <strong>OpenTelemetry Operator</strong> (<code>openshift-opentelemetry-operator</code>) — OpenShift Logging Operator is <em>not</em> required.</li>
-  </ul>
-  </div>
-</details>
+<p class="lede"><a href="../guides/platform-operators-runbook.html">Module 00</a> installs the operators, OpenShift AI, the GatewayClass, Kuadrant, Authorino TLS and monitoring. Nothing here installs them again.</p>
 
 <div class="tw"><table>
-<thead><tr><th>Operator</th><th>Namespace</th><th>Why</th></tr></thead>
+<thead><tr><th>Needed for MaaS</th><th>Version</th></tr></thead>
 <tbody>
-<tr><td><code>rhods-operator</code></td><td><code>redhat-ods-operator</code></td><td>RHOAI platform and model serving</td></tr>
-<tr><td><code>rhcl-operator</code></td><td><code>openshift-operators</code></td><td>Connectivity Link — brings Authorino and Limitador</td></tr>
-<tr><td><code>openshift-cert-manager-operator</code></td><td><code>cert-manager-operator</code></td><td>Certificate lifecycle for serving endpoints</td></tr>
-<tr><td><code>leader-worker-set</code></td><td><code>openshift-lws-operator</code></td><td>Required by distributed inference</td></tr>
-<tr><td><code>cluster-observability-operator</code></td><td><code>openshift-cluster-observability-operator</code></td><td>Supplies the Perses CRDs that RHOAI's dashboards need (§10)</td></tr>
+<tr><td>OpenShift AI</td><td>3.6.0, channel <code>stable-3.6</code></td></tr>
+<tr><td>Red Hat Connectivity Link</td><td>1.5.1 or later. Tested with 1.5.3</td></tr>
+<tr><td>cert-manager, Leader Worker Set</td><td>As in module 00</td></tr>
+<tr><td>Cluster Observability, Loki, OpenTelemetry</td><td>For the dashboards in step 10</td></tr>
 </tbody>
 </table></div>
 
-<details class="fold info">
-  <summary><span class="s-left"><span class="chev">▸</span><span>Read channels off the cluster rather than trusting any guide <span class="chip v">verified</span></span></span><span class="s-hint">Details</span></summary>
-  <div class="fold-body">
-<p>Subscription channels change between releases, and a wrong one fails in a way that looks like a broken catalog.</p>
-  </div>
-</details>
-
-<div class="code"><div class="code-head"><span class="code-label">resolve default channels</span><button class="copy">Copy</button></div><pre><code>for op in rhods-operator rhcl-operator openshift-cert-manager-operator \
-          leader-worker-set cluster-observability-operator; do
-  printf <span class="t-s">'%-34s %s\n'</span> <span class="t-s">"$op"</span> \
-    <span class="t-s">"$(oc get packagemanifest "$op" -n openshift-marketplace -o jsonpath='{.status.defaultChannel}' 2>/dev/null || echo NOT-FOUND)"</span>
-done</code></pre></div>
-
 <details class="fold code-fold">
-  <summary><span class="s-left"><span class="chev">▸</span><span>operators.yaml — substitute each CHANNEL</span><span class="s-meta">(93 lines)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
-<div class="code"><div class="code-head"><span class="code-label">operators.yaml — substitute each CHANNEL</span><button class="copy">Copy</button></div><pre><code><span class="t-k">apiVersion</span>: v1
-<span class="t-k">kind</span>: Namespace
-<span class="t-k">metadata</span>: { <span class="t-k">name</span>: redhat-ods-operator }
----
-<span class="t-k">apiVersion</span>: operators.coreos.com/v1
-<span class="t-k">kind</span>: OperatorGroup
-<span class="t-k">metadata</span>: { <span class="t-k">name</span>: rhods-operator-group, <span class="t-k">namespace</span>: redhat-ods-operator }
-<span class="t-k">spec</span>: {}
----
-<span class="t-k">apiVersion</span>: operators.coreos.com/v1alpha1
-<span class="t-k">kind</span>: Subscription
-<span class="t-k">metadata</span>: { <span class="t-k">name</span>: rhods-operator, <span class="t-k">namespace</span>: redhat-ods-operator }
-<span class="t-k">spec</span>:
-  <span class="t-k">name</span>: rhods-operator
-  <span class="t-k">channel</span>: CHANNEL
-  <span class="t-k">source</span>: redhat-operators
-  <span class="t-k">sourceNamespace</span>: openshift-marketplace
-  <span class="t-k">installPlanApproval</span>: Automatic
----
-<span class="t-c"># RHCL uses the existing global operator group — no OperatorGroup here</span>
-<span class="t-k">apiVersion</span>: operators.coreos.com/v1alpha1
-<span class="t-k">kind</span>: Subscription
-<span class="t-k">metadata</span>: { <span class="t-k">name</span>: rhcl-operator, <span class="t-k">namespace</span>: openshift-operators }
-<span class="t-k">spec</span>:
-  <span class="t-k">name</span>: rhcl-operator
-  <span class="t-k">channel</span>: CHANNEL
-  <span class="t-k">source</span>: redhat-operators
-  <span class="t-k">sourceNamespace</span>: openshift-marketplace
-  <span class="t-k">installPlanApproval</span>: Automatic
----
-<span class="t-k">apiVersion</span>: v1
-<span class="t-k">kind</span>: Namespace
-<span class="t-k">metadata</span>: { <span class="t-k">name</span>: cert-manager-operator }
----
-<span class="t-k">apiVersion</span>: operators.coreos.com/v1
-<span class="t-k">kind</span>: OperatorGroup
-<span class="t-k">metadata</span>: { <span class="t-k">name</span>: cert-manager-operator-group, <span class="t-k">namespace</span>: cert-manager-operator }
-<span class="t-k">spec</span>:
-  <span class="t-k">targetNamespaces</span>: [cert-manager-operator]
----
-<span class="t-k">apiVersion</span>: operators.coreos.com/v1alpha1
-<span class="t-k">kind</span>: Subscription
-<span class="t-k">metadata</span>: { <span class="t-k">name</span>: openshift-cert-manager-operator, <span class="t-k">namespace</span>: cert-manager-operator }
-<span class="t-k">spec</span>:
-  <span class="t-k">name</span>: openshift-cert-manager-operator
-  <span class="t-k">channel</span>: CHANNEL
-  <span class="t-k">source</span>: redhat-operators
-  <span class="t-k">sourceNamespace</span>: openshift-marketplace
-  <span class="t-k">installPlanApproval</span>: Automatic
----
-<span class="t-k">apiVersion</span>: v1
-<span class="t-k">kind</span>: Namespace
-<span class="t-k">metadata</span>: { <span class="t-k">name</span>: openshift-lws-operator }
----
-<span class="t-k">apiVersion</span>: operators.coreos.com/v1
-<span class="t-k">kind</span>: OperatorGroup
-<span class="t-k">metadata</span>: { <span class="t-k">name</span>: openshift-lws-operator-group, <span class="t-k">namespace</span>: openshift-lws-operator }
-<span class="t-k">spec</span>:
-  <span class="t-k">targetNamespaces</span>: [openshift-lws-operator]
----
-<span class="t-k">apiVersion</span>: operators.coreos.com/v1alpha1
-<span class="t-k">kind</span>: Subscription
-<span class="t-k">metadata</span>: { <span class="t-k">name</span>: leader-worker-set, <span class="t-k">namespace</span>: openshift-lws-operator }
-<span class="t-k">spec</span>:
-  <span class="t-k">name</span>: leader-worker-set
-  <span class="t-k">channel</span>: CHANNEL
-  <span class="t-k">source</span>: redhat-operators
-  <span class="t-k">sourceNamespace</span>: openshift-marketplace
-  <span class="t-k">installPlanApproval</span>: Automatic
----
-<span class="t-k">apiVersion</span>: v1
-<span class="t-k">kind</span>: Namespace
-<span class="t-k">metadata</span>: { <span class="t-k">name</span>: openshift-cluster-observability-operator }
----
-<span class="t-k">apiVersion</span>: operators.coreos.com/v1
-<span class="t-k">kind</span>: OperatorGroup
-<span class="t-k">metadata</span>:
-  <span class="t-k">name</span>: openshift-cluster-observability-operator
-  <span class="t-k">namespace</span>: openshift-cluster-observability-operator
-<span class="t-k">spec</span>:
-  <span class="t-k">upgradeStrategy</span>: Default
----
-<span class="t-k">apiVersion</span>: operators.coreos.com/v1alpha1
-<span class="t-k">kind</span>: Subscription
-<span class="t-k">metadata</span>:
-  <span class="t-k">name</span>: cluster-observability-operator
-  <span class="t-k">namespace</span>: openshift-cluster-observability-operator
-<span class="t-k">spec</span>:
-  <span class="t-k">name</span>: cluster-observability-operator
-  <span class="t-k">channel</span>: CHANNEL
-  <span class="t-k">source</span>: redhat-operators
-  <span class="t-k">sourceNamespace</span>: openshift-marketplace
-  <span class="t-k">installPlanApproval</span>: Automatic</code></pre></div>
+  <summary><span class="s-left"><span class="chev">▸</span><span>Platform check</span><span class="s-meta">(8 lines)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
+<div class="code"><div class="code-head"><span class="code-label">Platform check</span><button class="copy">Copy</button></div><pre><code>oc get csv -A | grep -E 'rhods-operator|rhcl-operator|cert-manager|leader-worker|observability|loki|opentelemetry'
+oc get gatewayclass openshift-default
+oc -n kuadrant-system get kuadrant kuadrant \
+  -o jsonpath='Kuadrant ready: {.status.conditions[?(@.type=="Ready")].status}{"\n"}'
+oc -n kuadrant-system get authorino authorino \
+  -o jsonpath='Authorino TLS: {.spec.listener.tls.enabled}{"\n"}'
+oc get datasciencecluster default-dsc \
+  -o jsonpath='OpenShift AI: {.status.release.version} {.status.phase}{"\n"}'</code></pre></div>
 </details>
 
-<details class="fold warn">
-  <summary><span class="s-left"><span class="chev">▸</span><span>If an OperatorGroup already exists, drop yours — not theirs <span class="chip v">verified</span></span></span><span class="s-hint">Details</span></summary>
+<details class="fold stop">
+  <summary><span class="s-left"><span class="chev">▸</span><span>Don't install OpenShift Service Mesh</span></span><span class="s-hint">Details</span></summary>
   <div class="fold-body">
-<p>OLM permits exactly one per namespace, and two makes every install in that namespace fail.</p>
+<p>OpenShift brings its own Gateway API implementation. The operators <code>servicemeshoperator</code> and <code>servicemeshoperator3</code> conflict with it.</p>
   </div>
-</details>
-
-<details class="fold code-fold">
-  <summary><span class="s-left"><span class="chev">▸</span><span>apply and wait — CSVs take 30–60s to appear</span><span class="s-meta">(15 lines)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
-<div class="code"><div class="code-head"><span class="code-label">apply and wait — CSVs take 30–60s to appear</span><button class="copy">Copy</button></div><pre><code>oc apply -f operators.yaml
-
-for pair in <span class="t-s">"redhat-ods-operator rhods-operator"</span> \
-            <span class="t-s">"openshift-operators rhcl-operator"</span> \
-            <span class="t-s">"cert-manager-operator openshift-cert-manager-operator"</span> \
-            <span class="t-s">"openshift-lws-operator leader-worker-set"</span> \
-            <span class="t-s">"openshift-cluster-observability-operator cluster-observability-operator"</span>; do
-  set -- $pair
-  oc wait csv -n <span class="t-s">"$1"</span> -l operators.coreos.com/<span class="t-s">"$2"</span>.<span class="t-s">"$1"</span>=<span class="t-s">""</span> \
-    --for=jsonpath=<span class="t-s">'{.status.phase}'</span>=Succeeded --timeout=600s
-done
-
-<span class="t-c"># the CRDs that must now exist</span>
-oc get crd datascienceclusters.datasciencecluster.opendatahub.io \
-           kuadrants.kuadrant.io persesdashboards.perses.dev</code></pre></div>
 </details>
 </section>
 
@@ -531,7 +394,7 @@ oc get crd datascienceclusters.datasciencecluster.opendatahub.io \
   <label class="check-pill"><input type="checkbox"> Mark done</label>
 </div>
 
-<p class="lede">Enable UWM, configure Authorino TLS, and create both peer Gateways before activating MaaS.</p>
+<p class="lede">Create both gateways. Module 00 already set up Kuadrant, Authorino TLS and user workload monitoring.</p>
 
 <div class="tw"><table>
 <thead><tr><th></th><th><code>openshift-ai-inference</code></th><th><code>maas-default-gateway</code></th></tr></thead>
@@ -550,87 +413,6 @@ oc get crd datascienceclusters.datasciencecluster.opendatahub.io \
   </div>
 </details>
 
-<h3>Enable user workload monitoring</h3>
-
-
-<details class="fold code-fold">
-  <summary><span class="s-left"><span class="chev">▸</span><span>enable UWM</span><span class="s-meta">(13 lines)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
-<div class="code"><div class="code-head"><span class="code-label">enable UWM</span><button class="copy">Copy</button></div><pre><code>oc apply -f - <span class="t-s">&lt;&lt;'EOF'</span>
-<span class="t-k">apiVersion</span>: v1
-<span class="t-k">kind</span>: ConfigMap
-<span class="t-k">metadata</span>:
-  <span class="t-k">name</span>: cluster-monitoring-config
-  <span class="t-k">namespace</span>: openshift-monitoring
-<span class="t-k">data</span>:
-  <span class="t-k">config.yaml</span>: |
-    enableUserWorkload: true
-<span class="t-s">EOF</span>
-
-oc -n openshift-user-workload-monitoring wait --for=condition=Available \
-  deployment/prometheus-operator --timeout=300s</code></pre></div>
-</details>
-
-<details class="fold info">
-  <summary><span class="s-left"><span class="chev">▸</span><span>RHOAI 3.5's own metrics do not go through UWM <span class="chip v">verified</span></span></span><span class="s-hint">Details</span></summary>
-  <div class="fold-body">
-<p>Official RHOAI 3.5 §1.2 requires User Workload Monitoring — without it, MaaS reports <code>Degraded</code>. RHOAI dashboards also use COO <code>MonitoringStack</code> (§10). Read any existing <code>cluster-monitoring-config</code> before applying.</p>
-  </div>
-</details>
-
-<h3>Kuadrant and Authorino</h3>
-<details class="fold warn">
-  <summary><span class="s-left"><span class="chev">▸</span><span>Apply the namespace and CR separately <span class="chip v">verified</span></span></span><span class="s-hint">Details</span></summary>
-  <div class="fold-body">
-<p>The Kuadrant operator creates the Authorino CR itself during reconciliation, so Authorino must be configured by patching <em>afterwards</em>. Applying everything at once races the operator and leaves Authorino without TLS.</p>
-  </div>
-</details>
-
-<details class="fold code-fold">
-  <summary><span class="s-left"><span class="chev">▸</span><span>Kuadrant, then Authorino TLS</span><span class="s-meta">(36 lines)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
-<div class="code"><div class="code-head"><span class="code-label">Kuadrant, then Authorino TLS</span><button class="copy">Copy</button></div><pre><code>oc apply -f - <span class="t-s">&lt;&lt;'EOF'</span>
-<span class="t-k">apiVersion</span>: v1
-<span class="t-k">kind</span>: Namespace
-<span class="t-k">metadata</span>: { <span class="t-k">name</span>: kuadrant-system }
----
-<span class="t-k">apiVersion</span>: kuadrant.io/v1beta1
-<span class="t-k">kind</span>: Kuadrant
-<span class="t-k">metadata</span>: { <span class="t-k">name</span>: kuadrant, <span class="t-k">namespace</span>: kuadrant-system }
-<span class="t-k">spec</span>:
-  <span class="t-k">observability</span>:
-    <span class="t-k">enable</span>: <span class="t-n">true</span>
-<span class="t-s">EOF</span>
-
-oc wait --for=condition=Ready kuadrant/kuadrant -n kuadrant-system --timeout=180s
-
-<span class="t-c"># have the service CA mint Authorino's serving certificate</span>
-oc annotate service authorino-authorino-authorization -n kuadrant-system \
-  service.beta.openshift.io/serving-cert-secret-name=authorino-server-cert --overwrite
-
-oc patch authorino authorino -n kuadrant-system --type=merge -p <span class="t-s">'{
-  "spec": { "listener": { "tls": {
-    "enabled": true,
-    "certSecretRef": { "name": "authorino-server-cert" }
-  }}}
-}'</span>
-
-oc -n kuadrant-system set env deployment/authorino \
-  SSL_CERT_FILE=/etc/ssl/certs/openshift-service-ca/service-ca-bundle.crt \
-  REQUESTS_CA_BUNDLE=/etc/ssl/certs/openshift-service-ca/service-ca-bundle.crt
-
-oc -n kuadrant-system wait --for=condition=Available deployment/authorino --timeout=300s
-
-<span class="t-c"># Official RHOAI 3.5 §1.4 TLS verification</span>
-oc get secret authorino-server-cert -n kuadrant-system
-oc get authorino authorino -n kuadrant-system -o jsonpath=<span class="t-s">'tls.enabled={.spec.listener.tls.enabled}{"\n"}'</span>
-oc get deploy/authorino -n kuadrant-system -o jsonpath=<span class="t-s">'SSL_CERT_FILE={.spec.template.spec.containers[0].env[?(@.name=="SSL_CERT_FILE")].value}{"\n"}'</span></code></pre></div>
-</details>
-
-<details class="fold info">
-  <summary><span class="s-left"><span class="chev">▸</span><span>If Kuadrant reports <code>MissingDependency</code> <span class="chip v">verified</span></span></span><span class="s-hint">Details</span></summary>
-  <div class="fold-body">
-<p>It raced the Istio install. Restart the operator pod: <code>oc delete pod -n openshift-operators -l control-plane=controller-manager</code></p>
-  </div>
-</details>
 
 <h3>Both gateways</h3>
 <details class="fold code-fold">
@@ -642,14 +424,7 @@ CERT_NAME=${CERT_NAME:-router-certs-default}
 echo <span class="t-s">"domain=$CLUSTER_DOMAIN cert=$CERT_NAME"</span>
 
 oc apply -f - <span class="t-s">&lt;&lt;EOF</span>
-<span class="t-c"># Skip if openshift-default already exists — on most OpenShift clusters it does.</span>
-<span class="t-k">apiVersion</span>: gateway.networking.k8s.io/v1
-<span class="t-k">kind</span>: GatewayClass
-<span class="t-k">metadata</span>:
-  <span class="t-k">name</span>: openshift-default
-<span class="t-k">spec</span>:
-  <span class="t-k">controllerName</span>: <span class="t-s">"openshift.io/gateway-controller/v1"</span>
----
+
 <span class="t-c"># The ungoverned inference gateway. Any LLMInferenceService that does NOT set</span>
 <span class="t-c"># spec.router.gateway.refs lands here, because inferenceservice-config names it.</span>
 <span class="t-k">apiVersion</span>: gateway.networking.k8s.io/v1
@@ -668,7 +443,7 @@ oc apply -f - <span class="t-s">&lt;&lt;EOF</span>
           <span class="t-k">from</span>: All
 ---
 <span class="t-c"># Istio proxy sizing via the Gateway's parametersRef. Each data key is a</span>
-<span class="t-c"># strategic-merge patch onto the generated object (deployment, service).</span>
+<span class="t-c"># strategic-merge patch onto the generated object.</span>
 <span class="t-c"># Without the memory raise the proxy OOMKills when Kuadrant compiles its</span>
 <span class="t-c"># Wasm extensions for the first model.</span>
 <span class="t-k">apiVersion</span>: v1
@@ -682,6 +457,12 @@ oc apply -f - <span class="t-s">&lt;&lt;EOF</span>
   <span class="t-k">service</span>: |
     spec:
       type: ClusterIP
+  <span class="t-c"># Each gateway pod in 3.6.0 handles 8 requests at a time. The ninth gets HTTP 500.</span>
+  <span class="t-c"># Four pods handle 32. Raise this for load tests.</span>
+  <span class="t-k">horizontalPodAutoscaler</span>: |
+    spec:
+      minReplicas: 4
+      maxReplicas: 10
   <span class="t-k">deployment</span>: |
     spec:
       template:
@@ -740,6 +521,9 @@ oc apply -f - <span class="t-s">&lt;&lt;EOF</span>
   <span class="t-k">name</span>: maas-gateway-route
   <span class="t-k">namespace</span>: openshift-ingress
   <span class="t-k">labels</span>: { <span class="t-k">gateway.networking.k8s.io/gateway-name</span>: maas-default-gateway }
+  <span class="t-k">annotations</span>:
+    <span class="t-c"># Without this, a passthrough route sends one client to one gateway pod.</span>
+    <span class="t-k">haproxy.router.openshift.io/balance</span>: roundrobin
 <span class="t-k">spec</span>:
   <span class="t-k">host</span>: maas.${CLUSTER_DOMAIN}
   <span class="t-k">to</span>: { <span class="t-k">kind</span>: Service, <span class="t-k">name</span>: maas-default-gateway-openshift-default }
@@ -870,7 +654,7 @@ oc -n redhat-ai-gateway-infra wait --for=condition=Available deployment/postgres
 <details class="fold warn">
   <summary><span class="s-left"><span class="chev">▸</span><span>Confirm the namespace <code>maas-api</code> lands in <span class="chip u">check</span></span></span><span class="s-hint">Details</span></summary>
   <div class="fold-body">
-<p>Official RHOAI 3.5 §1.5 requires <strong>PostgreSQL 14+</strong> and places <code>maas-db-config</code> in <code>redhat-ai-gateway-infra</code> (confirm via <code>oc get maastenantconfig default-tenant -n models-as-a-service -o jsonpath='{.status.infraNamespace}'</code>):</p>
+<p>MaaS needs <strong>PostgreSQL 14 or later</strong> and places <code>maas-db-config</code> in <code>redhat-ai-gateway-infra</code> (confirm via <code>oc get maastenantconfig default-tenant -n models-as-a-service -o jsonpath='{.status.infraNamespace}'</code>):</p>
   <p><code>oc get pods -A -l app=maas-api -o custom-columns=NS:.metadata.namespace,NAME:.metadata.name</code></p>
   </div>
 </details>
@@ -993,106 +777,57 @@ oc -n kuadrant-system get limitador limitador -o jsonpath=<span class="t-s">'{.s
 </details>
 </section>
 
-<div class="phase-band"><div><div class="pk">Phase 2 of 4 · Activate &amp; Serve</div><div class="pt">Enable MaaS Control Plane &amp; Deploy Model</div></div><span class="pd">~15 min</span></div>
+<div class="phase-band"><div><div class="pk">Phase 2 of 4 · Activate &amp; Serve</div><div class="pt">Check MaaS &amp; Deploy a Model</div></div><span class="pd">~15 min</span></div>
 
 <!-- 05 -->
 <section id="enable" data-step="05">
 <div class="sec-head">
   <div class="sec-title-box">
     <div class="sec-ico"><img class="rh-ico s24" src="__ICO_STD_GEAR__" alt=""></div>
-    <div><div class="sec-kicker">Step 05 · Control Plane &amp; UI</div><h2>Enable MaaS in the DataScienceCluster</h2></div>
+    <div><div class="sec-kicker">Step 05 · Control Plane &amp; UI</div><h2>Check that MaaS is on</h2></div>
   </div>
   <label class="check-pill"><input type="checkbox"> Mark done</label>
 </div>
 
-<p class="lede">Enable both <code>aigateway</code> and <code>modelsAsAService</code> on v2 DSC, plus 3.5 dashboard flags.</p>
-
-<details class="fold stop">
-  <summary><span class="s-left"><span class="chev">▸</span><span>MaaS is a submodule of a module that defaults to Removed <span class="chip v">verified</span></span></span><span class="s-hint">Details</span></summary>
-  <div class="fold-body">
-<p><code>modelsAsAService</code> lives under the <code>aigateway</code> module, which has its own <code>managementState</code> defaulting to <code>Removed</code>. Setting the submodule alone does nothing — the module is never reconciled, no namespaces appear, and the DSC status does not obviously say why. Set <strong>both</strong>.</p>
-  <p>Apply both objects as <strong>v2</strong>. The v1 DataScienceCluster type has no <code>aigateway</code> field, so a v1 manifest carrying this block is accepted and the block silently dropped. v2 DSCInitialization also has no <code>serviceMesh</code> field.</p>
-  </div>
-</details>
-
-<div class="tabs" data-tabs="dsc">
-  <div class="tab-bar">
-    <button type="button" class="tab-btn active" data-tab="dsc-fresh">Fresh PoC (Apply v2)</button>
-    <button type="button" class="tab-btn" data-tab="dsc-patch">Existing RHOAI 3.5 (Safe Patch)</button>
-  </div>
-  <div class="tab-panel active" data-panel="dsc-fresh">
-<details class="fold code-fold">
-  <summary><span class="s-left"><span class="chev">▸</span><span>DSCInitialization, then the DataScienceCluster</span><span class="s-meta">(33 lines)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
-<div class="code"><div class="code-head"><span class="code-label">DSCInitialization, then the DataScienceCluster</span><button class="copy">Copy</button></div><pre><code>oc apply -f - <span class="t-s">&lt;&lt;'EOF'</span>
-<span class="t-k">apiVersion</span>: dscinitialization.opendatahub.io/v2
-<span class="t-k">kind</span>: DSCInitialization
-<span class="t-k">metadata</span>: { <span class="t-k">name</span>: default-dsci }
-<span class="t-k">spec</span>:
-  <span class="t-k">applicationsNamespace</span>: redhat-ods-applications
-  <span class="t-k">monitoring</span>:
-    <span class="t-k">managementState</span>: Managed
-    <span class="t-k">namespace</span>: redhat-ods-monitoring
-<span class="t-s">EOF</span>
-
-oc wait --for=jsonpath=<span class="t-s">'{.status.phase}'</span>=Ready dscinitialization/default-dsci --timeout=600s
-
-oc apply -f - <span class="t-s">&lt;&lt;'EOF'</span>
-<span class="t-k">apiVersion</span>: datasciencecluster.opendatahub.io/v2
-<span class="t-k">kind</span>: DataScienceCluster
-<span class="t-k">metadata</span>: { <span class="t-k">name</span>: default-dsc }
-<span class="t-k">spec</span>:
-  <span class="t-k">components</span>:
-    <span class="t-k">aigateway</span>:
-      <span class="t-c"># BOTH levels are required.</span>
-      <span class="t-k">managementState</span>: Managed
-      <span class="t-k">modelsAsAService</span>:
-        <span class="t-k">managementState</span>: Managed
-    <span class="t-k">kserve</span>:
-      <span class="t-k">managementState</span>: Managed
-    <span class="t-k">dashboard</span>:
-      <span class="t-k">managementState</span>: Managed
-    <span class="t-k">workbenches</span>:
-      <span class="t-k">managementState</span>: Removed
-<span class="t-s">EOF</span>
-
-oc wait --for=jsonpath=<span class="t-s">'{.status.phase}'</span>=Ready datasciencecluster/default-dsc --timeout=900s</code></pre></div>
-</details>
-  </div>
-  <div class="tab-panel" data-panel="dsc-patch">
-    <div class="code"><div class="code-head"><span class="code-label">non-destructive merge patch on existing default-dsc</span><button class="copy">Copy</button></div><pre><code>oc patch datasciencecluster.v2.datasciencecluster.opendatahub.io default-dsc \
-  --type=merge -p <span class="t-s">'{"spec":{"components":{"aigateway":{"managementState":"Managed","modelsAsAService":{"managementState":"Managed"}},"kserve":{"managementState":"Managed"},"ogx":{"managementState":"Managed"}}}}'</span>
-oc wait --for=jsonpath=<span class="t-s">'{.status.phase}'</span>=Ready datasciencecluster/default-dsc --timeout=900s</code></pre></div>
-  </div>
-</div>
-
-<div class="code"><div class="code-head"><span class="code-label">enable RHOAI 3.5.4 dashboard flags (OdhDashboardConfig — maasAuthPolicies deprecated via CEL!)</span><button class="copy">Copy</button></div><pre><code><span class="t-c"># NOTE (live-verified on RHOAI 3.5.4): Do NOT include maasAuthPolicies — CRD CEL rejects it as DEPRECATED.</span>
-oc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications \
-  --type=merge -p <span class="t-s">'{"spec":{"dashboardConfig":{"modelAsService":true,"genAiStudio":true,"observabilityDashboard":true,"externalModels":true,"vLLMDeploymentOnMaaS":true}}}'</span></code></pre></div>
+<p class="lede">Module 00 enabled MaaS in the DataScienceCluster and in the dashboard. <code>maas-api</code> starts as soon as the database from step 03 exists.</p>
 
 <details class="fold code-fold">
-  <summary><span class="s-left"><span class="chev">▸</span><span>both conditions must read True</span><span class="s-meta">(14 lines)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
-<div class="code"><div class="code-head"><span class="code-label">both conditions must read True</span><button class="copy">Copy</button></div><pre><code>oc get datasciencecluster default-dsc -o jsonpath=<span class="t-s">'
+  <summary><span class="s-left"><span class="chev">▸</span><span>MaaS is ready</span><span class="s-meta">(10 lines)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
+<div class="code"><div class="code-head"><span class="code-label">MaaS is ready</span><button class="copy">Copy</button></div><pre><code>oc get datasciencecluster default-dsc -o jsonpath='
 AIGatewayReady = {.status.conditions[?(@.type=="AIGatewayReady")].status}
 MaaSReady      = {.status.conditions[?(@.type=="ModelsAsAServiceReady")].status}
-'</span>
-
-oc get crd | grep -E <span class="t-s">'maas\.opendatahub\.io|aitenants'</span>
-oc get authpolicy maas-gateway-auth -n openshift-ingress
-oc get tokenratelimitpolicy gateway-default-deny -n openshift-ingress
-oc get maastenantconfig -A  <span class="t-c"># kind is MaasTenantConfig (lowercase "s")</span>
+'
+oc get maastenantconfig default-tenant -n models-as-a-service
 oc rollout status deploy/maas-api -n redhat-ai-gateway-infra --timeout=300s
 
-CLUSTER_DOMAIN=$(oc get ingresses.config.openshift.io cluster -o jsonpath=<span class="t-s">'{.spec.domain}'</span>)
-curl -sk <span class="t-s">"https://maas.${CLUSTER_DOMAIN}/maas-api/health"</span>; echo
-<span class="t-c"># expect: {"status":"healthy"}</span></code></pre></div>
+CLUSTER_DOMAIN=$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')
+curl -sk "https://maas.${CLUSTER_DOMAIN}/maas-api/health"; echo
+<span class="t-c"># {"status":"healthy"}</span></code></pre></div>
+</details>
+
+<div class="code"><div class="code-head"><span class="code-label">only if MaaS is still off</span><button class="copy">Copy</button></div><pre><code>oc patch datasciencecluster.v3.datasciencecluster.opendatahub.io default-dsc --type=merge -p '
+{"spec":{"components":{"aigateway":{"managementState":"Managed","modelsAsAService":{"managementState":"Managed"}}}}}'
+oc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications --type=merge -p '
+{"spec":{"dashboardConfig":{"modelAsService":true,"genAiStudio":true,"vLLMDeploymentOnMaaS":true}}}'</code></pre></div>
+
+<details class="fold stop">
+  <summary><span class="s-left"><span class="chev">▸</span><span>Set both levels <span class="chip d">docs 3.6</span></span></span><span class="s-hint">Details</span></summary>
+  <div class="fold-body">
+<p><code>modelsAsAService</code> is part of <code>aigateway</code>, and <code>aigateway</code> is <code>Removed</code> by default. If you set only the inner one, nothing happens. The field moved here from <code>kserve.modelsAsService</code> in 3.5.</p>
+  </div>
 </details>
 
 <details class="fold warn">
-  <summary><span class="s-left"><span class="chev">▸</span><span>If the patch seems not to apply <span class="chip v">verified</span></span></span><span class="s-hint">Details</span></summary>
+  <summary><span class="s-left"><span class="chev">▸</span><span><code>externalModels</code> and <code>maasAuthPolicies</code> are rejected <span class="chip v">verified</span></span></span><span class="s-hint">Details</span></summary>
   <div class="fold-body">
-<p>The DSC API serves v1 and v2. In v1, <code>kserve.modelsAsService</code> is a deprecated alias for v2's <code>aigateway.modelsAsAService</code>, and v2 is the stored version — so an edit can read back as <code>Managed</code> through v1 while v2 still says <code>Removed</code>. Read the stored version directly:</p>
-  <p><code>oc get datasciencecluster.v2.datasciencecluster.opendatahub.io default-dsc -o jsonpath='{.spec.components.aigateway}'</code></p>
-  <p>On RHOAI 3.4 the condition is <code>ModelsAsServiceReady</code>. In 3.5, KServe is optional for external-model-only MaaS clusters. Restart <code>maas-ui</code> pods if you change the Gateway hostname later (<code>RHOAIENG-65143</code>).</p>
+<p>The documentation asks for <code>externalModels: true</code> in <code>OdhDashboardConfig</code>. The CRD of a new 3.6.0 installation rejects this key and <code>maasAuthPolicies</code>. Leave both out. External models worked without the flag.</p>
+  </div>
+</details>
+
+<details class="fold info">
+  <summary><span class="s-left"><span class="chev">▸</span><span>After a change of the gateway host name</span></span><span class="s-hint">Details</span></summary>
+  <div class="fold-body">
+<p>Restart the <code>maas-ui</code> pods. They keep the address that they found at startup.</p>
   </div>
 </details>
 </section>
@@ -1107,7 +842,7 @@ curl -sk <span class="t-s">"https://maas.${CLUSTER_DOMAIN}/maas-api/health"</spa
   <label class="check-pill"><input type="checkbox"> Mark done</label>
 </div>
 
-<p class="lede">Deploy the instant CPU simulator (or switch tabs for a real CPU LLM or External Cloud API).</p>
+<p class="lede">Deploy a CPU simulator. It starts in seconds and downloads no weights.</p>
 
 <div class="code"><div class="code-head"><span class="code-label">the model namespace and its labels</span><button class="copy">Copy</button></div><pre><code>oc create namespace llm --dry-run=client -o yaml | oc apply -f -
 
@@ -1117,17 +852,10 @@ oc label namespace llm maas.opendatahub.io/gateway-access=true --overwrite
 <span class="t-c"># Optional: makes llm appear as a Data Science Project in the dashboard</span>
 oc label namespace llm opendatahub.io/dashboard=true --overwrite</code></pre></div>
 
-<div class="tabs" data-tabs="model">
-  <div class="tab-bar">
-    <button type="button" class="tab-btn active" data-tab="m-sim">Example A · CPU Simulator</button>
-    <button type="button" class="tab-btn" data-tab="m-cpu">Example B · Real CPU LLM (Qwen3)</button>
-    <button type="button" class="tab-btn" data-tab="m-ext">Example C · External API</button>
-  </div>
-  <div class="tab-panel active" data-panel="m-sim">
 <details class="fold code-fold">
   <summary><span class="s-left"><span class="chev">▸</span><span>LLMInferenceService — CPU simulator, no weights downloaded</span><span class="s-meta">(64 lines)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
 <div class="code"><div class="code-head"><span class="code-label">LLMInferenceService — CPU simulator, no weights downloaded</span><button class="copy">Copy</button></div><pre><code>oc apply -f - <span class="t-s">&lt;&lt;'EOF'</span>
-<span class="t-k">apiVersion</span>: serving.kserve.io/v1alpha1
+<span class="t-k">apiVersion</span>: serving.kserve.io/v1alpha2
 <span class="t-k">kind</span>: LLMInferenceService
 <span class="t-k">metadata</span>:
   <span class="t-k">name</span>: facebook-opt-125m-simulated
@@ -1191,60 +919,14 @@ oc label namespace llm opendatahub.io/dashboard=true --overwrite</code></pre></d
 oc get llminferenceservice -n llm
 oc get pods -n llm</code></pre></div>
 </details>
-  </div>
-  <div class="tab-panel" data-panel="m-cpu">
-    <details class="fold code-fold">
-  <summary><span class="s-left"><span class="chev">▸</span><span>LLMInferenceService — Qwen3-0.6B on RHEL 9 CPU vLLM (4 CPU / 16Gi)</span><span class="s-meta">(18 lines)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
-<div class="code"><div class="code-head"><span class="code-label">LLMInferenceService — Qwen3-0.6B on RHEL 9 CPU vLLM (4 CPU / 16Gi)</span><button class="copy">Copy</button></div><pre><code>oc apply -f - <span class="t-s">&lt;&lt;'EOF'</span>
-<span class="t-k">apiVersion</span>: serving.kserve.io/v1alpha1
-<span class="t-k">kind</span>: LLMInferenceService
-<span class="t-k">metadata</span>: { <span class="t-k">name</span>: qwen3-0-6b-cpu, <span class="t-k">namespace</span>: llm }
-<span class="t-k">spec</span>:
-  <span class="t-k">model</span>: { <span class="t-k">uri</span>: hf://Qwen/Qwen3-0.6B, <span class="t-k">name</span>: Qwen/Qwen3-0.6B }
-  <span class="t-k">replicas</span>: <span class="t-n">1</span>
-  <span class="t-k">router</span>:
-    <span class="t-k">route</span>: {}
-    <span class="t-k">gateway</span>: { <span class="t-k">refs</span>: [{ <span class="t-k">name</span>: maas-default-gateway, <span class="t-k">namespace</span>: openshift-ingress }] }
-  <span class="t-k">template</span>:
-    <span class="t-k">containers</span>:
-      - <span class="t-k">name</span>: main
-        <span class="t-k">image</span>: registry.redhat.io/rhaiis/vllm-cpu-rhel9:latest
-        <span class="t-k">args</span>: [<span class="t-s">"--model=/mnt/models"</span>, <span class="t-s">"--served-model-name=Qwen/Qwen3-0.6B"</span>, <span class="t-s">"--port=8000"</span>, <span class="t-s">"--max-model-len=2048"</span>, <span class="t-s">"--ssl-certfile=/var/run/kserve/tls/tls.crt"</span>, <span class="t-s">"--ssl-keyfile=/var/run/kserve/tls/tls.key"</span>]
-        <span class="t-k">readinessProbe</span>: { <span class="t-k">httpGet</span>: { <span class="t-k">path</span>: /health, <span class="t-k">port</span>: <span class="t-n">8000</span>, <span class="t-k">scheme</span>: HTTPS }, <span class="t-k">initialDelaySeconds</span>: <span class="t-n">300</span> }
-        <span class="t-k">resources</span>: { <span class="t-k">requests</span>: { <span class="t-k">cpu</span>: <span class="t-s">"4"</span>, <span class="t-k">memory</span>: <span class="t-s">"12Gi"</span> }, <span class="t-k">limits</span>: { <span class="t-k">cpu</span>: <span class="t-s">"6"</span>, <span class="t-k">memory</span>: <span class="t-s">"16Gi"</span> } }
-<span class="t-s">EOF</span></code></pre></div>
-</details>
-  </div>
-  <div class="tab-panel" data-panel="m-ext">
-    <details class="fold code-fold">
-  <summary><span class="s-left"><span class="chev">▸</span><span>ExternalProvider + ExternalModel — govern external Cloud APIs (GA in 3.6)</span><span class="s-meta">(17 lines)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
-<div class="code"><div class="code-head"><span class="code-label">ExternalProvider + ExternalModel — govern external Cloud APIs (GA in 3.6)</span><button class="copy">Copy</button></div><pre><code>oc create secret generic openai-provider-key -n llm --from-literal=api-key=<span class="t-s">"sk-REPLACE-ME"</span>
-oc apply -f - <span class="t-s">&lt;&lt;'EOF'</span>
-<span class="t-k">apiVersion</span>: inference.opendatahub.io/v1alpha1
-<span class="t-k">kind</span>: ExternalProvider
-<span class="t-k">metadata</span>: { <span class="t-k">name</span>: openai-cloud, <span class="t-k">namespace</span>: llm }
-<span class="t-k">spec</span>:
-  <span class="t-k">endpoint</span>: https://api.openai.com
-  <span class="t-k">auth</span>: { <span class="t-k">type</span>: Bearer, <span class="t-k">secretRef</span>: { <span class="t-k">name</span>: openai-provider-key, <span class="t-k">key</span>: api-key } }
----
-<span class="t-k">apiVersion</span>: inference.opendatahub.io/v1alpha1
-<span class="t-k">kind</span>: ExternalModel
-<span class="t-k">metadata</span>: { <span class="t-k">name</span>: gpt-4o-mini-governed, <span class="t-k">namespace</span>: llm }
-<span class="t-k">spec</span>:
-  <span class="t-k">modelName</span>: gpt-4o-mini
-  <span class="t-k">externalProviderRefs</span>:
-    - { <span class="t-k">name</span>: openai-cloud, <span class="t-k">targetModel</span>: gpt-4o-mini, <span class="t-k">apiFormat</span>: openai, <span class="t-k">path</span>: /v1/chat/completions }
-<span class="t-s">EOF</span></code></pre></div>
-</details>
-  </div>
-</div>
 
-<details class="fold info">
-  <summary><span class="s-left"><span class="chev">▸</span><span>Want a real LLM instead? <span class="chip v">verified</span></span></span><span class="s-hint">Details</span></summary>
-  <div class="fold-body">
-<p>The same shape works with <code>Qwen/Qwen3-0.6B</code> on <code>registry.redhat.io/rhaiis/vllm-cpu-rhel9</code> — still no GPU, but it needs roughly 4 CPU and 16Gi, and <code>initialDelaySeconds: 300</code> on the readiness probe. Start with the simulator: if governance is misconfigured, find out in 30 seconds rather than 10 minutes.</p>
-  </div>
-</details>
+<div class="tw"><table>
+<thead><tr><th>Another model</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td>Qwen3.8-27B-INT4 on one GPU</td><td><a href="../guides/gpu-management-runbook.html">Module 02</a>. Publish it with step 07</td></tr>
+<tr><td>A model at a cloud provider or on another cluster</td><td><a href="../guides/external-models-runbook.html">Module 08</a></td></tr>
+</tbody>
+</table></div>
 </section>
 
 <div class="phase-band"><div><div class="pk">Phase 3 of 4 · Govern &amp; Demonstrate</div><div class="pt">Publish Policies, Issue Keys &amp; Prove 429s</div></div><span class="pd">~25 min</span></div>
@@ -1523,12 +1205,12 @@ oc apply -f - <span class="t-s">&lt;&lt;'EOF'</span>
 </div>
 
 <details class="fold warn">
-  <summary><span class="s-left"><span class="chev">▸</span><span>403 vs. 429 &amp; two CRD traps (window regex &amp; priority) <span class="chip d">docs 3.5</span> <span class="chip v">verified</span></span></span><span class="s-hint">Details</span></summary>
+  <summary><span class="s-left"><span class="chev">▸</span><span>403 vs. 429 &amp; two CRD traps (window regex &amp; priority) <span class="chip d">docs 3.6</span> <span class="chip v">verified</span></span></span><span class="s-hint">Details</span></summary>
   <div class="fold-body">
 <ul>
     <li><strong>AuthPolicy without Subscription → <code>429 Too Many Requests</code></strong> (hits <code>gateway-default-deny</code>, zero quota). <strong>Subscription without AuthPolicy → <code>403 Forbidden</code></strong> (no gateway access).</li>
     <li><strong><code>tokenRateLimits[].window</code> forbids <code>d</code>:</strong> Pattern is <code>^[1-9]\d{0,3}(s|m|h)$</code> — write <code>24h</code>, never <code>1d</code>. (Contrast with API key <code>expiresIn</code> in §08, where <code>"90d"</code> is valid.)</li>
-    <li><strong><code>priority</code> vs. <code>inferencePriority</code>:</strong> Official 3.5 scheme is Prod=<code>100</code>, Staging=<code>50</code>, Dev=<code>0</code>, Sandbox=<code>-10</code> for API-key subscription selection; <code>inferencePriority</code> separately sets llm-d scheduler queue priority.</li>
+    <li><strong><code>priority</code> vs. <code>inferencePriority</code>:</strong> The documented scheme is Prod=<code>100</code>, Staging=<code>50</code>, Dev=<code>0</code>, Sandbox=<code>-10</code> for API-key subscription selection; <code>inferencePriority</code> separately sets llm-d scheduler queue priority.</li>
   </ul>
   </div>
 </details>
@@ -1564,9 +1246,9 @@ oc get tokenratelimitpolicy,httproute -n llm</code></pre></div>
   <label class="check-pill"><input type="checkbox"> Mark done</label>
 </div>
 
-<p class="lede">Mint, search, and revoke subscription-bound API keys via REST API or the RHOAI 3.5 Dashboard.</p>
+<p class="lede">Mint, search, and revoke subscription-bound API keys via the REST API or the OpenShift AI dashboard.</p>
 <details class="fold ok">
-  <summary><span class="s-left"><span class="chev">▸</span><span>Self-service UI in OpenShift AI 3.5 Dashboard <span class="chip d">docs 3.5</span></span></span><span class="s-hint">Details</span></summary>
+  <summary><span class="s-left"><span class="chev">▸</span><span>Self-service in the OpenShift AI dashboard <span class="chip d">docs 3.6</span></span></span><span class="s-hint">Details</span></summary>
   <div class="fold-body">
 <p>Go to <strong>Gen AI studio → AI asset endpoints</strong> (click <em>View</em> on a MaaS model) for 1-hour temporary keys, or <strong>Gen AI studio → API keys</strong> (with <em>API keys</em> &amp; <em>Subscriptions</em> tabs). Keys snapshot group membership at creation time.</p>
   </div>
@@ -1671,7 +1353,8 @@ curl -sk <span class="t-s">"${HOST}/maas-api/v1/api-keys/${KEY_ID}"</span> \
 curl -sk -X DELETE <span class="t-s">"${HOST}/maas-api/v1/api-keys/${KEY_ID}"</span> \
   -H <span class="t-s">"Authorization: Bearer $(oc whoami -t)"</span> | jq
 
-<span class="t-c"># The revoked key must now fail at the gateway (live-verified: HTTP 403 on both /v1/models and /maas-api/v1/models).</span>
+<span class="t-c"># The gateway keeps a key check for about 60 seconds. After that the revoked key returns 403.</span>
+sleep 60
 curl -sk -o /dev/null -w <span class="t-s">'revoked key -> HTTP %{http_code}\n'</span> \
   <span class="t-s">"${HOST}/v1/models"</span> -H <span class="t-s">"Authorization: Bearer ${API_KEY}"</span>
 
@@ -1850,17 +1533,17 @@ oc exec -n kuadrant-system statefulset/redis -- \
   <label class="check-pill"><input type="checkbox"> Mark done</label>
 </div>
 
-<p class="lede">Surface token usage and 429s in RHOAI Perses dashboards with CSV showback export.</p>
+<p class="lede">See tokens, requests and rejected requests for each user, subscription and model.</p>
 
 <figure class="arch-fig" data-diag="d3">
   <div class="arch-head">
     <div>
       <span class="arch-kicker">Observability · §10</span>
-      <div class="arch-title">Token Showback vs. Optional Usage Logs</div>
+      <div class="arch-title">Usage Logs and Metrics</div>
     </div>
     <div class="arch-legend">
-      <span><i style="background:#3e8635"></i>Core Metrics (Recommended)</span>
-      <span><i style="background:#a35200"></i>Optional Logs (LokiStack)</span>
+      <span><i style="background:#3e8635"></i>Metrics (Prometheus)</span>
+      <span><i style="background:#a35200"></i>Usage logs (Loki)</span>
     </div>
   </div>
   <div class="arch-canvas">
@@ -1878,7 +1561,7 @@ oc exec -n kuadrant-system statefulset/redis -- \
       <g class="diag-node" tabindex="0" data-diag="d3" data-node="o-tenant">
         <rect x="14" y="18" width="192" height="68" rx="9" fill="#1b0d33" stroke="#ee0000" stroke-width="1.8"/>
         <text x="110" y="48" text-anchor="middle" class="svg-dark-title">MaasTenantConfig</text>
-        <text x="110" y="68" text-anchor="middle" class="svg-dark-mono">captureUser: true</text>
+        <text x="110" y="68" text-anchor="middle" class="svg-dark-mono">logs.captureUser</text>
       </g>
 
       <g class="diag-node" tabindex="0" data-diag="d3" data-node="o-counters">
@@ -1895,14 +1578,14 @@ oc exec -n kuadrant-system statefulset/redis -- \
 
       <g class="diag-node" tabindex="0" data-diag="d3" data-node="o-perses">
         <rect x="716" y="18" width="190" height="68" rx="9" fill="var(--surface)" stroke="#1b0d33" stroke-width="1.6"/>
-        <text x="811" y="48" text-anchor="middle" class="svg-box-t">Perses Usage Tab</text>
-        <text x="811" y="68" text-anchor="middle" class="svg-box-s">Showback · CSV</text>
+        <text x="811" y="48" text-anchor="middle" class="svg-box-t">Perses Models Tab</text>
+        <text x="811" y="68" text-anchor="middle" class="svg-box-s">Live metrics</text>
       </g>
 
       <!-- Bottom Row: Optional Logs -->
       <g class="diag-node" tabindex="0" data-diag="d3" data-node="o-logflag">
         <rect x="14" y="114" width="192" height="66" rx="9" fill="var(--warn-soft)" stroke="#a35200" stroke-dasharray="4 2"/>
-        <text x="110" y="143" text-anchor="middle" class="svg-box-t" style="fill:var(--warn-deep)">usageLogging: true</text>
+        <text x="110" y="143" text-anchor="middle" class="svg-box-t" style="fill:var(--warn-deep)">DSCI usageLogs</text>
         <text x="110" y="162" text-anchor="middle" class="svg-box-s">Optional</text>
       </g>
 
@@ -1914,13 +1597,13 @@ oc exec -n kuadrant-system statefulset/redis -- \
 
       <g class="diag-node" tabindex="0" data-diag="d3" data-node="o-loki">
         <rect x="482" y="114" width="192" height="66" rx="9" fill="var(--surface)" stroke="#a35200" stroke-dasharray="4 2"/>
-        <text x="578" y="143" text-anchor="middle" class="svg-box-t">External LokiStack</text>
-        <text x="578" y="162" text-anchor="middle" class="svg-box-s">Not Bundled</text>
+        <text x="578" y="143" text-anchor="middle" class="svg-box-t">LokiStack</text>
+        <text x="578" y="162" text-anchor="middle" class="svg-box-s">S3 storage</text>
       </g>
 
       <g class="diag-node" tabindex="0" data-diag="d3" data-node="o-logdash">
         <rect x="716" y="114" width="190" height="66" rx="9" fill="var(--surface)" stroke="#a35200" stroke-dasharray="4 2"/>
-        <text x="811" y="143" text-anchor="middle" class="svg-box-t">Log Dashboards</text>
+        <text x="811" y="143" text-anchor="middle" class="svg-box-t">Usage · My Usage</text>
         <text x="811" y="162" text-anchor="middle" class="svg-box-s">dashboard-4 / 5</text>
       </g>
 
@@ -1936,13 +1619,13 @@ oc exec -n kuadrant-system statefulset/redis -- \
   </div>
   <div class="diag-inspector" id="insp-d3">
     <span class="di-tag">Interactive Diagram</span>
-    <span class="di-text">Hover or click any stage above to inspect PromQL labels, the captureUser fix, or LokiStack requirements.</span>
+    <span class="di-text">Hover or click any stage above to see what it does.</span>
   </div>
 </figure>
 
 
 <details class="fold stop">
-  <summary><span class="s-left"><span class="chev">▸</span><span>There are two separate Perses UIs. Do not confuse them. <span class="chip v">verified</span></span></span><span class="s-hint">Details</span></summary>
+  <summary><span class="s-left"><span class="chev">▸</span><span>There are two Perses consoles <span class="chip v">verified</span></span></span><span class="s-hint">Details</span></summary>
   <div class="fold-body">
 <div class="tw"><table>
   <thead><tr><th></th><th>OpenShift console</th><th>RHOAI console</th></tr></thead>
@@ -1953,321 +1636,153 @@ oc exec -n kuadrant-system statefulset/redis -- \
   <tr><td>Finds dashboards by</td><td>Namespace + RBAC</td><td>Name prefix <code>dashboard-</code></td></tr>
   </tbody>
   </table></div>
-  <p><strong>The MaaS dashboards use the RHOAI one.</strong> The Cluster Observability Operator is installed only to supply the Perses CRDs that the RHOAI operator consumes — you do <em>not</em> apply a <code>UIPlugin</code> CR to get MaaS dashboards.</p>
+  <p><strong>The MaaS dashboards use the RHOAI one.</strong> You don't need a <code>UIPlugin</code> for them.</p>
   </div>
 </details>
 
-<h3>Turn it on</h3>
-<details class="fold code-fold">
-  <summary><span class="s-left"><span class="chev">▸</span><span>three patches — then the operator does the rest</span><span class="s-meta">(24 lines)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
-<div class="code"><div class="code-head"><span class="code-label">three patches — then the operator does the rest</span><button class="copy">Copy</button></div><pre><code><span class="t-c"># 1. The RHOAI monitoring stack (COO MonitoringStack under the hood)</span>
-oc patch dsci default-dsci --type=merge -p <span class="t-s">'{
-  "spec": { "monitoring": {
-    "namespace": "redhat-ods-monitoring",
-    "metrics": { "replicas": 1, "storage": { "size": "5Gi", "retention": "90d" } }
-  }}
-}'</span>
+<h3>Turn on usage logs</h3>
 
-<span class="t-c"># 2. Tenant telemetry. Without this, limits are still enforced but nothing</span>
-<span class="t-c">#    is attributed — budgets work while dashboards stay empty.</span>
-oc patch maastenantconfig default-tenant -n models-as-a-service --type=merge -p <span class="t-s">'{
+<p>OpenShift AI 3.6 builds the <strong>Usage</strong> and <strong>My Usage</strong> dashboards from logs in Loki. Module 00 installed the Loki, OpenTelemetry and Cluster Observability operators.</p>
+
+<details class="fold code-fold">
+  <summary><span class="s-left"><span class="chev">▸</span><span>usage-logs-s3.yaml: bucket, and Secret for Loki</span><span class="s-meta">(from guide/manifests)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
+<div class="code"><div class="code-head"><span class="code-label">usage-logs-s3.yaml: bucket, and Secret for Loki</span><button class="copy">Copy</button></div><pre><code>%%MANIFEST:maas/usage-logs-s3.yaml%%</code></pre></div>
+</details>
+
+<details class="fold code-fold">
+  <summary><span class="s-left"><span class="chev">▸</span><span>usage-logs-tls.yaml: certificate trust</span><span class="s-meta">(from guide/manifests)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
+<div class="code"><div class="code-head"><span class="code-label">usage-logs-tls.yaml: certificate trust</span><button class="copy">Copy</button></div><pre><code>%%MANIFEST:maas/usage-logs-tls.yaml%%</code></pre></div>
+</details>
+
+<details class="fold code-fold">
+  <summary><span class="s-left"><span class="chev">▸</span><span>Turn on usage logs</span><span class="s-meta">(28 lines)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
+<div class="code"><div class="code-head"><span class="code-label">Turn on usage logs</span><button class="copy">Copy</button></div><pre><code><span class="t-c"># 1. Bucket and credentials</span>
+oc apply -f manifests/maas/usage-logs-s3.yaml
+oc -n redhat-ods-monitoring wait --for=condition=Complete job/usage-logs-s3-setup --timeout=5m
+
+<span class="t-c"># 2. Usage logs in the monitoring stack. Module 00 already turned on metrics.</span>
+oc patch dscinitialization default-dsci --type=merge -p '{
+  "spec": { "monitoring": { "usageLogs": {
+    "size": "1x.demo",
+    "storage": {
+      "type": "s3",
+      "secretName": "maas-usage-logs-s3",
+      "storageClassName": "ocs-storagecluster-ceph-rbd"
+    }
+  }}}
+}'
+
+<span class="t-c"># 3. What each log record contains</span>
+oc patch maastenantconfig default-tenant -n models-as-a-service --type=merge -p '{
   "spec": { "telemetry": {
     "enabled": true,
-    "metrics": {
-      "captureModelUsage": true,
-      "captureOrganization": true,
-      "captureUser": false,
-      "captureGroup": false
-    }
+    "logs": { "captureOrganization": true, "captureUser": true }
   }}
-}'</span>
+}'
 
-<span class="t-c"># 3. Optional: per-request usage logs (GA in 3.6)</span>
-oc patch configs.maas.opendatahub.io default --type=merge -p <span class="t-s">'{"spec":{"usageLogging":true}}'</span></code></pre></div>
+<span class="t-c"># 4. Trust for the ODF certificate, and the connection of the Usage dashboard</span>
+oc -n redhat-ods-monitoring wait --for=create \
+  lokistack/data-science-usage-logs-lokistack persesdatasource/usage-logs-all --timeout=5m
+oc apply --server-side --field-manager=poc-guide -f manifests/maas/usage-logs-tls.yaml</code></pre></div>
 </details>
 
 <details class="fold warn">
-  <summary><span class="s-left"><span class="chev">▸</span><span><code>captureUser</code> and <code>captureGroup</code> are off by default for good reasons <span class="chip v">verified</span></span></span><span class="s-hint">Details</span></summary>
+  <summary><span class="s-left"><span class="chev">▸</span><span>User names in logs are personal data <span class="chip d">docs 3.6</span></span></span><span class="s-hint">Details</span></summary>
   <div class="fold-body">
-<p>Per-user labels carry GDPR implications, and group labels are high cardinality. Turn <code>captureUser</code> on for a demo if you want per-user attribution, but raise the privacy question with the customer rather than leaving it implicit.</p>
+<p><code>captureUser</code> is off by default. Without it, <strong>My Usage</strong> stays empty and <strong>Usage</strong> can't show users. Agree with the customer before you turn it on.</p>
   </div>
 </details>
+
+<details class="fold warn">
+  <summary><span class="s-left"><span class="chev">▸</span><span>Loki rejects the ODF certificate <span class="chip v">verified</span></span></span><span class="s-hint">Details</span></summary>
+  <div class="fold-body">
+<p>Without <code>usage-logs-tls.yaml</code>, Loki reports <code>x509: certificate signed by unknown authority</code>. The pods look healthy, but queries take up to 47 seconds and nothing reaches the bucket. The DSCInitialization has no field for a certificate authority. The operator kept the field when we added it to the <code>LokiStack</code>.</p>
+  </div>
+</details>
+
+<details class="fold warn">
+  <summary><span class="s-left"><span class="chev">▸</span><span>Keep <code>usageLogging</code> on <code>false</code> <span class="chip d">docs 3.6</span></span></span><span class="s-hint">Details</span></summary>
+  <div class="fold-body">
+<p><code>usageLogging</code> in <code>configs.maas.opendatahub.io/default</code> belongs to 3.5. After an upgrade, set it to <code>false</code> before you turn on <code>usageLogs</code>. <code>usageMetricsDashboard</code> brings back the older dashboard with Prometheus data, and is off by default.</p>
+  </div>
+</details>
+
+<h3>Check the result</h3>
+
+<div class="code"><div class="code-head"><span class="code-label">wait for Loki and the dashboards</span><button class="copy">Copy</button></div><pre><code>oc -n redhat-ods-monitoring wait --for=condition=Ready \
+  lokistack/data-science-usage-logs-lokistack --timeout=10m
+oc get dscinitialization default-dsci -o jsonpath='
+UsageLogsCollectorAvailable = {.status.conditions[?(@.type=="UsageLogsCollectorAvailable")].status}
+PersesAvailable             = {.status.conditions[?(@.type=="PersesAvailable")].status}
+'
+oc -n redhat-ods-monitoring get persesdashboard | grep usage
+<span class="t-c"># dashboard-4-maas-usage-logs-admin   Usage, for cluster administrators</span>
+<span class="t-c"># dashboard-5-maas-usage-logs         My Usage, for everyone else</span></code></pre></div>
+
+<p>Send a few requests as in step 09, then open <strong>Observe &amp; monitor → Dashboard</strong> and select <strong>Usage</strong>. Only requests that arrive after this step appear.</p>
 
 <details class="fold code-fold">
-  <summary><span class="s-left"><span class="chev">▸</span><span>confirm the dashboard prerequisites</span><span class="s-meta">(12 lines)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
-<div class="code"><div class="code-head"><span class="code-label">confirm the dashboard prerequisites</span><button class="copy">Copy</button></div><pre><code><span class="t-c"># The nav entry needs BOTH conditions True, plus the feature flag.</span>
-oc get dsci default-dsci -o jsonpath=<span class="t-s">'
-MonitoringReady  = {.status.conditions[?(@.type=="MonitoringReady")].status}
-PersesAvailable  = {.status.conditions[?(@.type=="PersesAvailable")].status}
-'</span>
+  <summary><span class="s-left"><span class="chev">▸</span><span>Query your own usage from the command line</span><span class="s-meta">(8 lines)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
+<div class="code"><div class="code-head"><span class="code-label">Query your own usage from the command line</span><button class="copy">Copy</button></div><pre><code>AI_HOST=$(oc -n openshift-ingress get route data-science-gateway -o jsonpath='{.spec.host}')
+LOKI="https://$AI_HOST/perses/api/proxy/projects/redhat-ods-monitoring/datasources"
 
-oc get odhdashboardconfig odh-dashboard-config -n redhat-ods-applications \
-  -o jsonpath=<span class="t-s">'{.spec.dashboardConfig.observabilityDashboard}{"\n"}'</span>
-<span class="t-c"># defaults to true; if false, patch it to true</span>
-
-<span class="t-c"># the dashboards the operator creates for you</span>
-oc get persesdashboard -A</code></pre></div>
+<span class="t-c"># Your own tokens per model and subscription in the last hour</span>
+curl -fsSG "$LOKI/usage-logs-multi-tenancy/loki/api/v1/query" \
+  -H "Authorization: Bearer $(oc whoami -t)" \
+  --data-urlencode 'query=sum by (user_id, model, subscription) (sum_over_time({service_name="models-as-a-service"} | unwrap tokens_total [1h]))' |
+  jq -r '.data.result[] | [.metric.user_id, .metric.model, .metric.subscription, .value[1]] | @tsv'</code></pre></div>
 </details>
 
-<details class="fold info">
-  <summary><span class="s-left"><span class="chev">▸</span><span>What gets created automatically <span class="chip v">verified</span></span></span><span class="s-hint">Details</span></summary>
-  <div class="fold-body">
-<p>You write no dashboard YAML. The operator creates the <code>TelemetryPolicy</code>, the Istio telemetry objects, the collector and the dashboards themselves — <code>dashboard-3-maas-usage-admin</code> (metrics), plus <code>dashboard-4-maas-usage-logs-admin</code> and <code>dashboard-5-maas-usage-logs</code> when usage logging is on. Open them at <em>Observe &amp; monitor → Dashboard</em> in the RHOAI console.</p>
-  <p>Users with cluster metrics access see the <code>-admin</code> variants; everyone else sees the user-scoped ones. That is the dashboard's own RBAC, not something you configure.</p>
-  </div>
-</details>
-
-<h3>The metrics, and how to query them</h3>
 <div class="tw"><table>
-<thead><tr><th>Metric</th><th>Labels</th><th>Use</th></tr></thead>
+<thead><tr><th>Field in the log</th><th>Content</th></tr></thead>
 <tbody>
-<tr><td><code>authorized_hits_total</code></td><td><code>user</code>, <code>subscription</code>, <code>model</code></td><td><strong>Tokens consumed</strong> — the billing metric</td></tr>
-<tr><td><code>authorized_calls_total</code></td><td><code>user</code>, <code>subscription</code></td><td>Requests allowed</td></tr>
-<tr><td><code>limited_calls_total</code> <span class="chip v">verified</span></td><td><code>user</code>, <code>subscription</code></td><td>Requests rejected (HTTP 429) — confirmed on live Prometheus/Thanos</td></tr>
-<tr><td><code>maas_api_http_requests_total</code> <span class="chip d">docs 3.5</span></td><td><code>tenant_name</code>, <code>status</code></td><td>Per-tenant control-plane rate &amp; errors (also <code>maas_api_key_validation_total</code>)</td></tr>
+<tr><td><code>user_id</code>, <code>organization_id</code></td><td>Who sent the request. Controlled by <code>captureUser</code> and <code>captureOrganization</code></td></tr>
+<tr><td><code>subscription</code>, <code>key_name</code>, <code>cost_center</code></td><td>What to charge it to</td></tr>
+<tr><td><code>model</code></td><td>Name that the model server reports. For an external model it can differ from the name in MaaS</td></tr>
+<tr><td><code>tokens_total</code>, <code>tokens_prompt</code>, <code>tokens_completion</code></td><td>Tokens of one request</td></tr>
+<tr><td><code>response_type</code></td><td><code>hit</code>, <code>rate_limit</code> or <code>error</code></td></tr>
 </tbody>
 </table></div>
 
-<details class="fold stop">
-  <summary><span class="s-left"><span class="chev">▸</span><span>Three things that silently return no data <span class="chip v">verified</span></span></span><span class="s-hint">Details</span></summary>
+<details class="fold info">
+  <summary><span class="s-left"><span class="chev">▸</span><span>For showback, not for invoices <span class="chip d">docs 3.6</span></span></span><span class="s-hint">Details</span></summary>
   <div class="fold-body">
-<ul>
-    <li><strong>Query the <code>_total</code> names.</strong> Limitador declares the counters without the suffix, but they are stored with it. Panels that omit <code>_total</code> return nothing.</li>
-    <li><strong><code>model</code> exists only on <code>authorized_hits</code>.</strong> The other two carry <code>user</code> and <code>subscription</code> only, because the gateway's Wasm shim does not pass response-body context to them. Per-model panels built on <code>authorized_calls_total</code> will be empty.</li>
-    <li><strong>The identity labels are injected, not native.</strong> A Kuadrant <code>TelemetryPolicy</code> maps <code>user</code>, <code>subscription</code>, <code>model</code>, <code>organization_id</code> and <code>cost_center</code> onto the metrics. Before RHOAI 3.4.4 the last two must be omitted.</li>
-  </ul>
+<p>The logs are kept for 30 days by default. Red Hat positions these dashboards for internal showback. For billing, connect an external metering system.</p>
   </div>
 </details>
 
+<h3>Metrics in Prometheus</h3>
+
+<div class="tw"><table>
+<thead><tr><th>Metric</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td><code>authorized_hits_total</code></td><td>Tokens. The only one of the three with a <code>model</code> label</td></tr>
+<tr><td><code>authorized_calls_total</code></td><td>Requests that passed</td></tr>
+<tr><td><code>limited_calls_total</code></td><td>Requests that a token limit rejected with 429</td></tr>
+<tr><td><code>maas_api_http_requests_total</code></td><td>Requests to the key and model API for each <code>tenant_name</code></td></tr>
+</tbody>
+</table></div>
+
 <details class="fold code-fold">
-  <summary><span class="s-left"><span class="chev">▸</span><span>PromQL worth showing a customer</span><span class="s-meta">(14 lines)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
-<div class="code"><div class="code-head"><span class="code-label">PromQL worth showing a customer</span><button class="copy">Copy</button></div><pre><code><span class="t-c"># total tokens consumed in the selected range</span>
-sum(increase(authorized_hits_total{user!=""}[$__range])) or vector(0)
+  <summary><span class="s-left"><span class="chev">▸</span><span>PromQL examples</span><span class="s-meta">(9 lines)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
+<div class="code"><div class="code-head"><span class="code-label">PromQL examples</span><button class="copy">Copy</button></div><pre><code><span class="t-c"># Tokens for each subscription and model</span>
+sum by (subscription, model) (increase(authorized_hits_total[1h]))
 
-<span class="t-c"># tokens broken down by who, which plan, which model — the chargeback view</span>
-round(sum by (user, subscription, model) (
-  increase(authorized_hits_total{user!=""}[$__range])
-))
+<span class="t-c"># Share of requests that a token limit rejected</span>
+sum(rate(limited_calls_total[5m])) / (sum(rate(authorized_calls_total[5m])) + sum(rate(limited_calls_total[5m])))
 
-<span class="t-c"># what share of traffic is being rate-limited</span>
-(sum(limited_calls_total) / (sum(authorized_calls_total) + sum(limited_calls_total))) or vector(0)
-
-<span class="t-c"># RHOAI 3.5 per-tenant maas-api request &amp; 5xx error rates</span>
-rate(maas_api_http_requests_total{tenant_name=<span class="t-s">"models-as-a-service"</span>}[5m])
-sum by (tenant_name) (rate(maas_api_http_requests_total{status=~<span class="t-s">"5.."</span>}[5m]))</code></pre></div>
+<span class="t-c"># Request and error rate of maas-api for each tenant</span>
+sum by (tenant_name) (rate(maas_api_http_requests_total[5m]))
+sum by (tenant_name) (rate(maas_api_http_requests_total{status=~"5.."}[5m]))</code></pre></div>
 </details>
 
 <details class="fold warn">
-  <summary><span class="s-left"><span class="chev">▸</span><span>Known gaps to mention before a customer finds them <span class="chip v">verified</span></span></span><span class="s-hint">Details</span></summary>
+  <summary><span class="s-left"><span class="chev">▸</span><span>Edit the tenant, not the generated policy <span class="chip v">verified</span></span></span><span class="s-hint">Details</span></summary>
   <div class="fold-body">
-<ul>
-    <li><strong>No input/output token split.</strong> The rate-limit policy sends a single total; the response body has <code>prompt_tokens</code> and <code>completion_tokens</code>, but the shim does not split them.</li>
-    <li><strong>Rate-limited requests are missing from Istio metrics</strong>, because the Wasm filter short-circuits the request. Count them with <code>limited_calls_total</code> instead.</li>
-    <li><strong>Authorino emits no per-identity metrics.</strong> It identifies the caller for Limitador but its own metrics carry no user, org, model or token labels.</li>
-    <li><strong>Showback, not billing-grade invoicing (3.5 §1.18):</strong> Use Limitador directly or the 3.5 Dev Preview External Metering BBR Webhook for commercial billing.</li>
-  </ul>
+<p>The MaaS controller writes the <code>TelemetryPolicy</code> from <code>MaasTenantConfig</code>. It overwrites manual changes to the policy.</p>
   </div>
 </details>
-
-<details class="fold stop" id="fix-captureuser">
-  <summary><span class="s-left"><span class="chev">▸</span><span>Deep Dive · Fixing dashboards that show zero (<code>captureUser: false</code>) <span class="chip v">verified</span></span></span><span class="s-hint">Expand fix</span></summary>
-  <div class="fold-body">
-<p>The single most common post-§10 surprise: <code>authorized_hits_total</code> and <code>authorized_calls_total</code> have real values, rate limiting visibly works, and the Perses dashboards — both <code>dashboard-3-maas-usage-admin</code> and the same content embedded in the RHOAI console's <em>Usage</em> tab — still show <strong>0</strong> or empty panels.</p>
-
-<div class="mini-note stop">
-  <h5>Root cause: every panel filters on <code>user!=""</code>, and <code>captureUser</code> defaults to <code>false</code> <span class="chip v">verified</span></h5>
-  <p>Look again at the PromQL above: <code>sum by (user, subscription, model) (increase(authorized_hits_total{user!=""}[$__range]))</code>. In PromQL, <code>label!=""</code> excludes any series where that label was never set at all — it is not "label is an empty string". If <code>MaasTenantConfig.spec.telemetry.metrics.captureUser</code> is <code>false</code> (the shipped default, see the three-patches block above), the Kuadrant <code>TelemetryPolicy</code> the MaaS controller generates never attaches a <code>user</code> label to the metric. Every panel built around <code>user!=""</code> then matches <strong>zero series</strong>, forever — independent of how much real traffic goes through the gateway.</p>
-</div>
-
-<div class="code"><div class="code-head"><span class="code-label">confirm the gap before you patch anything</span><button class="copy">Copy</button></div><pre><code><span class="t-c"># 1. the raw counter has data...</span>
-oc exec -n redhat-ods-monitoring statefulset/prometheus-data-science-monitoringstack \
-  -c prometheus -- sh -c <span class="t-s">"curl -sk 'https://localhost:9090/api/v1/query?query=authorized_hits_total'"</span> \
-  | jq <span class="t-s">'.data.result | length'</span>
-
-<span class="t-c"># 2. ...but none of it carries a "user" label</span>
-oc exec -n redhat-ods-monitoring statefulset/prometheus-data-science-monitoringstack \
-  -c prometheus -- sh -c <span class="t-s">'curl -sk --data-urlencode "query=authorized_hits_total{user!=\"\"}" https://localhost:9090/api/v1/query'</span> \
-  | jq <span class="t-s">'.data.result | length'</span>
-<span class="t-c"># 0 confirms the gap</span>
-
-<span class="t-c"># 3. the generated TelemetryPolicy is missing "user"</span>
-oc get telemetrypolicy maas-telemetry -n openshift-ingress \
-  -o jsonpath=<span class="t-s">'{.spec.metrics.default.labels}{"\n"}'</span>
-
-<span class="t-c"># 4. the tenant config confirms why</span>
-oc get maastenantconfig default-tenant -n models-as-a-service \
-  -o jsonpath=<span class="t-s">'{.spec.telemetry.metrics}{"\n"}'</span></code></pre></div>
-
-<div class="mini-note ok">
-  <h5>The fix — flip the documented flag, not the generated object <span class="chip v">verified</span></h5>
-  <p>§10's own three-patches block already shows the right patch; the gap on this cluster was simply that it had never been applied with <code>true</code>. Re-run it:</p>
-</div>
-
-<div class="code"><div class="code-head"><span class="code-label">turn on per-user attribution</span><button class="copy">Copy</button></div><pre><code>oc patch maastenantconfig default-tenant -n models-as-a-service --type=merge -p <span class="t-s">'{
-  "spec": { "telemetry": { "metrics": { "captureUser": true } } }
-}'</span>
-
-<span class="t-c"># the maas-controller regenerates the TelemetryPolicy from this flag —</span>
-<span class="t-c"># give it a few seconds, then confirm the label landed</span>
-sleep 15
-oc get telemetrypolicy maas-telemetry -n openshift-ingress \
-  -o jsonpath=<span class="t-s">'{.spec.metrics.default.labels.user}{"\n"}'</span></code></pre></div>
-
-<div class="mini-note warn">
-  <h5>Do not hand-edit the TelemetryPolicy directly <span class="chip v">verified</span></h5>
-  <p>It is owned by <code>Config/default</code> (its <code>ownerReferences</code> confirms this) and generated from <code>MaasTenantConfig.spec.telemetry</code> — the same pattern as §04's Limitador warning and §07's TokenRateLimitPolicy warning. A manual <code>oc patch telemetrypolicy</code> appears to work immediately — Kuadrant reconciles and enforces whatever is on the object — but it is not the source of truth. The next time the MaaS controller reconciles the tenant config it can silently overwrite a hand-edited object back to the <code>captureUser: false</code> shape. Patch <code>MaasTenantConfig</code>, not the generated policy, so the fix survives reconciliation.</p>
-</div>
-
-<div class="code"><div class="code-head"><span class="code-label">prove it end to end</span><button class="copy">Copy</button></div><pre><code><span class="t-c"># send a few requests through the gateway as usual (§09), then wait one</span>
-<span class="t-c"># scrape + export cycle — a brand-new series' first sample always shows</span>
-<span class="t-c"># increase() == 0, because there is nothing yet to diff against.</span>
-sleep 60
-
-oc exec -n redhat-ods-monitoring statefulset/prometheus-data-science-monitoringstack \
-  -c prometheus -- sh -c <span class="t-s">'curl -sk --data-urlencode "query=round(sum by (user, subscription, model) (increase(authorized_hits_total{user!=\"\"}[15m])))" https://localhost:9090/api/v1/query'</span> | jq
-<span class="t-c"># expect a non-zero vector now, e.g.:</span>
-<span class="t-c"># {"model":"facebook/opt-125m","subscription":"simulator-free","user":"kube:admin"} => 996</span></code></pre></div>
-
-<div class="mini-note">
-  <h5>Only new traffic gets the label — history does not get rewritten <span class="chip v">verified</span></h5>
-  <p>Prometheus series identity is fixed by the full label set at scrape time. Flipping <code>captureUser</code> does not relabel history — requests sent before the fix stay in a series with no <code>user</code> label; requests sent after land in a new series that has one. Dashboards show a step change at the moment of the fix, not backfilled history. For a demo, send a fresh burst of traffic after the patch rather than relying on whatever you generated earlier in §09.</p>
-</div>
-
-<div class="mini-note ok">
-  <h5>Independently re-verified, with the manual workaround removed first <span class="chip v">verified</span></h5>
-  <p>To make sure the fix above is the real mechanism and not an artifact of an ad-hoc edit, we deliberately removed a hand-patched <code>user</code> label from the live <code>TelemetryPolicy</code> first (confirming the dashboard gap re-opened), then applied <em>only</em> the <code>captureUser: true</code> patch above with nothing else touched:</p>
-  <ul>
-    <li>The MaaS controller reacted within <strong>5 seconds</strong> and regenerated <code>TelemetryPolicy.spec.metrics.default.labels.user</code> on its own — with the cleaner expression <code>auth.identity.userid</code> (no manual <code>has()</code> guard needed).</li>
-    <li><code>MaasTenantConfig/default-tenant</code>'s <code>Ready</code> condition and the <code>TelemetryPolicy</code>'s own <code>Accepted</code>/<code>Enforced</code> conditions all stayed <code>True</code> throughout — no degraded reconciliation.</li>
-    <li>Fresh traffic sent after the patch produced <code>authorized_hits_total{user="admin",subscription="maas-test",model="qwen3-8b-fp8-dynamic"}</code> with a real, incrementing value, and the exact dashboard PromQL (<code>round(sum by (user,subscription,model)(increase(authorized_hits_total{user!=""}[15m])))</code>) returned a non-zero result (<code>232</code>) against the live Thanos querier that backs <code>dashboard-3-maas-usage-admin</code>.</li>
-  </ul>
-  <p>This confirms <code>captureUser</code> is sufficient on its own — the earlier manual <code>TelemetryPolicy</code> patch was never necessary, and shouldn't be used going forward.</p>
-</div>
-  </div>
-</details>
-
-<details class="fold ok" id="enable-logging">
-  <summary><span class="s-left"><span class="chev">▸</span><span>Minimal Usage Logging · <code>LokiStack/usage</code> (<code>1x.demo</code> + NooBaa S3) <span class="chip v">verified</span> <span class="chip v">GA in 3.6</span></span></span><span class="s-hint">Expand full guide</span></summary>
-  <div class="fold-body">
-<p>Enabling <code>usageLogging: true</code> turns on per-request structured access logs (<code>EnvoyFilter/maas-model-access-logs</code> → <code>OpenTelemetryCollector/usage-logs</code> → <code>LokiStack/usage</code>), powering <code>dashboard-4-maas-usage-logs-admin</code> and <code>dashboard-5-maas-usage-logs</code> (multi-tenant). <strong>Live-validated 2026-12-01</strong> with minimal <code>size: 1x.demo</code> LokiStack + NooBaa S3 on RHOAI 3.5.4 + Loki Operator 6.7.0 + OTel Operator 0.158.0 (OpenShift Logging Operator is <em>not</em> needed; Loki Operator auto-creates <code>usage-gateway-ca-bundle</code> and MaaS auto-provisions collector RBAC).</p>
-<div class="mini-note ok">
-  <h5>Minimal footprint (<code>1x.demo</code> + 7d retention) <span class="chip v">verified</span></h5>
-  <p>Name the <code>LokiStack</code> literally <code>usage</code> in <code>redhat-ods-monitoring</code> so the generated Service matches <code>usage-gateway-http.redhat-ods-monitoring.svc:8080/api/logs/v1/application/otlp</code>. Use <code>size: 1x.demo</code> (single replica per component) for resource-constrained PoCs.</p>
-</div>
-<div class="mini-note warn">
-  <h5>RHOAI 3.6 Managed Usage Logs &amp; Perses <code>usage-logs-all-secret</code> 404 Fix <span class="chip v">verified 3.6</span></h5>
-  <p>On RHOAI 3.6, usage logging is managed via <code>DSCInitialization.spec.monitoring.usageLogs</code> (creating <code>LokiStack/data-science-usage-logs-lokistack</code>). If Observability shows <code>Loki query_range error: 404 Not Found — secret &quot;usage-logs-all-secret&quot; doesn&#39;t exist</code> or Loki fails TLS against NooBaa S3:</p>
-  <ol>
-    <li>Provision an ODF NooBaa <code>ObjectBucketClaim</code> (<code>rhoai-usage-logs-obc</code>) and create <code>Secret/rhoai-usage-logs-s3</code> in <code>redhat-ods-monitoring</code> with <code>endpoint: http://s3.openshift-storage.svc:80</code> (HTTP makes Loki render <code>insecure: true</code> and avoids NooBaa Service CA TLS verification failures).</li>
-    <li>Enable <code>DSCInitialization.spec.monitoring.usageLogs</code> (<code>managementState: Managed</code>, <code>size: 1x.demo</code>, referencing <code>rhoai-usage-logs-s3</code>), ensure Perses datasource secret <code>usage-logs-all-secret</code> is provisioned, and set <code>MaasTenantConfig/default-tenant</code> <code>spec.telemetry.logs.captureUser: true</code>.</li>
-  </ol>
-</div>
-<div class="code"><div class="code-head"><span class="code-label">1. Provision NooBaa S3 bucket, service-ca bundle &amp; Loki S3 Secret</span><button class="copy">Copy</button></div><pre><code><span class="t-c"># Provision on-cluster S3 bucket via ODF/NooBaa (or substitute your own S3 bucket)</span>
-oc apply -f - <span class="t-s">&lt;&lt;'EOF'</span>
-<span class="t-k">apiVersion</span>: objectbucket.io/v1alpha1
-<span class="t-k">kind</span>: ObjectBucketClaim
-<span class="t-k">metadata</span>: { <span class="t-k">name</span>: loki-usage-bucket, <span class="t-k">namespace</span>: redhat-ods-monitoring }
-<span class="t-k">spec</span>:
-  <span class="t-k">generateBucketName</span>: maas-loki-usage
-  <span class="t-k">storageClassName</span>: openshift-storage.noobaa.io
----
-<span class="t-c"># Inject OpenShift service-ca so Loki trusts NooBaa TLS (s3.openshift-storage.svc:443)</span>
-<span class="t-k">apiVersion</span>: v1
-<span class="t-k">kind</span>: ConfigMap
-<span class="t-k">metadata</span>:
-  <span class="t-k">name</span>: loki-s3-ca-bundle
-  <span class="t-k">namespace</span>: redhat-ods-monitoring
-  <span class="t-k">annotations</span>: { <span class="t-k">service.beta.openshift.io/inject-cabundle</span>: <span class="t-s">"true"</span> }
-<span class="t-s">EOF</span>
-
-oc wait --for=jsonpath=<span class="t-s">'{.status.phase}'</span>=Bound obc/loki-usage-bucket -n redhat-ods-monitoring --timeout=120s
-BUCKET=$(oc get cm loki-usage-bucket -n redhat-ods-monitoring -o jsonpath=<span class="t-s">'{.data.BUCKET_NAME}'</span>)
-ACCESS_KEY=$(oc get secret loki-usage-bucket -n redhat-ods-monitoring -o jsonpath=<span class="t-s">'{.data.AWS_ACCESS_KEY_ID}'</span> | base64 -d)
-SECRET_KEY=$(oc get secret loki-usage-bucket -n redhat-ods-monitoring -o jsonpath=<span class="t-s">'{.data.AWS_SECRET_ACCESS_KEY}'</span> | base64 -d)
-
-oc create secret generic loki-object-storage -n redhat-ods-monitoring \
-  --from-literal=bucketnames=<span class="t-s">"${BUCKET}"</span> \
-  --from-literal=endpoint=<span class="t-s">"https://s3.openshift-storage.svc:443"</span> \
-  --from-literal=access_key_id=<span class="t-s">"${ACCESS_KEY}"</span> \
-  --from-literal=access_key_secret=<span class="t-s">"${SECRET_KEY}"</span></code></pre></div>
-<div class="code"><div class="code-head"><span class="code-label">2. Deploy minimal LokiStack/usage (1x.demo) &amp; flip usageLogging: true</span><button class="copy">Copy</button></div><pre><code>oc apply -f - <span class="t-s">&lt;&lt;'EOF'</span>
-<span class="t-k">apiVersion</span>: loki.grafana.com/v1
-<span class="t-k">kind</span>: LokiStack
-<span class="t-k">metadata</span>:
-  <span class="t-k">name</span>: usage
-  <span class="t-k">namespace</span>: redhat-ods-monitoring
-  <span class="t-k">labels</span>: { <span class="t-k">app.kubernetes.io/part-of</span>: models-as-a-service }
-<span class="t-k">spec</span>:
-  <span class="t-k">managementState</span>: Managed
-  <span class="t-k">size</span>: 1x.demo
-  <span class="t-k">storageClassName</span>: gp3-csi
-  <span class="t-k">storage</span>:
-    <span class="t-k">schemas</span>: [{ <span class="t-k">effectiveDate</span>: <span class="t-s">"2024-10-01"</span>, <span class="t-k">version</span>: v13 }]
-    <span class="t-k">secret</span>: { <span class="t-k">credentialMode</span>: static, <span class="t-k">name</span>: loki-object-storage, <span class="t-k">type</span>: s3 }
-    <span class="t-k">tls</span>: { <span class="t-k">caName</span>: loki-s3-ca-bundle }
-  <span class="t-k">tenants</span>: { <span class="t-k">mode</span>: openshift-logging }
-  <span class="t-k">limits</span>:
-    <span class="t-k">global</span>:
-      <span class="t-k">retention</span>: { <span class="t-k">days</span>: <span class="t-n">7</span> }
-      <span class="t-k">otlp</span>:
-        <span class="t-k">streamLabels</span>:
-          <span class="t-k">resourceAttributes</span>:
-            - { <span class="t-k">name</span>: service.name }
-            - { <span class="t-k">name</span>: subscription }
-            - { <span class="t-k">name</span>: model }
-            - { <span class="t-k">name</span>: response_type }
-            - { <span class="t-k">name</span>: kubernetes_namespace_name }
-<span class="t-s">EOF</span>
-
-oc wait --for=condition=Ready lokistack/usage -n redhat-ods-monitoring --timeout=300s
-
-<span class="t-c"># Activate the MaaS usage-logging pipeline (creates EnvoyFilter, OTel collector, tenancy proxy &amp; 2 Perses dashboards)</span>
-oc patch configs.maas.opendatahub.io default --type=merge -p <span class="t-s">'{"spec":{"usageLogging":true}}'</span>
-oc get opentelemetrycollector usage-logs -n redhat-ods-monitoring
-oc get persesdatasource usage-logs-all usage-logs-multi-tenancy -n redhat-ods-monitoring</code></pre></div>
-<div class="code"><div class="code-head"><span class="code-label">3. Live CLI verification — query Loki usage logs &amp; Prometheus/Thanos counters</span><button class="copy">Copy</button></div><pre><code><span class="t-c"># Query Loki usage logs (after sending inference + 429 traffic)</span>
-PROXY_POD=$(oc get pod -n redhat-ods-monitoring -l app=usage-tenancy-proxy -o jsonpath=<span class="t-s">'{.items[0].metadata.name}'</span>)
-oc exec -n redhat-ods-monitoring <span class="t-s">"${PROXY_POD}"</span> -- \
-  curl -sk -G -H <span class="t-s">"Authorization: Bearer $(oc whoami -t)"</span> \
-  --data-urlencode <span class="t-s">'query={service_name="models-as-a-service"}'</span> --data-urlencode <span class="t-s">'limit=10'</span> \
-  <span class="t-s">'https://usage-gateway-http.redhat-ods-monitoring.svc:8080/api/logs/v1/application/loki/api/v1/query_range'</span> \
-  | jq <span class="t-s">'.data.result | map({response_type:.stream.response_type, code:.stream.response_code, user:.stream.user_id, sub:.stream.subscription, model:.stream.model, tokens:.stream.tokens_total})'</span>
-
-<span class="t-c"># Query Prometheus metrics via Thanos Querier (direct :9090 pod proxy is NetworkPolicy-blocked; wait ~30s for scrape)</span>
-for M in authorized_hits_total authorized_calls_total limited_calls_total; do
-  echo <span class="t-s">"=== ${M} ==="</span>
-  oc get --raw <span class="t-s">"/api/v1/namespaces/redhat-ods-monitoring/services/http:thanos-querier-data-science-thanos-querier:10902/proxy/api/v1/query?query=${M}"</span> \
-    | jq <span class="t-s">'.data.result | map({user:.metric.user, sub:.metric.subscription, model:.metric.model, org:.metric.organization_id, val:.value[1]})'</span>
-done</code></pre></div>
-  </div>
-</details>
-
-<details class="fold deep">
-  <summary><span class="s-left"><span class="chev">▸</span><span>Optional · OpenShift Console Perses plugin (COO <code>UIPlugin</code>)</span></span><span class="s-hint">Expand</span></summary>
-  <div class="fold-body">
-<p>Separate from the above, and not needed for MaaS. Enable it if you also want cluster-wide Perses dashboards in the OpenShift console:</p>
-
-<div class="code"><div class="code-head"><span class="code-label">COO UIPlugin — note the type is Monitoring, not Dashboards</span><button class="copy">Copy</button></div><pre><code>oc apply -f - <span class="t-s">&lt;&lt;'EOF'</span>
-<span class="t-k">apiVersion</span>: observability.openshift.io/v1alpha1
-<span class="t-k">kind</span>: UIPlugin
-<span class="t-k">metadata</span>:
-  <span class="t-k">name</span>: monitoring
-<span class="t-k">spec</span>:
-  <span class="t-k">type</span>: Monitoring
-  <span class="t-k">monitoring</span>:
-    <span class="t-k">perses</span>:
-      <span class="t-k">enabled</span>: <span class="t-n">true</span>
-<span class="t-s">EOF</span>
-
-oc wait --for=condition=Available --timeout=60s uiplugin/monitoring</code></pre></div>
-
-<div class="mini-note warn">
-  <h5><code>type: Dashboards</code> is deprecated and auto-deleted <span class="chip v">verified</span></h5>
-  <p>Perses moved under the <code>Monitoring</code> type. A <code>UIPlugin</code> with <code>type: Dashboards</code> is removed on upgrade. The CR must be named <code>monitoring</code>, and COO creates the Perses instance and its Thanos datasource for you.</p>
-  <p>Support status is unsettled: the COO repository documentation still calls Perses dashboards Dev Preview, while a 2026 Red Hat Developer article describes them as GA from COO 1.5. Check the status for your version before promising anything to a customer. <span class="chip u">check</span></p>
-</div>
-  </div>
-</details></section>
+</section>
 
 <!-- 11 -->
 <section id="trouble">
@@ -2299,18 +1814,24 @@ oc wait --for=condition=Available --timeout=60s uiplugin/monitoring</code></pre>
 <tr data-cat="404"><td>404 on chat completions</td><td>Short model name instead of the canonical ID</td><td>Re-read <code>.data[0].id</code> from <code>/maas-api/v1/models</code></td></tr>
 <tr data-cat="401"><td><code>invalid_subscription</code> when minting a key</td><td>Subscription missing, inaccessible, or ambiguous — all collapse to one error</td><td><code>oc get maassubscription -n models-as-a-service</code></td></tr>
 <tr data-cat="401"><td>403 creating a key</td><td>You used an API key, not a user token</td><td>API keys cannot mint API keys</td></tr>
+<tr data-cat="401"><td>A revoked key still works</td><td>The gateway keeps the result of the key check for a short time</td><td>Wait about 60 seconds, then test again</td></tr>
 <tr data-cat="401"><td>Key search returns an empty list</td><td>Possibly no keys — possibly no auth context</td><td>Compare against <code>/maas-api/v1/api-keys/config</code></td></tr>
 <tr data-cat="setup"><td>Webhook rejects the subscription</td><td>Wrong namespace — not MaaS-enabled</td><td><code>oc get maastenantconfig -A</code></td></tr>
 <tr data-cat="setup"><td>API-key creation returns <code>{}</code>; gateway unhealthy</td><td>Gateway OOMKilled compiling Wasm extensions</td><td>Apply the 2Gi ConfigMap from §02</td></tr>
 <tr data-cat="setup"><td>Model pod stuck <code>Init:0/1</code></td><td>Storage-initializer downloading from HuggingFace</td><td>Use <code>storageInitializer.enabled: false</code></td></tr>
-<tr data-cat="obs"><td>Dashboards show 0, limits still working, counters have real values</td><td><code>captureUser: false</code> (the default) — panels filter on <code>user!=""</code></td><td>§10, <a href="#fix-captureuser">Fixing dashboards that show zero</a></td></tr>
-<tr data-cat="obs"><td>Dashboards empty, no data for any query</td><td>Telemetry capture disabled entirely, or querying without <code>_total</code></td><td>§10</td></tr>
+<tr data-cat="obs"><td><strong>Usage</strong> is empty, but requests work</td><td>Usage logs were turned on after the requests, or <code>captureUser</code> is off</td><td>Send new requests. Check <code>spec.telemetry.logs</code> of <code>MaasTenantConfig</code> (§10)</td></tr>
+<tr data-cat="obs"><td>Usage queries are slow or fail, and Loki logs <code>x509: certificate signed by unknown authority</code></td><td>Loki doesn't trust the ODF S3 certificate</td><td>Apply <code>usage-logs-tls.yaml</code> (§10)</td></tr>
+<tr data-cat="obs"><td>404 with <code>secret "usage-logs-all-secret" attached doesn't exist</code></td><td>The data source has no <code>client</code> block</td><td>Apply <code>usage-logs-tls.yaml</code> (§10)</td></tr>
+<tr data-cat="obs"><td>403 <code>You don't have permission to access this tenant</code></td><td><strong>Usage</strong> is only for cluster administrators</td><td>Use <strong>My Usage</strong></td></tr>
+<tr data-cat="obs"><td><strong>Dashboard</strong> says that no dashboards were found</td><td>The Cluster Observability Operator refused to create them, or Perses wasn't ready yet</td><td>Module 00, troubleshooting</td></tr>
 <tr data-cat="429"><td>Counters reset after a restart</td><td>Limitador still on in-memory storage</td><td><code>oc -n kuadrant-system get limitador limitador -o jsonpath='{.spec.storage}'</code></td></tr>
-<tr data-cat="setup"><td>DSC edit appears to do nothing</td><td>Module left <code>Removed</code>, or the v1/v2 alias</td><td>§05</td></tr>
-<tr data-cat="500"><td>503 <code>wasm_fail_stream</code> on inference</td><td>RHCL 1.5.0 <code>kuadrant-operator</code> default <code>200m</code> CPU limit causes liveness <code>exitCode 137</code> kills, dropping <code>kuadrant-operator-wasm:8082</code></td><td>Patch <code>Subscription/rhcl-operator</code> <code>spec.config.resources</code> to <code>1</code> CPU / <code>1Gi</code> RAM, then rollout-restart <code>maas-default-gateway</code></td></tr>
+<tr data-cat="setup"><td>DSC edit appears to do nothing</td><td>Only the inner <code>modelsAsAService</code> is <code>Managed</code></td><td>Set <code>aigateway.managementState</code> too (§05)</td></tr>
+<tr data-cat="500"><td>503 <code>wasm_fail_stream</code> on inference</td><td>The gateway can't load the Kuadrant filter, for example because the operator pod restarts</td><td><code>oc -n openshift-operators get pods | grep kuadrant</code>. If it restarts, raise its limits in the Subscription</td></tr>
+<tr data-cat="500"><td>500 shortly after you publish a model</td><td>The new policies are not enforced yet</td><td>Wait until <code>oc get authpolicy,tokenratelimitpolicy -n llm</code> shows <code>Enforced</code></td></tr>
 <tr data-cat="500"><td>503 <code>NR filter_chain_not_found</code> on OpenShift Route</td><td><code>Route</code> uses <code>reencrypt</code> while <code>Gateway</code> listener pins <code>hostname</code> (HAProxy omits external SNI)</td><td>Use <code>termination: passthrough</code> + cluster cert on Gateway (§02); delete any stale <code>DNSRecord</code> if switched from LoadBalancer</td></tr>
 <tr data-cat="setup"><td>Redis <code>CrashLoopBackOff</code> (<code>exec: --: invalid option</code>)</td><td>RHEL 9 <code>redis-7</code> entrypoint execs <code>"$@"</code> directly</td><td>Set <code>args: ["run-redis", "--appendonly", "yes"]</code> (§04)</td></tr>
-<tr data-cat="setup"><td><code>OdhDashboardConfig</code> rejects <code>maasAuthPolicies</code></td><td>RHOAI 3.5.4 CRD CEL rule deprecates <code>maasAuthPolicies</code></td><td>Omit <code>maasAuthPolicies</code> from the patch (§05)</td></tr>
+<tr data-cat="500"><td>HTTP 500 under load. The gateway log says <code>ext_proc_error</code> … <code>overflow</code></td><td>3.6.0 allows 8 requests at a time for each gateway pod. An operator owns the setting, and more <code>payload-processing</code> pods or memory don't change it. A long answer holds its place until it ends.</td><td>Run more gateway pods and use <code>balance: roundrobin</code> on the route (§02).</td></tr>
+<tr data-cat="setup"><td><code>OdhDashboardConfig</code> rejects <code>externalModels</code> or <code>maasAuthPolicies</code></td><td>The 3.6.0 CRD doesn't accept these keys</td><td>Leave both out (§05)</td></tr>
 <tr data-cat="429"><td>Immediate 429 (or 403 with Subscription)</td><td>AuthPolicy without Subscription hits <code>gateway-default-deny</code> (429); Sub without AuthPolicy returns 403</td><td>Pair both CRs (§07)</td></tr>
 <tr data-cat="setup"><td>Dashboard uses old Gateway URL</td><td><code>maas-ui</code> BFF caches discovered domain (<code>RHOAIENG-65143</code>)</td><td>Restart <code>maas-ui</code> pods</td></tr>
 </tbody>
@@ -2335,53 +1856,32 @@ echo <span class="t-s">"--- dashboards"</span>; oc get persesdashboard -A</code>
   </div>
 </div>
 
-<p class="lede">Verification status and official Red Hat OpenShift AI 3.5 documentation links.</p>
+<p class="lede">What ran on OpenShift AI 3.6.0, what comes from the documentation, and what is still open.</p>
 
-<details class="fold deep">
-  <summary><span class="s-left"><span class="chev">▸</span><span>View 23-point verification &amp; evidence audit table</span></span><span class="s-hint">Audit Matrix</span></summary>
-  <div class="fold-body">
 <div class="tw"><table>
 <thead><tr><th>Area</th><th>Status</th><th>Basis</th></tr></thead>
 <tbody>
-<tr><td>MaaS CRD schemas and constraints</td><td><span class="chip v">verified</span></td><td>Generated CRDs, <code>red-hat-data-services/models-as-a-service</code> branch <code>rhoai-3.5</code></td></tr>
-<tr><td>Governance pairing; MaaSModelRef authored by CLI</td><td><span class="chip v">verified</span></td><td><code>maasmodelref_controller.go</code>; dashboard BFF creates the auto ones</td></tr>
-<tr><td>Full key-management API, <code>expiresIn</code> parsing, admin via SAR</td><td><span class="chip v">verified</span></td><td><code>maas-api</code> route table, <code>internal/api_keys/</code>, <code>openapi3.yaml</code></td></tr>
-<tr><td>Header-based identity; 500 = AuthPolicy missing</td><td><span class="chip v">verified</span></td><td><code>internal/token/handler.go</code>, <code>internal/constant/const.go</code></td></tr>
-<tr><td>Neither gateway auto-created; <code>kserveIngressGateway</code> default</td><td><span class="chip v">verified</span></td><td>KServe llmisvc controller and ODH overlay; no Gateway is ever constructed</td></tr>
-<tr><td><code>/v1/tenants</code> 500 root cause</td><td><span class="chip v">verified</span></td><td><code>internal/tenant/handler.go</code> — rejects <code>.svc.cluster.local</code> hosts</td></tr>
-<tr><td>Canonical model ID; dual <code>/v1</code> and <code>/maas-api/v1</code> paths</td><td><span class="chip v">verified</span></td><td><code>maasmodelref_types.go</code>; the HTTPRoute's four rules</td></tr>
-<tr><td>Limitador storage shape; Secret key <code>URL</code>; SSA does not revert</td><td><span class="chip v">verified</span></td><td>limitador-operator 0.17.4; kuadrant-operator 1.4.7 reconciler</td></tr>
-<tr><td>Metric names (<code>authorized_hits_total</code>, <code>authorized_calls_total</code>, <code>limited_calls_total</code>), TelemetryPolicy</td><td><span class="chip v">verified</span> <span class="chip d">docs 3.5</span></td><td>Live-validated 2026-12-01 via Thanos Querier (<code>141</code> tok, <code>5</code> calls, <code>1</code> limited) + Official 3.5 §1.18</td></tr>
-<tr><td>Minimal LokiStack (<code>1x.demo</code> + NooBaa S3 + <code>usageLogging: true</code>) &amp; Perses datasources</td><td><span class="chip v">verified</span> <span class="chip v">GA in 3.6</span></td><td>Live-validated 2026-12-01 on RHOAI 3.5.4 + Loki 6.7.0 + OTel 0.158.0 (real <code>hit</code> &amp; <code>rate_limit</code> records queried)</td></tr>
-<tr><td>ClusterIP + <code>passthrough</code> Route, RHCL 1.5.0 CPU bump, Redis <code>run-redis</code>, 3.5.4 CEL</td><td><span class="chip v">verified</span></td><td>Live-validated 2026-12-01 on OCP 4.22.22 + RHOAI 3.5.4 + RHCL 1.5.0</td></tr>
-<tr><td>Two Perses UIs; RHOAI uses the <code>dashboard-</code> prefix</td><td><span class="chip v">verified</span></td><td><code>odh-dashboard</code> <code>packages/observability</code>; COO <code>uiplugin</code> types</td></tr>
-<tr><td><code>UIPlugin type: Dashboards</code> deprecated</td><td><span class="chip v">verified</span></td><td>COO source — auto-deleted on upgrade</td></tr>
-<tr><td>Simulator manifest</td><td><span class="chip v">verified</span></td><td>Upstream <code>docs/samples/models/simulator/model.yaml</code></td></tr>
-<tr><td>Gateway hostname / LoadBalancer / DSC module traps</td><td><span class="chip v">verified</span></td><td>Reproduced and fixed on a live RHOAI 3.5 cluster</td></tr>
-<tr><td><code>captureUser: false</code> default silently zeroes every usage panel</td><td><span class="chip v">verified</span></td><td>Reproduced and fixed on a live RHOAI 3.5.1 cluster, 2026-10-01 — §10</td></tr>
-<tr><td>Per-request usage logs require an external LokiStack / <code>usage-gateway-http</code></td><td><span class="chip v">verified</span></td><td><code>usage-logs</code> OTel exporter config read directly off a live cluster; no LokiStack present there — §10</td></tr>
-<tr><td>Red Hat image contracts (UID, env names, paths)</td><td><span class="chip v">verified</span></td><td><code>sclorg/postgresql-container</code>, <code>sclorg/redis-container</code></td></tr>
-<tr><td>Operator channels</td><td><span class="chip u">check</span></td><td>Not published; read from packagemanifests as in §01</td></tr>
-<tr><td>Perses GA vs Dev Preview</td><td><span class="chip u">check</span></td><td>COO docs say Dev Preview; a Red Hat Developer article says GA at 1.5+</td></tr>
-<tr><td>Gateway options ConfigMap format</td><td><span class="chip v">verified</span></td><td>Istio <code>parametersRef</code>: keys are object kinds (<code>deployment</code>, <code>service</code>) holding strategic-merge patches; flat <code>proxy.*</code> keys are ignored. Same form as the AI BU guide</td></tr>
-<tr><td>Which namespace <code>maas-api</code> lands in</td><td><span class="chip u">check</span></td><td>3.5 uses the infra namespace, 3.4 did not — verify per §03</td></tr>
-<tr><td>Empty-listener 500 race</td><td><span class="chip u">check</span></td><td>Selector skips listeners with 0 attached routes; not reproduced</td></tr>
-<tr><td><code>restricted-v2</code> compatibility of both images</td><td><span class="chip u">check</span></td><td>Strong design evidence; not executed</td></tr>
+<tr><td>Gateways, passthrough Route, PostgreSQL 16, Redis 7</td><td><span class="chip v">verified</span></td><td>OpenShift AI 3.6.0, OpenShift 4.22.27, Connectivity Link 1.5.3</td></tr>
+<tr><td>Publish, subscribe, authorize; model discovery; chat completion</td><td><span class="chip v">verified</span></td><td>CPU simulator, Qwen3.8-27B-INT4 on one L40S, and one external model</td></tr>
+<tr><td>Key creation, search and revocation</td><td><span class="chip v">verified</span></td><td>A revoked key returned 200 for about 60 seconds, then 403</td></tr>
+<tr><td>Usage logs with Loki on ODF, Usage and My Usage</td><td><span class="chip v">verified</span></td><td>Tokens per user, model and subscription came back through the My Usage data source. The admin source answered, but no cluster admin account was used</td></tr>
+<tr><td>Usage logs, telemetry fields, dashboard tabs</td><td><span class="chip d">docs 3.6</span></td><td>Monitor MaaS usage by using the observability dashboard</td></tr>
+<tr><td>Development and production tiers, <code>inferencePriority</code></td><td><span class="chip u">check</span></td><td>Fields compared with the 3.6 CRD. The tiers themselves were not run</td></tr>
+<tr><td>Bulk revoke, Node.js and LangChain clients</td><td><span class="chip u">check</span></td><td>Not run on 3.6</td></tr>
 </tbody>
 </table></div>
-  </div>
-</details>
 
 <h3>References</h3>
 <ul>
-<li><a href="https://rh-aiservices-bu.github.io/rhoai-maas-guide/modules/main/index.html">Red Hat AI BU — RHOAI MaaS Guide</a> — disconnected installs, MetalLB, upgrades, automation script</li>
-<li><a href="https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/govern_llm_access_with_models-as-a-service/deploy-and-manage-models-as-a-service">RHOAI 3.5 — Chapter 1: Deploy and manage Models-as-a-Service</a> (2026-11-27)</li>
-<li><a href="https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/govern_llm_access_with_models-as-a-service/use-models-as-a-service_maas-deploy">RHOAI 3.5 — Chapter 2: Use models through Models-as-a-Service</a></li>
-<li><a href="https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/release_notes/resolved-issues_relnotes">RHOAI 3.5 Release Notes (3.5.4)</a> · <a href="https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/3.6_early_access_release_notes/release-notes-3-6-ea2_release-notes-3-6-ea2">RHOAI 3.6 EA2 Release Notes</a></li>
-<li><a href="https://opendatahub-io.github.io/models-as-a-service/latest/">Upstream Models-as-a-Service documentation</a></li>
-<li><a href="https://github.com/rhobs/observability-operator">Cluster Observability Operator</a> · <a href="https://github.com/llm-d/llm-d-inference-sim">llm-d-inference-sim</a></li>
+<li><a href="https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass">OpenShift AI 3.6: prerequisites for MaaS</a></li>
+<li><a href="https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_enable_mass">OpenShift AI 3.6: enable MaaS</a></li>
+<li><a href="https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_maas_subscriptions_dashboard">OpenShift AI 3.6: manage MaaS subscriptions</a></li>
+<li><a href="https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability">OpenShift AI 3.6: monitor MaaS usage</a></li>
+<li><a href="https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_administration_troubleshooting">OpenShift AI 3.6: troubleshoot MaaS administration</a></li>
+<li><a href="https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes">OpenShift AI 3.6 release notes</a></li>
+<li><a href="https://rh-aiservices-bu.github.io/rhoai-maas-guide/modules/main/index.html">Red Hat AI BU: RHOAI MaaS Guide</a>, for disconnected installs, MetalLB and upgrades</li>
+<li><a href="https://github.com/llm-d/llm-d-inference-sim">llm-d-inference-sim</a></li>
 </ul>
-
 </section>
 
 </div>
@@ -2395,7 +1895,7 @@ echo <span class="t-s">"--- dashboards"</span>; oc get persesdashboard -A</code>
       Red Hat is the world’s leading provider of enterprise open source software solutions. Award-winning support, training, and consulting services make Red Hat a trusted adviser to the Fortune 500.
     </p>
     <p class="rh-footer-meta">
-      Companion PoC runbook · Red Hat OpenShift AI 3.5 (3.5.4 errata, official docs synced 2026-11-27), OpenShift 4.19.9+, Red Hat Connectivity Link 1.4.x. Harden PostgreSQL TLS, Redis HA, and external OIDC before production.
+      PoC runbook for Red Hat OpenShift AI 3.6, OpenShift 4.22 and Red Hat Connectivity Link 1.5. Harden PostgreSQL TLS, Redis HA, and external OIDC before production.
     </p>
   </div>
 </footer>
@@ -2408,18 +1908,18 @@ echo <span class="t-s">"--- dashboards"</span>; oc get persesdashboard -A</code>
       'clients':    { tag:'External', title:'Clients & OpenAI SDKs', html:'Calls <code>https://maas.&lt;domain&gt;/v1/chat/completions</code> with <code>Authorization: Bearer sk-oai-…</code>. Drop-in compatible with OpenAI Python/Node SDKs, LangChain, cURL, and Gen AI Studio UI.' },
       'maas-gw':    { tag:'openshift-ingress', title:'maas-default-gateway (Governed)', html:'Envoy HTTPS :443 listener with explicit <code>hostname: maas.&lt;domain&gt;</code>, 2Gi proxy memory via <code>maas-gateway-options</code> (prevents Wasm OOMKill), plus <code>opendatahub.io/managed: "false"</code> and <code>authorino-tls-bootstrap: "true"</code>.' },
       'inf-gw':     { tag:'openshift-ingress', title:'openshift-ai-inference (Ungoverned)', html:'Peer HTTP :80 fallback gateway referenced by KServe when <code>spec.router.gateway.refs</code> is omitted. Never auto-created — no API keys, rate limits, or usage accounting.' },
-      'authorino':  { tag:'kuadrant-system', title:'Authorino (RHCL 1.4.x · TLS)', html:'Validates <code>sk-oai-…</code> keys via TLS callback to <code>maas-api</code>, strips client-forged headers, and injects trusted <code>X-MaaS-Username</code>, <code>X-MaaS-Group</code>, and <code>X-MaaS-Subscription</code>.' },
+      'authorino':  { tag:'kuadrant-system', title:'Authorino (RHCL 1.5 · TLS)', html:'Validates <code>sk-oai-…</code> keys via TLS callback to <code>maas-api</code>, strips client-forged headers, and injects trusted <code>X-MaaS-Username</code>, <code>X-MaaS-Group</code>, and <code>X-MaaS-Subscription</code>.' },
       'limitador':  { tag:'kuadrant-system', title:'Limitador (Rate-Limit Engine)', html:'Enforces per-subscription token budgets (returns HTTP <code>429</code> when exceeded) and exports <code>authorized_hits_total</code>, <code>authorized_calls_total</code>, and <code>limited_calls_total</code>.' },
       'redis':      { tag:'kuadrant-system', title:'Redis 7 (RHEL 9 · AOF)', html:'StatefulSet backing <code>Limitador.spec.storage.redis</code> via Secret key <code>URL</code> so active token budgets survive pod restarts, rollouts, and node drains.' },
       'llmisvc':    { tag:'llm', title:'LLMInferenceService (KServe / llm-d)', html:'Serves either the instant CPU simulator (<code>llm-d-inference-sim:v0.8.2</code>, <code>storageInitializer: false</code>) or real vLLM CPU/GPU models. Points explicitly at <code>maas-default-gateway</code>.' },
       'modelref':   { tag:'llm', title:'MaaSModelRef', html:'Registers an on-cluster or external model with MaaS and carries catalog annotations (display name, capabilities). Moves from <code>Pending</code> to <code>Ready</code> once paired with Subscription + AuthPolicy.' },
       'extmodel':   { tag:'llm · GA in 3.6', title:'ExternalProvider & ExternalModel', html:'Routes third-party APIs (OpenAI, Azure OpenAI, AWS Bedrock, Vertex AI, Anthropic) through the exact same MaaS gateway, API keys, token budgets, and showback dashboards.' },
-      'maas-api':   { tag:'redhat-ai-gateway-infra', title:'maas-api', html:'Handles API key mint/search/revoke, <code>/v1/models</code> discovery, SAR admin checks, and exports RHOAI 3.5 per-tenant metrics (<code>maas_api_http_requests_total</code>, <code>maas_api_key_validation_total</code>).' },
+      'maas-api':   { tag:'redhat-ai-gateway-infra', title:'maas-api', html:'Handles API key mint/search/revoke, <code>/v1/models</code> discovery, SAR admin checks, and exports metrics for each tenant (<code>maas_api_http_requests_total</code>, <code>maas_api_key_validation_total</code>).' },
       'postgres':   { tag:'redhat-ai-gateway-infra', title:'PostgreSQL 16 (RHEL 9)', html:'Required (PG 14+) for API key hash &amp; audit persistence. Connected via Secret <code>maas-db-config</code> (<code>DB_CONNECTION_URL</code>) before enabling MaaS; migrations run automatically.' },
       'controller': { tag:'redhat-ai-gateway-infra', title:'maas-controller', html:'Reconciles <code>MaasTenantConfig</code>, <code>MaaSSubscription</code>, <code>MaaSAuthPolicy</code>, and <code>MaaSModelRef</code> into Kuadrant <code>AuthPolicy</code>, <code>TokenRateLimitPolicy</code>, <code>TelemetryPolicy</code>, and <code>HTTPRoute</code>.' },
       'tenant-crs': { tag:'models-as-a-service', title:'Tenant Governance CRs', html:'Declarative GitOps objects: <code>MaasTenantConfig</code> (key TTL + telemetry switches), <code>MaaSSubscription</code> (token limits + priority), and <code>MaaSAuthPolicy</code> (group/user access).' },
-      'prometheus': { tag:'redhat-ods-monitoring', title:'Prometheus MonitoringStack (COO)', html:'Scrapes Limitador &amp; <code>maas-api</code> counters. Requires <code>captureUser: true</code> on <code>MaasTenantConfig</code> so <code>user!=""</code> dashboard queries return non-zero series.' },
-      'perses':     { tag:'redhat-ods-monitoring', title:'data-science-perses (Usage Tab)', html:'Embedded in RHOAI Console under <em>Observe &amp; monitor → Dashboard → Usage</em>. Renders <code>dashboard-3-maas-usage-admin</code> with CSV showback export.' }
+      'prometheus': { tag:'redhat-ods-monitoring', title:'Prometheus MonitoringStack (COO)', html:'Collects metrics from Limitador, <code>maas-api</code>, model servers and GPUs for the <strong>Cluster</strong>, <strong>Models</strong> and <strong>LLM</strong> dashboards.' },
+      'perses':     { tag:'redhat-ods-monitoring', title:'data-science-perses', html:'Serves the dashboards under <em>Observe &amp; monitor → Dashboard</em>. <strong>Usage</strong> and <strong>My Usage</strong> read logs from Loki.' }
     },
     d2: {
       'g-modelref':  { tag:'ns: llm', title:'MaaSModelRef', html:'Lives in the model namespace. Dashboard wizard creates one automatically; CLI/GitOps deployments must author it explicitly.' },
@@ -2434,14 +1934,14 @@ echo <span class="t-s">"--- dashboards"</span>; oc get persesdashboard -A</code>
       'g-out-403':   { tag:'Missing AuthPolicy', title:'HTTP 403 Forbidden', html:'<code>MaaSSubscription</code> without a matching <code>MaaSAuthPolicy</code> gives quota with no gateway permission — Authorino denies access.' }
     },
     d3: {
-      'o-tenant':   { tag:'Source of Truth', title:'MaasTenantConfig (captureUser: true)', html:'Default <code>captureUser: false</code> omits the <code>user</code> label, making every <code>user!=""</code> panel read 0. Patch <code>MaasTenantConfig</code> (never <code>TelemetryPolicy</code> directly) — controller updates <code>auth.identity.userid</code> in ~5s.' },
-      'o-counters': { tag:'Metrics', title:'Limitador & maas-api Counters', html:'Always query <code>_total</code> names: <code>authorized_hits_total</code> (only one with <code>model</code> label), <code>authorized_calls_total</code>, <code>limited_calls_total</code>, and 3.5 per-tenant <code>maas_api_*</code>.' },
-      'o-prom':     { tag:'redhat-ods-monitoring', title:'COO MonitoringStack', html:'Backed by DSCI <code>spec.monitoring.metrics</code>. Historical series are not rewritten after flipping <code>captureUser</code> — send fresh traffic and wait ~60s (2 scrapes).' },
-      'o-perses':   { tag:'RHOAI Console', title:'data-science-perses (Usage Tab)', html:'Renders <code>dashboard-3-maas-usage-admin</code> under <em>Observe &amp; monitor → Dashboard → Usage</em>. Designed for showback + CSV export (not billing-grade invoicing).' },
-      'o-logflag':  { tag:'GA in 3.6', title:'usageLogging: true', html:'Optional flag on <code>configs.maas.opendatahub.io/default</code> enabling per-request structured OTLP logs (<code>model</code>, <code>subscription</code>, <code>key_name</code>, <code>user_id</code>).' },
-      'o-otel':     { tag:'redhat-ods-monitoring', title:'OTel Collector (usage-logs)', html:'Hardcoded to export OTLP HTTP to <code>https://usage-gateway-http.${NAMESPACE}.svc:8080/api/logs/v1/application/otlp</code> using ServiceAccount bearer auth.' },
-      'o-loki':     { tag:'External Prerequisite', title:'LokiStack (Not Deployed by MaaS)', html:'Requires Loki Operator + OpenShift Logging Operator + S3 storage + a <code>LokiStack</code> (<code>1x.demo</code>) exposed as <code>usage-gateway-http</code> + <code>usage-gateway-ca-bundle</code> ConfigMap.' },
-      'o-logdash':  { tag:'Log Dashboards', title:'dashboard-4 & 5 (usage-logs)', html:'Backed by <code>PersesDatasource/usage-logs-all</code>. Stays <code>Degraded (ca-bundle not found)</code> if no LokiStack is present — treat as a stretch goal for a 2h PoC.' }
+      'o-tenant':   { tag:'Source of truth', title:'MaasTenantConfig', html:'<code>telemetry.logs.captureUser</code> adds the user name to each log record. It is off by default. Change this object, not the generated <code>TelemetryPolicy</code>.' },
+      'o-counters': { tag:'Metrics', title:'Limitador & maas-api Counters', html:'Always query <code>_total</code> names: <code>authorized_hits_total</code> (only one with <code>model</code> label), <code>authorized_calls_total</code>, <code>limited_calls_total</code>, and <code>maas_api_*</code> for each tenant.' },
+      'o-prom':     { tag:'redhat-ods-monitoring', title:'COO MonitoringStack', html:'Configured in <code>spec.monitoring.metrics</code> of the DSCInitialization. Module 00 turns it on.' },
+      'o-perses':   { tag:'OpenShift AI console', title:'Models dashboard', html:'Latency, errors and tokens for each deployment. Users see only their own projects.' },
+      'o-logflag':  { tag:'DSCInitialization', title:'spec.monitoring.usageLogs', html:'Creates the LokiStack and the collector, and lets the gateway send one record for each request. It replaces <code>usageLogging</code> from 3.5.' },
+      'o-otel':     { tag:'redhat-ods-monitoring', title:'Collector data-science-usage-logs', html:'Receives the records from the gateway over TLS and writes them to Loki.' },
+      'o-loki':     { tag:'redhat-ods-monitoring', title:'LokiStack data-science-usage-logs-lokistack', html:'Stores the records in S3. Size <code>1x.demo</code> is enough for a PoC. It must trust the certificate of the S3 endpoint.' },
+      'o-logdash':  { tag:'Dashboards', title:'Usage and My Usage', html:'<code>dashboard-4-maas-usage-logs-admin</code> shows everyone to cluster administrators. <code>dashboard-5-maas-usage-logs</code> shows users their own requests.' }
     }
   };
 

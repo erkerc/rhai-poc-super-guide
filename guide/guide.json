@@ -11,9 +11,9 @@
   "platformBaseline": {
     "ocp": "4.22",
     "rhoai": "3.6.0",
-    "rhcl": "1.5.1",
-    "coo": "1.5.5",
-    "loki": "6.7.0",
+    "rhcl": "1.5.3",
+    "coo": "1.5.8",
+    "loki": "6.7.2",
     "otel": "0.158.0"
   },
   "tracks": [
@@ -24,15 +24,15 @@
       "summary": "Install operators, then run every PoC module.",
       "modules": [
         "operators",
-        "gpu",
-        "gpu-sharing",
         "maas",
-        "external-models",
+        "gpu",
         "mcp",
         "agents",
         "mlflow",
         "evalhub",
         "workbenches",
+        "external-models",
+        "gpu-sharing",
         "navigator"
       ]
     },
@@ -42,12 +42,12 @@
       "duration": "~3.5 hrs",
       "summary": "Serve local and external models (OpenAI/Claude) through MaaS and measure latency.",
       "modules": [
-        "gpu",
-        "gpu-sharing",
+        "operators",
         "maas",
-        "external-models",
-        "mlflow",
+        "gpu",
         "evalhub",
+        "external-models",
+        "gpu-sharing",
         "navigator"
       ]
     },
@@ -57,11 +57,13 @@
       "duration": "~2.5 hrs",
       "summary": "Connect a Playground or coding agent to local/external models and MCP tools.",
       "modules": [
+        "operators",
         "maas",
-        "external-models",
+        "gpu",
         "mcp",
         "agents",
-        "mlflow"
+        "mlflow",
+        "external-models"
       ]
     },
     {
@@ -70,10 +72,12 @@
       "duration": "~2 hrs",
       "summary": "Track experiments and compare models from a workbench.",
       "modules": [
-        "workbenches",
+        "operators",
+        "maas",
         "gpu",
         "mlflow",
-        "evalhub"
+        "evalhub",
+        "workbenches"
       ]
     }
   ]

@@ -11,7 +11,7 @@
   "status": "RHOAI 3.6.0 GA · DSC v3",
   "statusClass": "v",
   "duration": "15–25 min",
-  "summary": "Direct oc CLI & Console YAML for RHOAI 3.6 (DSC v3), RHCL 1.5.1+, rhai-cli lint, GPU, and UI flags.",
+  "summary": "Install OpenShift AI 3.6 with its operators, monitoring, GPU support and projects, in the right order.",
   "capabilities": [
     "DSC v3 & rhai-cli",
     "RHCL 1.5.1+ & Plugin",
@@ -25,10 +25,11 @@
   ],
   "support": {
     "tp": [
-      "OLMv1 catalog, on by default in OpenShift 4.21 and later"
+      "OLMv1 catalog, on by default in OpenShift 4.21 and later",
+      "Observability dashboards"
     ],
     "dp": [],
-    "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html/installing_and_uninstalling_openshift_ai_self-managed/installing-and-deploying-openshift-ai_install"
+    "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes"
   },
   "storageKey": "rh_ai_poc_v1_operators",
   "totalSteps": 7,
@@ -37,10 +38,13 @@
   "source": "build.py",
   "verification": {
     "status": "needs-review",
-    "rhoai": null,
-    "date": null,
-    "by": null,
-    "environment": null,
-    "evidence": "All 10 operators, 5 RHCL 1.5 controllers, Kuadrant Console Plugin, 28 OdhDashboardConfig flags, CephFS RWX, and L40S ClusterPolicy verified live on OCP 4.22.22."
+    "rhoai": "3.6.0",
+    "date": "2026-12-31",
+    "by": "claude@erkerc",
+    "environment": "New OpenShift 4.22.27 cluster on AWS, one L40S, ODF",
+    "evidence": "An agent installed everything on a new cluster in this order. DSCInitialization, DataScienceCluster, all operators and all observability dashboards are ready. A person has to run the page before it is verified.",
+    "knownGaps": [
+      "Upgrade from 3.5 and the optional Kueue and JobSet operators were not run"
+    ]
   }
 }

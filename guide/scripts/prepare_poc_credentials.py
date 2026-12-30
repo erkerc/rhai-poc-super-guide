@@ -25,10 +25,10 @@ def create(namespace, name, fields):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--renew-maas-keys", action="store_true",
-                        help="Issue fresh 24-hour keys for the two PoC workloads, preserving database passwords.")
+                        help="Issue fresh 24-hour keys for the PoC workloads, preserving database passwords.")
     renew = parser.parse_args().renew_maas_keys
     for namespace, name in [("rhoai-model-registries", "poc-registry-db-credentials"),
-                            ("my-agent-project", "poc-ogx-db-credentials")]:
+                            ("llm", "poc-ogx-db-credentials")]:
         if not exists(namespace, name):
             create(namespace, name, {"password": secrets.token_urlsafe(36)})
     host = oc("-n", "openshift-ingress", "get", "route", "maas-gateway-route", "-o", "jsonpath={.spec.host}")
@@ -37,7 +37,7 @@ def main():
         raise ValueError("Verify the MaaS route hostname against the cluster ingress domain.")
     opener = build_opener(NoRedirect)
     token = oc("whoami", "-t")
-    for namespace in ("llm-eval", "my-agent-project"):
+    for namespace in ("llm",):
         found = exists(namespace, "poc-qwen-key")
         if found and not renew:
             continue

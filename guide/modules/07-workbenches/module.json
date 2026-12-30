@@ -8,24 +8,23 @@
   "href": "guides/workbenches-runbook.html",
   "icon": "ICO_STD_DEVELOPER",
   "badgeType": "comp",
-  "status": "Launch prerequisites missing",
+  "status": "Works with all services in llm",
   "statusClass": "tp",
   "duration": "30–40 min",
-  "summary": "Launch minimal multi-arch workbenches (ARM64/x86), GitHub Copilot in code-server, and preview Workbenches 2.0.",
+  "summary": "Use JupyterLab or VS Code in the browser with Qwen, MLflow, Model Registry and EvalHub already connected.",
   "capabilities": [
-    "Minimal Multi-Arch",
-    "GitHub Copilot (GA)",
-    "Connection Verify (GA)",
+    "JupyterLab",
+    "code-server",
+    "GitHub Copilot",
     "Workbenches 2.0 (DP)"
   ],
   "prerequisites": [
-    "RHOAI 3.5 Dashboard",
-    "HardwareProfile",
-    "RWX/RWO Storage"
+    "Module 05 MLflow",
+    "Module 02 Qwen"
   ],
   "support": {
     "tp": [
-      "Gateway API ingress sharding"
+      "RStudio images"
     ],
     "dp": [
       "Workbenches 2.0"
@@ -33,16 +32,54 @@
     "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes"
   },
   "storageKey": "rh_ai_poc_v1_workbenches",
-  "totalSteps": 8,
+  "totalSteps": 5,
   "navLabel": "07 · Workbenches & IDEs",
   "owner": "unassigned",
-  "source": "build.py",
+  "source": "content.md",
+  "page": {
+    "h1": "A workbench that knows your platform",
+    "subtitle": "Use JupyterLab or VS Code in the llm project, with Qwen, MLflow, the registry and EvalHub ready to call.",
+    "badges": [
+      [
+        "v",
+        "OpenShift AI 3.6.0"
+      ],
+      [
+        "",
+        "No GPU needed"
+      ],
+      [
+        "dp",
+        "Workbenches 2.0"
+      ]
+    ],
+    "products": [
+      [
+        "ICO_RH_AI",
+        "Red Hat OpenShift AI 3.6.0"
+      ],
+      [
+        "ICO_RH_OPENSHIFT",
+        "OpenShift 4.22"
+      ]
+    ],
+    "components": [
+      [
+        "ICO_STD_DEVELOPER",
+        "JupyterLab, code-server"
+      ],
+      [
+        "ICO_COMP_PLUGIN",
+        "Workbench images"
+      ]
+    ]
+  },
   "verification": {
     "status": "needs-review",
-    "rhoai": null,
-    "date": null,
-    "by": null,
-    "environment": null,
-    "evidence": "The notebook controller is ready. The demo project was absent, and a retry in an existing project failed the connection webhook. The image-import example also needs a real registry organization. IDE launch, CA injection and SDK access remain unverified."
+    "rhoai": "3.6.0",
+    "date": "2026-12-31",
+    "by": "claude@erkerc",
+    "environment": "One OpenShift 4.22.27 cluster with OpenShift AI 3.6.0",
+    "evidence": "A Standard Data Science 3.6 workbench ran on CPU in llm. The MLflow variables, certificates and role binding were added automatically. Calls to Qwen, MLflow, the registry and EvalHub worked through their routes; the internal addresses timed out. After a stop and start, files were kept and pip packages were gone. The gateway redirected a request without a sign-in to the login page. Not run: JupyterLab in a browser, code-server, Copilot, custom image, company certificate, idle timeout."
   }
 }

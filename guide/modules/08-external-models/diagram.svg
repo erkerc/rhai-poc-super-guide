@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 350" role="img" aria-label="External Model Governance, Translation and Native Passthrough Architecture">
+  <defs>
+    <marker id="ex-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4d4d4f"/>
+    </marker>
+    <marker id="ex-arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#ee0000"/>
+    </marker>
+    <marker id="ex-arr-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#3e8635"/>
+    </marker>
+  </defs>
+
+  <rect x="4" y="4" width="912" height="342" rx="8" fill="#f8f8f8" stroke="#d5d5d5"/>
+
+  <!-- Column headers -->
+  <text x="115" y="24" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#4d4d4f">1 · CLIENTS (MAAS API KEY)</text>
+  <text x="415" y="24" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#a60000">2 · MAAS GATEWAY &amp; IPP ENGINE</text>
+  <text x="765" y="24" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#2e6b24">3 · ISTIO EGRESS &amp; CLOUD LLMS</text>
+
+  <!-- Gateway Zone Frame -->
+  <rect x="242" y="34" width="346" height="296" rx="8" fill="#151515" stroke="#ee0000" stroke-width="1.6"/>
+  <text x="415" y="55" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="11" font-weight="700" fill="#f56e6e">maas-default-gateway (RHCL / Envoy / IPP)</text>
+
+  <!-- Egress Zone Frame -->
+  <rect x="616" y="34" width="286" height="296" rx="8" fill="#ffffff" stroke="#d5d5d5" stroke-dasharray="4 3"/>
+  <text x="759" y="55" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#2e6b24">ServiceEntry + DestinationRule (TLS SIMPLE)</text>
+
+  <!-- Connectors: Clients -> Gateway -->
+  <line x1="214" y1="86" x2="254" y2="108" stroke="#ee0000" stroke-width="1.8" marker-end="url(#ex-arr-red)"/>
+  <line x1="214" y1="180" x2="254" y2="180" stroke="#ee0000" stroke-width="1.8" marker-end="url(#ex-arr-red)"/>
+  <line x1="214" y1="274" x2="254" y2="252" stroke="#ee0000" stroke-width="1.8" marker-end="url(#ex-arr-red)"/>
+
+  <!-- Connectors: Inside Gateway -->
+  <line x1="415" y1="138" x2="415" y2="158" stroke="#f56e6e" stroke-width="1.5" marker-end="url(#ex-arr-red)"/>
+  <line x1="415" y1="226" x2="415" y2="246" stroke="#f56e6e" stroke-width="1.5" marker-end="url(#ex-arr-red)"/>
+
+  <!-- Connectors: Gateway -> Cloud LLMs -->
+  <line x1="574" y1="120" x2="628" y2="104" stroke="#3e8635" stroke-width="1.8" marker-end="url(#ex-arr-ok)"/>
+  <line x1="574" y1="192" x2="628" y2="192" stroke="#3e8635" stroke-width="1.8" marker-end="url(#ex-arr-ok)"/>
+  <line x1="574" y1="264" x2="628" y2="278" stroke="#3e8635" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ex-arr-ok)"/>
+
+  <!-- Client 1: OpenAI SDK / Playground -->
+  <g class="arch-node" data-title="OpenAI SDK &amp; GenAI Playground" data-sub="POST /v1/chat/completions · Authorization: Bearer &lt;maas-key&gt;" data-tip="Standard OpenAI clients send requests with a MaaS API key. Routes to OpenAI directly or auto-translates to Anthropic Claude / Vertex AI while enforcing MaaS subscription token limits and NeMo Guardrails.">
+    <rect x="18" y="48" width="196" height="74" rx="6" fill="#ffffff" stroke="#151515" stroke-width="1.5"/>
+    <text x="116" y="72" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">OpenAI SDK / Playground</text>
+    <text x="116" y="90" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#a60000">/v1/chat/completions</text>
+    <text x="116" y="108" text-anchor="middle" font-family="Red Hat Text, sans-serif" font-size="10" fill="#4d4d4f">Bearer MaaS Key · Translated</text>
+  </g>
+
+  <!-- Client 2: Anthropic SDK / Claude Code -->
+  <g class="arch-node" data-title="Anthropic SDK &amp; Claude Code" data-sub="POST /v1/messages · x-api-key: &lt;maas-key&gt;" data-tip="Single-URL native passthrough (Tech Preview). Preserves Anthropic prompt caching, extended thinking, beta flags, and incremental streaming when ExternalModel sets apiFormat: messages.">
+    <rect x="18" y="143" width="196" height="74" rx="6" fill="#fcebeb" stroke="#ee0000" stroke-width="1.6"/>
+    <text x="116" y="167" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">Claude Code / Anthropic SDK</text>
+    <text x="116" y="185" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#a60000">/v1/messages (Passthrough)</text>
+    <text x="116" y="203" text-anchor="middle" font-family="Red Hat Text, sans-serif" font-size="10" fill="#4d4d4f">x-api-key · Caching · Thinking</text>
+  </g>
+
+  <!-- Client 3: OpenAI Responses / Codex -->
+  <g class="arch-node" data-title="OpenAI Responses API &amp; Codex" data-sub="POST /v1/responses · Authorization: Bearer &lt;maas-key&gt;" data-tip="Native passthrough (Tech Preview) when ExternalModel sets apiFormat: openai-responses. Single gateway URL supports body-based model switching without URL changes.">
+    <rect x="18" y="238" width="196" height="74" rx="6" fill="#e8f2fc" stroke="#0066cc" stroke-width="1.5"/>
+    <text x="116" y="262" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">OpenAI Responses / Codex</text>
+    <text x="116" y="280" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#0066cc">/v1/responses (Passthrough)</text>
+    <text x="116" y="298" text-anchor="middle" font-family="Red Hat Text, sans-serif" font-size="10" fill="#4d4d4f">Bearer MaaS Key · Single URL</text>
+  </g>
+
+  <!-- Gateway Block 1: Tier-1 Auth & Body Routing -->
+  <g class="arch-node" data-title="Tier-1 Auth &amp; Body-Based Model Router" data-sub="Authorino + Pre-Auth ext_proc + Limitador" data-tip="Extracts model from X-Gateway-Model-Name or JSON body, authenticates user MaaS API key (Bearer or cluster-wide x-api-key), validates MaaSAuthPolicy + MaaSSubscription, and meters tokens on openai-chat.">
+    <rect x="258" y="68" width="314" height="70" rx="6" fill="#262626" stroke="#f0561d" stroke-width="1.4"/>
+    <text x="415" y="90" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#ffffff">Tier-1 Auth &amp; Body Model Routing</text>
+    <text x="415" y="108" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#f48157">Authorino · X-Gateway-Model-Name</text>
+    <text x="415" y="125" text-anchor="middle" font-family="Red Hat Text, sans-serif" font-size="9.5" fill="#d5d5d5">MaaSAuthPolicy · Limitador (openai-chat)</text>
+  </g>
+
+  <!-- Gateway Block 2: IPP Translation vs Passthrough -->
+  <g class="arch-node" data-title="IPP Format Detection &amp; Routing Engine" data-sub="Translation vs. Native Passthrough + Weights" data-tip="Matches client path suffix against ExternalModel apiFormat. Exact match on messages or openai-responses passes through unchanged; openai-chat translates and rewrites paths. Distributes across weighted externalProviderRefs.">
+    <rect x="258" y="160" width="314" height="66" rx="6" fill="#262626" stroke="#ee0000" stroke-width="1.5"/>
+    <text x="415" y="182" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#ffffff">Format and Provider</text>
+    <text x="415" y="200" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#f56e6e">Translate | Passthrough | Weight Split</text>
+    <text x="415" y="216" text-anchor="middle" font-family="Red Hat Text, sans-serif" font-size="9.5" fill="#d5d5d5">Rewrites targetModel &amp; outgoing :path</text>
+  </g>
+
+  <!-- Gateway Block 3: Tier-2 Provider Credential Injection -->
+  <g class="arch-node" data-title="Tier-2 Provider Credential Injection" data-sub="Reads Secret (inference.llm-d.ai/ipp-managed=true)" data-tip="Strips user MaaS key and injects upstream provider credentials from namespace Secret: Bearer (OpenAI/Vertex OAuth2), x-api-key (Anthropic), api-key (Azure), or AWS SigV4 signing (Bedrock).">
+    <rect x="258" y="248" width="314" height="68" rx="6" fill="#262626" stroke="#63993d" stroke-width="1.5"/>
+    <text x="415" y="270" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#ffffff">Tier-2 Provider Auth Injection</text>
+    <text x="415" y="288" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#8bc163">Secret (ipp-managed=true) -&gt; Upstream</text>
+    <text x="415" y="305" text-anchor="middle" font-family="Red Hat Text, sans-serif" font-size="9.5" fill="#d5d5d5">Bearer · x-api-key · api-key</text>
+  </g>
+
+  <!-- Provider 1: OpenAI -->
+  <g class="arch-node" data-title="OpenAI API (api.openai.com)" data-sub="provider: openai · auth.type: apikey (Bearer)" data-tip="Serves GPT-4o, GPT-5, and o3 reasoning models via /v1/chat/completions (translated) or /v1/responses (native passthrough). Istio originates TLS SIMPLE on port 443.">
+    <rect x="630" y="68" width="258" height="72" rx="6" fill="#edf7e9" stroke="#3e8635" stroke-width="1.6"/>
+    <text x="759" y="92" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12.5" font-weight="700" fill="#151515">OpenAI (api.openai.com)</text>
+    <text x="759" y="110" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#2e6b24">openai-chat · openai-responses</text>
+    <text x="759" y="128" text-anchor="middle" font-family="Red Hat Text, sans-serif" font-size="9.5" fill="#4d4d4f">Authorization: Bearer &lt;provider-key&gt;</text>
+  </g>
+
+  <!-- Provider 2: Anthropic Claude -->
+  <g class="arch-node" data-title="Anthropic API (api.anthropic.com)" data-sub="provider: anthropic · auth.type: apikey (x-api-key)" data-tip="Serves messages via /v1/messages. Supports both native Anthropic passthrough (Claude Code, prompt caching, extended thinking) and OpenAI Chat Completions auto-translation.">
+    <rect x="630" y="156" width="258" height="72" rx="6" fill="#fef0eb" stroke="#f0561d" stroke-width="1.6"/>
+    <text x="759" y="180" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12.5" font-weight="700" fill="#151515">Anthropic (api.anthropic.com)</text>
+    <text x="759" y="198" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#b83d10">messages</text>
+    <text x="759" y="216" text-anchor="middle" font-family="Red Hat Text, sans-serif" font-size="9.5" fill="#4d4d4f">x-api-key: &lt;provider-key&gt;</text>
+  </g>
+
+  <!-- Provider 3: Enterprise Clouds -->
+  <g class="arch-node" data-title="Azure OpenAI, Google Vertex AI &amp; AWS Bedrock" data-sub="provider: azure | vertex | bedrock" data-tip="Enterprise cloud endpoints: Azure OpenAI (api-key + templated deployment path), Vertex AI Claude (oauth2 + automatic anthropic_version injection &amp; beta header stripping), AWS Bedrock (SigV4 signing).">
+    <rect x="630" y="244" width="258" height="72" rx="6" fill="#e6f6f8" stroke="#0097a7" stroke-width="1.5"/>
+    <text x="759" y="268" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">Any OpenAI-compatible API</text>
+    <text x="759" y="286" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#006064">Tested with GLM 5.3 Flash</text>
+    <text x="759" y="304" text-anchor="middle" font-family="Red Hat Text, sans-serif" font-size="9.5" fill="#4d4d4f">Weighted Multi-Provider Routing</text>
+  </g>
+</svg>
