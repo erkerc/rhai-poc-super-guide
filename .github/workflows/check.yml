@@ -19,6 +19,7 @@ jobs:
       - run: make setup
       - run: make build
       - run: make check   # kubectl on the runner builds the Kustomize overlays
+      - run: make test
       - run: make status
       - uses: actions/upload-artifact@v4
         with:

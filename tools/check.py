@@ -13,32 +13,17 @@ from urllib.parse import unquote
 import yaml
 from bs4 import BeautifulSoup
 
+import assets
+import policy
 import wiki
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE, SITE = ROOT / "guide", ROOT / "site"
 DOCS_MCP = "https://docs-mcp.api.redhat.com/mcp"
 MCP_FILES = [".mcp.json", ".codex/config.toml", ".cursor/mcp.json", ".agents/mcp_config.json", ".vscode/mcp.json", ".gemini/settings.json"]
-MODULE_KEYS = {"id", "order", "code", "title", "shortTitle", "navLabel", "category", "href", "icon", "art", "status", "statusClass",
+MODULE_KEYS = {"id", "order", "code", "title", "shortTitle", "navLabel", "category", "href", "icon", "status", "statusClass",
                "duration", "summary", "capabilities", "prerequisites", "storageKey", "totalSteps", "owner", "source", "verification"}
 STATUSES = {"verified", "partial", "needs-review", "not-run"}
-
-# Content that must never reach this repository. See wiki/pages/content-rules.md
-SECRETS = {
-    "private key": r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----",
-    "OpenShift token": r"\bsha256~[A-Za-z0-9_-]{30,}",
-    "AWS access key": r"\bAKIA[0-9A-Z]{16}\b",
-    "GitHub token": r"\bgh[pousr]_[A-Za-z0-9]{30,}",
-    "OpenAI or Anthropic key": r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{24,}",
-    "Hugging Face token": r"\bhf_[A-Za-z0-9]{30,}",
-    "NVIDIA API key": r"\bnvapi-[A-Za-z0-9_-]{30,}",
-    "signed JWT": r"\beyJ[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}",
-    "MaaS key": r"\bsk-oai-[A-Za-z0-9_-]{16,}",
-}
-EXAMPLES = ("sk-oai-9876543210abcdef", "sk-maas-REPLACE_WITH_YOUR_MAAS_KEY")  # made-up values
-HOST = re.compile(r"\b(?:api|apps)\.((?:[a-z0-9-]+\.)+[a-z]{2,})\b")
-SAFE_HOST = re.compile(r"(?:^|\.)(?:example\.(?:com|org|net)|redhat\.com|openshift\.io|openshift\.com|k8s\.io|github\.com|openai\.com|anthropic\.com|githubcopilot\.com|"
-                       r"toystore\.com|externalhostname\.com|abc\.p1\.openshiftapps\.com|local)$")
 
 
 def tracked() -> list[Path]:
@@ -59,6 +44,12 @@ def modules() -> list[str]:
             if other != name:
                 errors.append(f"{name}/module.json: {key} '{m.get(key)}' is already used by {other}")
         ids.add(m.get("id"))
+        support = m.get("support") or {}
+        if (support.get("tp") or support.get("dp")) and not support.get("source", "").startswith("https://"):
+            errors.append(f"{name}/module.json: support needs a source URL for its labels")
+        page = SITE / m.get("href", "")
+        written = set(re.findall(r'class="sup (tp|dp)"', re.sub(r"<aside.*?</aside>", "", page.read_text(encoding="utf-8"), flags=re.S))) if page.is_file() else set()
+        errors += [f"{name}/module.json: the page mentions a {k.upper()} feature, but support.{k} is empty" for k in sorted(written) if not support.get(k)]
         v = m.get("verification", {})
         if v.get("status") not in STATUSES:
             errors.append(f"{name}/module.json: verification.status must be one of {', '.join(sorted(STATUSES))}")
@@ -114,22 +105,15 @@ def manifests() -> list[str]:
     return errors
 
 
-def policy() -> list[str]:
-    assert not SAFE_HOST.search(HOST.findall("api.lab.acme-corp.io")[0]), "the hostname rule is broken"
+def content() -> list[str]:
     errors = []
     for path in tracked():
         rel = path.relative_to(ROOT)
         if path.suffix in {".png", ".jpg", ".webp", ".woff2", ".svg"} or rel.parts[0] == "tools":
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
-        for example in EXAMPLES:
-            text = text.replace(example, "")
-        for label, pattern in SECRETS.items():
-            if re.search(pattern, text):
-                errors.append(f"{rel}: looks like a {label}")
-        if rel.parts[0] != "raw":  # snapshots of public documents keep their own examples
-            for host in sorted({h for h in HOST.findall(text) if not SAFE_HOST.search(h)}):
-                errors.append(f"{rel}: real-looking cluster host '{host}'. Use example.com")
+        # snapshots of public documents keep their own example hosts
+        errors += [f"{rel}: {v}" for v in policy.violations(text, hosts=rel.parts[0] != "raw")]
     return errors
 
 
@@ -146,8 +130,8 @@ def agents() -> list[str]:
 
 def main() -> int:
     failed = 0
-    for label, check in (("modules", modules), ("site links", links), ("manifests", manifests), ("wiki", wiki.lint),
-                         ("content rules", policy), ("agent setup", agents)):
+    for label, check in (("modules", modules), ("site links", links), ("manifests", manifests), ("wiki", wiki.lint), ("assets", assets.lint),
+                         ("content rules", content), ("agent setup", agents)):
         problems = check()
         print(f"{'FAIL' if problems else 'ok  '} {label}")
         for p in problems:

@@ -2,7 +2,7 @@
 
 The rules are the same for people and agents. They are in [AGENTS.md](AGENTS.md), and [ways of working](wiki/pages/ways-of-working.md) explains the process.
 
-1. Pick an issue, or open one. Assign yourself.
+1. Pick or create a task on the [board](wiki/pages/agent-communication.md), and claim it: `python3 tools/board.py list`.
 2. Create a branch from `main` and open a draft pull request early, so that others see that the module is taken.
 3. Make the change. Check product facts with the [Red Hat documentation MCP server](wiki/pages/docs-mcp-setup.md).
 4. Run `make build && make check`.
