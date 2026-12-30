@@ -12,7 +12,7 @@ New here? Read [Ways of working](pages/ways-of-working.md), then [Content rules]
 - [Set up the Red Hat documentation MCP server](pages/docs-mcp-setup.md)
 - [Module authoring](pages/module-authoring.md)
 - [Release management](pages/release-management.md)
-- [Verification backlog](pages/verification-backlog.md)
+- [Verification backlog](pages/verification-backlog.md) · rhoai-3.6
 - [Ways of working](pages/ways-of-working.md)
 
 ## Versions and releases
@@ -237,7 +237,7 @@ New here? Read [Ways of working](pages/ways-of-working.md), then [Content rules]
 - [Guardrails Perses dashboard has empty panels while metrics exist](pages/guardrails-perses-dashboard-empty.md) · rhoai-3.5
 - [MaaS request failures: crash-loop, 401, 404, 501, 503, 429](pages/maas-api-401-and-crashloop-errors.md) · rhoai-3.4, rhoai-3.5, maas-0.1.0
 - [MaaS pages in the dashboard load but fail](pages/maas-dashboard-ui-errors.md) · rhoai-3.4, rhoai-3.5
-- [MaaS returns HTTP 500](pages/maas-http-500-errors.md) · rhoai-3.4, rhoai-3.5
+- [MaaS returns HTTP 500](pages/maas-http-500-errors.md) · rhoai-3.4, rhoai-3.5, rhoai-3.6
 - [OGX does not start after setting `ogx: Managed`](pages/ogx-does-not-start-after-enabling.md) · rhoai-3.5
 - [An OGXServer exists but is unhealthy, or its APIs fail](pages/ogx-server-runtime-errors.md) · rhoai-3.5
 - [A dashboard area is missing, empty, or says a feature is not enabled](pages/rhoai-dashboard-feature-missing.md) · rhoai-3.4, rhoai-3.5

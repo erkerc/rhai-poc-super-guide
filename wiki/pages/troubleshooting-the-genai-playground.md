@@ -82,7 +82,7 @@ cluster-side task, not something a project user can resolve.
 Note the raw RHOAI 3.5 playground guide does not contain the *Configuring Model
 Context Protocol servers* section it repeatedly links to, nor its Chapter 14 —
 the ConfigMap format the dashboard reads is not captured in `raw/`. Recorded as
-a documentation gap. On the 3.5.4 cluster, the dashboard read one JSON object per data key in `redhat-ods-applications/gen-ai-aa-mcp-servers`. The tested catalog is `guide/manifests/playground-mcp/catalog.yaml`.
+a documentation gap. On 3.5.4 and 3.6.0, the dashboard read one JSON object per data key in `redhat-ods-applications/gen-ai-aa-mcp-servers`. The tested list is at the end of `guide/manifests/07-mcp-server.yaml`.
 
 ## Stateless MCP server (e.g., RHOKP) fails Playground status check with `HTTP 405`
 
