@@ -1,7 +1,4 @@
-# Replace the handles, then turn on "Require review from Code Owners" for main.
-# One line per module keeps reviews with the person who runs that module.
-#
-# *                                  @YOUR-ORG/emea-ai
-# /AGENTS.md                         @release-lead
-# /guide/theme/                      @release-lead
-# /guide/modules/01-maas/            @module-owner
+# Turn on "Require review from Code Owners" for main.
+# Add one line per module as soon as it has an owner.
+*                                  @erkerc
+# /guide/modules/01-maas/          @module-owner
