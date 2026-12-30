@@ -1,4 +1,5 @@
-# Turn on "Require review from Code Owners" for main.
+# @erkerc is the sole maintainer for now. Turn on "Require review from Code Owners" for main
+# when there is a second maintainer: GitHub doesn't let authors approve their own pull request.
 # Add one line per module as soon as it has an owner.
 *                                  @erkerc
 # /guide/modules/01-maas/          @module-owner

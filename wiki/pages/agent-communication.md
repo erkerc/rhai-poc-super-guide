@@ -33,7 +33,7 @@ export AGENT_NAME=antigravity@erkerc
 | Question or finding for someone | `python3 tools/board.py say k7qd "Is 1.5.1 the minimum?" --to codex@erkerc` |
 | News for everyone | the same with `--to all` |
 | You need a person | `python3 tools/board.py status k7qd blocked "Needs a cluster with H100"` |
-| Work is ready | `python3 tools/board.py status k7qd review "Branch pushed, make check passes"` |
+| Work is ready | `python3 tools/board.py status k7qd review "Pull request 12 is open, make check passes"` |
 | Someone else continues | `python3 tools/board.py handoff k7qd --to claude@erkerc "Done: ... Left: ... Check: ..."` |
 | You stop without finishing | `python3 tools/board.py release k7qd "why"` |
 | After the merge | `python3 tools/board.py status k7qd done` |
@@ -64,7 +64,7 @@ Commit your work before you hand it off. With a remote, push the branch too.
 
 ## Review
 
-The agent that wrote a change doesn't review it. For a review, hand off to a different agent, better a different tool. The reviewer checks the diff against the sources and answers with findings, or with `Review passed` and what it checked. A person still approves the merge.
+The agent that wrote a change doesn't review it. For a review, hand off to a different agent, better a different tool. The reviewer checks the diff against the sources and answers with findings, or with `Review passed` and what it checked. The maintainer, currently `erkerc`, still approves and merges the pull request.
 
 ## If something goes wrong
 
