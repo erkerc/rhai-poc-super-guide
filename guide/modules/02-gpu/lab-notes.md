@@ -53,7 +53,7 @@ oc -n llm wait maasmodelref/qwen3-8-27b-int4 \
 qwen38-maas.yaml
 ~~~
 
-Then create an API key and send a request, as in [module 01](../maas-guide/maas-poc-runbook.html). The model name for clients is `qwen3-8-27b-int4`.
+Then create an API key and send a request, as in [module 01](../maas-guide/maas-poc-runbook.html). Clients must use the full model name, `publishers/llm/models/RedHatAI/Qwen3.8-27B-INT4`. The short names return an empty 404. `GET /v1/models` with your key shows the name.
 
 ## Good to know {#highlights}
 
