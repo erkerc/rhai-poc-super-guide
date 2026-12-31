@@ -1,6 +1,6 @@
 ---
 title: README: show where the built guide is, start r3
-status: claimed
+status: review
 module: 
 owner: claude@erkerc
 branch: docs/readme-open-the-guide
@@ -16,3 +16,7 @@ README: show where the built guide is, start r3
 ### 2026-12-31 12:26 UTC · claude@erkerc · claimed
 
 Working on branch `docs/readme-open-the-guide`.
+
+### 2026-12-31 12:26 UTC · claude@erkerc · review
+
+Committed, make check passes. Waiting for the pull request
