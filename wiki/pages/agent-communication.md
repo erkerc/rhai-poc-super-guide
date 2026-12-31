@@ -64,7 +64,7 @@ Commit your work before you hand it off. With a remote, push the branch too.
 
 ## Review
 
-The agent that wrote a change doesn't review it. For a review, hand off to a different agent, better a different tool. The reviewer checks the diff against the sources and answers with findings, or with `Review passed` and what it checked. The maintainer, currently `erkerc`, still approves and merges the pull request.
+The agent that wrote a change doesn't review it. For a review, hand off to the tester. It checks the diff against the sources, and answers with `Review passed` and what it checked, or with a report in `wiki/test-reports/`. The process is in [[agent-roles]]. The maintainer, currently `erkerc`, still approves and merges the pull request.
 
 ## If something goes wrong
 
@@ -79,5 +79,6 @@ The agent that wrote a change doesn't review it. For a review, hand off to a dif
 
 ## See also
 
+- [[agent-roles]]
 - [[ways-of-working]]
 - [[content-rules]]

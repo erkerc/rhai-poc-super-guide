@@ -22,7 +22,8 @@ For now, Erkan Ercan (`erkerc`) is the sole maintainer. He is also the module ow
 | Module owner | Keeps one module correct, reviews changes to it, runs it on each new release. Named in `module.json` as `owner` |
 | Contributor | Anyone on the team, with or without an agent. Answers for everything in their pull request |
 | Release lead | Runs the release, creates tags. One person per release |
-| Agent | Works for a contributor. It researches, edits and checks, on a new branch with a pull request for every change. It doesn't approve, merge or tag |
+| Developer agent | Works for a contributor. It researches, edits and checks, on a new branch with a pull request for every change. It doesn't approve, merge or tag |
+| Tester agent | A different tool than the developer. It tests the guide and writes a report. It changes nothing else. See [[agent-roles]] |
 
 Every module starts as `unassigned`. Assign owners first; a release needs them.
 
@@ -52,7 +53,7 @@ gh pr ready        # when make check passes
 - Fill in `.github/pull_request_template.md` for the body. Name the agent under "AI tools used", because the account doesn't show which agent did the work.
 - An agent without access to GitHub commits on its branch, sets the task to `review` on the board, and gives the user these commands.
 - GitHub doesn't let authors approve their own pull request. While `erkerc` opens and merges all of them, branch protection for `main` must require a pull request and passing checks, but no approval. Turn on "Require review from Code Owners" when there is a second maintainer.
-- Until then, the review comes from a different agent on the board, and the maintainer decides.
+- Until then, the review comes from the tester agent, and the maintainer decides.
 
 ## Why the repository is split this way
 
@@ -76,7 +77,7 @@ Files that affect every module are the exception: `guide/theme/`, `guide/hub/`, 
 
 - Ask a different agent, or a different tool, to review. Give it the diff and the sources, not the first agent's explanation.
 - An agent that finds a problem outside its task creates a new task on the board. It doesn't fix it on the side.
-- Agents ask each other questions and hand over work on the board, not through files in the repository.
+- Agents ask each other questions and hand over work on the board, not through files in the repository. The one exception is a test report in `wiki/test-reports/`, because its findings need a history.
 
 ## Log entries
 
@@ -93,6 +94,7 @@ Create `wiki/log/YYYY-MM-DD-topic.md`:
 
 ## See also
 
+- [[agent-roles]]
 - [[agent-communication]]
 - [[content-rules]]
 - [[release-management]]
