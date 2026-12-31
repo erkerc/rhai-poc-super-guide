@@ -498,8 +498,8 @@ spec:
     </div>
 
     <div class="tab-panel" data-panel="nemo-maas">
-      <p class="lede" style="margin-bottom:8px">The gateway checks each request before it reaches the model, and clients change nothing. You can switch it on or off for each model, also for external ones.</p>
-      <p><strong><a href="gateway-guardrails-runbook.html">Continue with module 11: Gateway Guardrails</a></strong></p>
+      <p class="lede" style="margin-bottom:8px">The gateway checks each request before it reaches the model, and clients change nothing. You can switch it on or off for each model on your cluster.</p>
+      <p><strong><a href="gateway-guardrails-runbook.html#switch">Enable or disable gateway guardrails for a model (module 11)</a></strong></p>
       {pt.fold_code("Optional: metrics from guardrail traces", s6_t2_otel, "YAML")}
     </div>
   </div>
@@ -602,7 +602,7 @@ oc -n llm exec -i pod/agent-sandbox -- python3 - < manifests/llm-agent-sandbox/c
       <tr data-cat="playground"><td><strong>Model Registry</strong></td><td>Creating <code>ModelRegistry</code> inside a user project fails: <code>metadata.namespace: namespace must be rhoai-model-registries</code></td><td>RHOAI 3.6 admission webhook enforces central placement of all <code>ModelRegistry</code> CRs in <code>rhoai-model-registries</code></td><td>Create the <code>ModelRegistry</code> in <code>rhoai-model-registries</code> and grant project access via a <code>RoleBinding</code> to <code>registry-user-&lt;registry-name&gt;</code> for <code>system:authenticated</code> or <code>system:serviceaccounts:&lt;project&gt;</code>.</td></tr>
       <tr data-cat="guardrails"><td><strong>Guardrails</strong></td><td><code>NemoGuardrails</code> pod fails startup with zero-LLM config</td><td>Missing <code>OPENAI_API_KEY</code> env var or missing empty <code>rails.co</code> key</td><td>Add <code>OPENAI_API_KEY=not-used</code> in <code>spec.env</code> and include an empty <code>rails.co</code> key in the ConfigMap.</td></tr>
       <tr data-cat="guardrails"><td><strong>Guardrails</strong></td><td>The NeMo server is ready, but chat calls fail</td><td><code>base_url</code> does not end in <code>/v1</code>, or the MaaS key expired</td><td>Fix the URL. Renew the key with <code>prepare_poc_credentials.py --renew-maas-keys</code> and restart the server.</td></tr>
-      <tr data-cat="guardrails"><td><strong>Guardrails</strong></td><td>External models return HTTP 401</td><td>A guardrail is attached somewhere in the same tenant</td><td>Apply the workaround in <a href="gateway-guardrails-runbook.html#external">module 11</a>, or switch the guardrail off.</td></tr>
+      <tr data-cat="guardrails"><td><strong>Guardrails</strong></td><td>External models return HTTP 401</td><td>A guardrail is attached somewhere in the same tenant</td><td>Switch the guardrail off. 3.6.0 can't use both, see <a href="gateway-guardrails-runbook.html#external">module 11</a>.</td></tr>
       <tr data-cat="guardrails"><td><strong>Guardrails</strong></td><td><code>AIGuardrail</code> shows <code>OutputChecksUnsupported</code></td><td>API translation is on for the tenant</td><td>Use only the phase <code>Input</code>.</td></tr>
       <tr data-cat="openshell"><td><strong>Sandbox</strong></td><td>The agent cannot reach a service</td><td>The network rules of the sandbox allow only listed targets</td><td>Add the target to <code>agent-sandbox-network</code>.</td></tr>
     </tbody>

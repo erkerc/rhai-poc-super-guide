@@ -2,10 +2,13 @@
 """Switch the guardrail of the MaaS gateway on or off for a model.
 
     python3 scripts/guardrail.py status
-    python3 scripts/guardrail.py on glm-5-3-flash                      # all checks
+    python3 scripts/guardrail.py on qwen3-8-27b-int4                   # all checks
     python3 scripts/guardrail.py on qwen3-8-27b-int4 --checks prompt-injection,pii
-    python3 scripts/guardrail.py off glm-5-3-flash
+    python3 scripts/guardrail.py off qwen3-8-27b-int4
     python3 scripts/guardrail.py off all
+
+This is for models on your cluster. In OpenShift AI 3.6.0, external models can't have a guardrail,
+and all of them return 401 while a guardrail is on for any model of the tenant.
 
 MODEL is the name of the MaaSModelRef, see `status`. A user can hold several subscriptions,
 so the script changes every subscription that contains the model. It needs `oc`, signed in as
@@ -20,7 +23,7 @@ import sys
 import time
 
 NAMESPACE = "models-as-a-service"
-WORKAROUND = "manifests/12-maas-guardrails-external-models.yaml"
+WORKAROUND = "poc-guardrails-keep-provider-key"  # manifests/workarounds/guardrails-external-models.yaml
 
 
 def oc(*args: str) -> str:
@@ -67,17 +70,23 @@ def check_policy(policy: str, wanted: list[str]) -> None:
         sys.exit(f"Unknown check: {', '.join(unknown)}. The policy has: {', '.join(known)}")
 
 
-def check_external_models() -> None:
-    """In 3.6.0, one guardrail breaks all external models unless the workaround is applied."""
-    if not listed("externalmodels.inference.opendatahub.io", "-A"):
-        return
-    names = [f["metadata"]["name"] for f in listed("envoyfilters.networking.istio.io", "-n", "openshift-ingress")]
-    if "poc-guardrails-keep-provider-key" not in names:
-        sys.exit("This cluster has external models. In OpenShift AI 3.6.0 they return 401 as soon as a guardrail is on.\n"
-                 f"Apply the workaround first: oc apply -f {WORKAROUND}")
+def check_external_models(models: list[str], accepted: bool) -> list[str]:
+    """Return the external models, which can't have a guardrail in 3.6.0. Empty with the unsupported workaround."""
+    external = sorted(r["metadata"]["name"] for r in listed("maasmodelrefs.maas.opendatahub.io", "-A")
+                      if r["spec"]["modelRef"]["kind"] == "ExternalModel")
+    filters = listed("envoyfilters.networking.istio.io", "-n", "openshift-ingress") if external else []
+    if any(f["metadata"]["name"] == WORKAROUND for f in filters):
+        print("Note: the workaround for external models is installed. It isn't officially supported.\n")
+        return []
+    if chosen := [m for m in models if m in external]:
+        sys.exit(f"{', '.join(chosen)}: OpenShift AI 3.6.0 can't use guardrails with external models.")
+    if external and not accepted:
+        sys.exit(f"These external models return 401 while a guardrail is on: {', '.join(external)}.\n"
+                 "If that is fine, run the command again with --stop-external-models.")
+    return external
 
 
-def switch(models: list[str], policy: str, on: bool, checks: list[str]) -> None:
+def switch(models: list[str], policy: str, on: bool, checks: list[str], skip: list[str]) -> None:
     current = entries()
     names = {m["name"] for _, _, m in current}
     missing = [m for m in models if m != "all" and m not in names]
@@ -86,6 +95,8 @@ def switch(models: list[str], policy: str, on: bool, checks: list[str]) -> None:
     changed = False
     for subscription, i, model in current:
         if "all" not in models and model["name"] not in models:
+            continue
+        if model["name"] in skip:
             continue
         old = model.get("guardrails") or []
         # Keep guardrails that other people attached with another policy.
@@ -113,6 +124,8 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=["status", "on", "off"])
     parser.add_argument("models", nargs="*", metavar="MODEL")
     parser.add_argument("--checks", default="", help="comma-separated names, default: all checks of the policy")
+    parser.add_argument("--stop-external-models", action="store_true",
+                        help="switch on, although all external models return 401 until you switch off again")
     parser.add_argument("--policy", default="maas-poc-guardrail", help="name of the AIGuardrail")
     args = parser.parse_args()
     if args.action == "status":
@@ -121,7 +134,8 @@ if __name__ == "__main__":
         parser.error("name at least one model, or `all`")
     else:
         wanted = [c.strip() for c in args.checks.split(",") if c.strip()]
+        skip = []
         if args.action == "on":
             check_policy(args.policy, wanted)
-            check_external_models()
-        switch(args.models, args.policy, args.action == "on", wanted)
+            skip = check_external_models(args.models, args.stop_external_models)
+        switch(args.models, args.policy, args.action == "on", wanted, skip)

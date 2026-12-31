@@ -21,14 +21,13 @@ nodes:
     title: Check server
     sub: NeMo Guardrails, on CPU
     tip: "Runs in redhat-ai-gateway-infra. All detectors are in the image, so it needs no internet and no GPU. For each model you choose which checks run: prompt injection, toxic text, personal data."
-  - {id: on, at: [1120, 232, 544, 92], kind: red, icon: software-and-technologies/deployed-model, title: Qwen, sub: On your GPU, tip: "Works without any workaround."}
-  - {id: ext, at: [1120, 340, 544, 92], icon: software-and-technologies/cloud, title: GLM, sub: External model, tip: "Works too, but 3.6.0 needs a small workaround, or every external model returns 401."}
+  - {id: on, at: [1120, 232, 544, 92], kind: red, icon: software-and-technologies/deployed-model, title: Qwen, sub: On your GPU, tip: "Every model on your cluster has its own switch."}
+  - {id: ext, at: [1120, 340, 544, 92], kind: ghost, icon: software-and-technologies/cloud, title: External models, sub: "Not together with guardrails in 3.6.0", tip: "While a guardrail is on for any model, all external models of the tenant return 401."}
   - {id: stop, at: [420, 466, 560, 74], kind: stop, title: "403, the model never sees it", size: 26, tip: "The answer contains the name of the check that stopped the request."}
 lines:
   - {from: app, to: gw, color: red, dot: true}
   - {from: r2, to: nemo}
   - {from: r3, to: on, color: red, dot: true, side: lr}
-  - {from: r3, to: ext, color: red, dot: true, side: lr}
   - {from: gw, to: stop}
 chips:
   - ga: Guardrails for MaaS

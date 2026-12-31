@@ -45,7 +45,7 @@ What is still open after the first run of the guide on OpenShift AI 3.6.0 and Op
 - The **Agent traces** page needs a role binding that the product doesn't create. See [[enabling-playground-tracing]].
 - After a cluster stop and start, `Catalog/catalog` stayed at `DataImageInitializationFailed`, and all catalog pages failed. Module 00 has the fix.
 - **LLM Utilization** shows `Bad Request` for the GPU panel on the first load. **Refresh** fixes it.
-- One gateway guardrail makes all external models return 401 in 3.6.0. We have a workaround, not a fix: [[gateway-guardrails-per-model]]. Report it to Red Hat support with the order of the filters.
+- One gateway guardrail makes all external models return 401 in 3.6.0. Module 11 uses guardrails for models on the cluster only. An unsupported lab workaround is kept apart: [[gateway-guardrails-per-model]]. Report it to Red Hat support with the order of the filters.
 - With a gateway guardrail, `/v1/responses`, `/v1/completions` and messages with a list of parts fail. The same page.
 - NVIDIA's GPU dashboard is empty with our metrics list, because the exporter returns one name per unit: [[openshift-console-gpu-and-gateway-views]].
 - The internal addresses of the Model Registry and EvalHub are closed for workbenches. Use the routes.

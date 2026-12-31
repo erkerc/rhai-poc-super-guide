@@ -1,5 +1,6 @@
-# Generated from guide/manifests/12-maas-guardrails-external-models.yaml by tools/sync_gitops.py. Edit that file.
-# Workaround for OpenShift AI 3.6.0, needed only if you publish external models. Not a documented setting.
+# NOT OFFICIALLY SUPPORTED. A workaround of this guide for OpenShift AI 3.6.0, for labs only.
+# Red Hat does not document or support this change to the gateway. Module 11 works without it.
+# It lets guardrails and external models work in the same tenant.
 #
 # As soon as one guardrail is attached, the gateway sends external models through its filter `ipp` too.
 # That filter removes the header `authorization`, where the gateway has just put the provider's key.

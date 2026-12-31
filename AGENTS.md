@@ -95,7 +95,7 @@ When something doesn't work on a cluster and you make it work, the change isn't 
 2. Change `guide/manifests/` or `guide/scripts/` too, then run `make gitops`. Nothing that you applied by hand may be missing in the files.
 3. Add a row to the troubleshooting table of the module: what the reader sees, the cause, what to do.
 4. Write the cause and how you found it into the wiki page of the topic. A problem in the product also goes into the [backlog](wiki/pages/verification-backlog.md).
-5. Say what is documented and what is our own workaround, and when to remove it.
+5. The steps of a module use documented product features only. A workaround that Red Hat doesn't support goes into its own section at the end, its own file in `guide/manifests/workarounds/` and its own GitOps package. Label it "Not officially supported", and say when to remove it.
 6. Do this in the same pull request as the fix, without being asked. If you couldn't run the final text, say so in `knownGaps`.
 
 The same holds for a question that a reader couldn't answer from the guide: add the answer to the module. Details: [module authoring](wiki/pages/module-authoring.md).

@@ -85,7 +85,7 @@ Every fix goes into the guide, in the same pull request. The test: a reader with
 | Applied or patched something by hand on the cluster | A command in the step, or a file. Check your history for what you forgot |
 | Found the cause of an error | A row under Troubleshooting: what you see, cause, what to do. The text of the error helps people who search |
 | Learned why it happens | The wiki page of the topic, with `observed:` and the date |
-| Worked around a problem in the product | The step, marked as our workaround, with the condition for removing it. Also [[verification-backlog]] |
+| Worked around a problem in the product | If it uses documented features: the step. If not: its own section at the end of the module, its own file in `guide/manifests/workarounds/` and its own GitOps package, labeled "Not officially supported". The normal steps say plainly what doesn't work. Also [[verification-backlog]] |
 | Answered a question about the guide | The module, where the reader looked for it |
 
 Example: NVIDIA's GPU dashboard stayed empty. Module 02 now has the command with the two changed metric names, the reason in one sentence and a troubleshooting row. The analysis is in [[openshift-console-gpu-and-gateway-views]].

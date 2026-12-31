@@ -45,9 +45,15 @@ Without a guardrail, external models skip the filter `ipp`. With one guardrail a
 2. Filter `ipp` removes `authorization` and `x-api-key`, so that a user's key never reaches a model.
 3. The provider gets no key and answers `401`.
 
-The workaround `12-maas-guardrails-external-models.yaml` keeps the provider's key across step 2 with three small Lua filters in an `EnvoyFilter`. It compares the header with the one that the user sent, and never passes the user's key on. We tested it with GLM only. It isn't a documented configuration. Test it again after every update, and remove it when the product is fixed.
+So in 3.6.0, use guardrails or external models in a tenant, not both. A second tenant has its own gateway and should keep them apart. Multi-tenancy is Technology Preview, and we didn't run it.
 
-The order of the filters is an inference from the generated `EnvoyFilter` objects and the ConfigMap. The result, `401` without and `200` with the workaround, is observed.
+The order of the filters is an inference from the generated `EnvoyFilter` objects and the ConfigMap. The `401` is observed.
+
+### Unsupported workaround
+
+`guide/manifests/workarounds/guardrails-external-models.yaml` keeps the provider's key across step 2 with three small Lua filters in an `EnvoyFilter`. It compares the header with the one that the user sent, and never passes the user's key on. With it, GLM returned `200`, and the checks applied (observed).
+
+**It is not officially supported.** Red Hat doesn't document it, and an update can break it. It is a separate file and a separate GitOps package, `11-workaround-external-models`, and nothing includes it. Use it only in a lab, and remove it when the product is fixed.
 
 ## Rules for personal data
 
