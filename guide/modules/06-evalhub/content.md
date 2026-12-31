@@ -35,7 +35,7 @@ Look for `workspaces_enabled=true`.
 
 EvalHub serves every project with the label `evalhub.trustyai.opendatahub.io/tenant`. `manifests/00-projects.yaml` sets it on `llm`. The operator then creates the roles in `llm`, so its service accounts can start jobs.
 
-In the dashboard, open the **Evaluations** page and select `llm`.
+PostgreSQL from `01-storage.yaml` (module 04) keeps the job list. The script `prepare_poc_credentials.py` creates its Secret.
 
 > [!WARNING] After an upgrade from 3.5
 > EvalHub 3.6 ignores `MLFLOW_INSECURE_SKIP_VERIFY`. If your cluster uses the default self-signed ingress certificate, jobs fail with `x509: certificate signed by unknown authority`. Copy `ca-bundle.crt` from the ConfigMap `default-ingress-cert` in `openshift-config-managed` to a ConfigMap in `evalhub`, name it in `spec.mlflow.tls.caBundle`, and restart EvalHub.
@@ -102,12 +102,16 @@ Ten questions only show that the setup works. Remove `num_examples` for a real r
 
 ## Read the results {#step-5 step kicker="Run" icon="ICO_STD_CHECKLIST" nav="Read the results" num="04"}
 
-Open **Observe & monitor → Agent observability**, select `llm` and the experiment `super-guide-evalhub`. Each job creates:
+Open **Develop & train → Evaluations → Runs** and select `llm`. The page is a Technology Preview.
+
+![Evaluation run with the status Complete and the result 85%](../../../wiki/assets/screenshots/rhoai-3.6/evaluation-result.jpg "The job from step 3 in the dashboard.")
+
+For the details, open **Develop & train → Experiments** and the experiment `super-guide-evalhub`. Each job creates:
 
 - One run with the name of the job. It holds `evaluation-card.json`, a summary that you can archive with a release.
 - One run for each benchmark, with the metrics and the raw report. Garak adds an HTML report.
 
-The EvalHub in this guide keeps its job list in memory. After a restart, the list is empty, but the MLflow runs stay.
+![Runs of the experiment super-guide-evalhub](../../../wiki/assets/screenshots/rhoai-3.6/mlflow-runs.jpg "One run for the job and one for each benchmark.")
 
 ## Stop a release that didn't pass {#step-8 step kicker="Run" icon="ICO_COMP_ORCHESTRATOR" nav="Release gate" num="05"}
 
@@ -202,6 +206,7 @@ These limits are examples. Agree on your own with the customer before the test.
 | `Workspace context is required` | MLflow was created after EvalHub | Restart EvalHub |
 | `x509: certificate signed by unknown authority` | EvalHub doesn't trust the MLflow route | See the warning in step 1 |
 | `resource_does_not_exist` | The benchmark isn't in this provider | List the benchmarks. Names from Inspect AI start with `inspect/` |
+| **Runs** is empty after a restart, but MLflow has the runs | EvalHub uses `sqlite`, which is in memory | Use `postgresql`, as in `06-evalhub.yaml.in` |
 | A client in the cluster times out | A network policy closes the internal address | Use the EvalHub route |
 | `lm_evaluation_harness` asks for `trust_remote_code` | The tokenizer has its own code | Set `tokenizer` to a repository without custom code |
 | `ifeval` fails with `Feature type 'Json' not found` | Known issue in 3.6 | Use `leaderboard_ifeval` |
@@ -215,6 +220,6 @@ These limits are examples. Agree on your own with the customer before the test.
 
 ## What was tested {#tested kicker="Reference" icon="ICO_STD_CHECKLIST" nav="What was tested" num="–"}
 
-We ran steps 1 to 5 on December 30 and 31, 2026, on OpenShift AI 3.6.0. For step 6 we ran the same GuideLLM image, command, Secret and volumes, but not through `oc process`. We didn't start the results viewer, and we didn't open the dashboard pages in a browser.
+We ran steps 1 to 5 on December 30 and 31, 2026, on OpenShift AI 3.6.0. For step 6 we ran the same GuideLLM image, command, Secret and volumes, but not through `oc process`. We opened the evaluation pages in a browser, but started all jobs through the API. We didn't start the results viewer.
 
 Sources: [Run evaluations](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-header_discovering_evaluation_options_and_running_evaluations) · [EvalHub reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_reference) · [Secure the evaluation platform](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-securing_the_evaluation_platform) · [Release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes)

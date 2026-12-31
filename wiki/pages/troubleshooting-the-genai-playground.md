@@ -1,14 +1,14 @@
 ---
 type: error
 products: [rhoai]
-versions: [rhoai-3.5]
+versions: [rhoai-3.5, rhoai-3.6]
 sources:
   - raw/rhoai/3.5/experimenting-with-models-in-the-gen-ai-playground.md#L1244-1342
   - raw/rhoai/3.5/experimenting-with-models-in-the-gen-ai-playground.md#L95-170
   - raw/rhoai/3.5/experimenting-with-models-in-the-gen-ai-playground.md#L530-574
   - raw/rhoai/3.5/experimenting-with-models-in-the-gen-ai-playground.md#L894-935
   - raw/rhoai/3.5/release-notes.md#L1553-1558
-verified: 2026-08-30
+verified: 2026-12-31
 confidence: documented
 ---
 
@@ -222,6 +222,35 @@ the documents. Vectors in inline Milvus are not migrated.
 (raw/rhoai/3.5/experimenting-with-models-in-the-gen-ai-playground.md#L530-574)
 
 See [[rhoai-3.5-changes-from-3.4]].
+
+## The model calls tools, then never answers (3.6)
+
+**Symptom.** The first answers are fine. Later, a chat with tools shows the tool
+calls and then waits.
+
+**Cause.** The model repeats one word until the context is full. In our case it
+was prefix caching together with a draft model:
+[[prefix-caching-with-hybrid-models]].
+
+**Diagnose.** The vLLM log shows one running request and a draft acceptance rate
+of exactly `0.0%`.
+
+## An MCP server is missing from the list (3.6)
+
+**Symptom.** The ConfigMap `gen-ai-aa-mcp-servers` has the server, but the **MCP**
+tab doesn't show it. The `gen-ai` container logs `standalone SSE request failed`
+and `HTTP 405`.
+
+**Cause.** The 3.6 Playground opens a `GET` stream on the MCP address. It leaves
+out a server that answers 405, although the MCP specification allows that answer.
+
+**Fix.** Answer `GET` with an open `text/event-stream`. `server.py` in
+`guide/manifests/07-mcp-server.yaml` shows how.
+
+## "Create your playground" appears, but one exists (3.6)
+
+A direct link can open the page before it knows the project. Choose the project
+again. Don't create a second playground.
 
 ## A model is missing from the playground selector
 

@@ -388,6 +388,8 @@ We're building a private coding assistant for 300 developers at a bank. It write
 | Performance | Gemma 4 26B A4B FP8 | 2× H100 | 137 ms | 9.1 s | 76.31 | $6,570 |
 | Quality | GLM 5.3 Flash | **8× H100** | 174 ms | 21.8 s | 89.54 | **$26,280** |
 
+![Playground: Qwen recommends the balanced option and names what you give up](../../../wiki/assets/screenshots/rhoai-3.6/navigator-choose.jpg "The answer of Qwen in the Playground.")
+
 Planner estimates from `rhoai-mcp` on December 29, 2026, with the model catalog of an OpenShift AI 3.6.0 cluster. Your catalog may differ. Cost is $4.50 per GPU-hour × 730 hours, from the planner's own price list. The scale behind the quality score isn't documented in the output.
 
 <details><summary>If someone asks: why Gemma, and not Qwen3.8 27B?</summary>
@@ -502,7 +504,8 @@ Write a Python function that validates a Turkish IBAN, including the mod-97 chec
 | A row shows a GPU you didn't ask for | The planner had no match and widened the search. Say so, and ask again with H100. |
 | The recommended models changed | The catalog was updated. Read out what is on screen; the 1-versus-many point usually holds. Check it in rehearsal. |
 | The shared model is slow or down | Switch to the coding agent you rehearsed. The tools and numbers are the same. |
-| The planner is slow | In testing the first call took 8.5 seconds and the full plan 15 seconds. Talk through the 45 active users. |
+| The planner is slow | In testing the first call took up to 17 seconds and the full plan 15 seconds. Talk through the 45 active users. |
+| The Playground calls the tools, then waits forever | Prefix caching is on in vLLM. See module 02, troubleshooting. |
 | Deployment isn't Ready | Show `get_maas_model`, move to act 4. The shared model doesn't depend on it. |
 | MaaS returns 404 | Usually the wrong model name: use the exact id from `/maas-api/v1/models`. A deployed model is published as `publishers/llm/models/…`, not under the short name that the deploy tool suggests. If the name is right, the namespace label is missing: `oc label ns llm maas.opendatahub.io/gateway-access=true --overwrite` |
 | MaaS returns 401 | The key is missing, wrong or expired. |
@@ -541,7 +544,7 @@ Checked on OpenShift AI 3.6.0 clusters on December 29, 30 and 31, 2026. On Decem
 | --- | --- |
 | Server and access rights | **Pass.** 27 tools. The server can create models in `llm`. It has no right to change or delete them |
 | Planner numbers in acts 1 and 2 | **Pass** with the live catalog. The numbers were the same on both clusters |
-| Acts 1 and 2 with an agent | **Pass.** Qwen called the right tools through OGX and showed the tables above. We used the API, not the playground page |
+| Acts 1 and 2 with an agent | **Pass.** Qwen called the right tools and showed the same numbers, through the API and in the Playground with all 27 tools. Each answer took about 30 seconds |
 | The generated plan in act 2 | **Generated, not run.** The cluster had no H100 |
 | Readiness check and deploy in act 3 | **Pass.** All four checks passed, and the stand-in was Ready in about two minutes |
 | Shared model through MaaS | **Pass** as part of module 08 |

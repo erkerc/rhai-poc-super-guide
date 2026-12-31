@@ -109,7 +109,9 @@ You get an answer and then `401`. In our test, GLM answered in 1.2 seconds, and 
 
 GLM thinks before it answers. If the answer is empty, raise `max_tokens`.
 
-The model also appears in **Gen AI studio → AI asset endpoints** and in the Playground.
+The model also appears in **Gen AI studio → AI asset endpoints** and in the Playground. Its status is under **AI hub → Models → Deployments → External models**.
+
+![External model glm-5-3-flash with the status Ready](../../../wiki/assets/screenshots/rhoai-3.6/external-models.jpg "The external model in the dashboard.")
 
 ## Use it from coding tools {#tools step kicker="Use" icon="ICO_STD_DEVELOPER" nav="Coding tools" num="05"}
 
@@ -163,6 +165,6 @@ oc -n llm delete secret external-model-key
 
 ## What was tested {#tested kicker="Reference" icon="ICO_STD_CHECKLIST" nav="What was tested" num="–"}
 
-On December 30 and 31, 2026, we ran steps 1 to 4 with one OpenAI-compatible provider on OpenShift AI 3.6.0. The Secret and the resource names on our cluster differ slightly from this page. Not run: OpenAI, Anthropic, Gemini and Azure, coding tools, and the dashboard pages in a browser.
+On December 30 and 31, 2026, we ran steps 1 to 4 with one OpenAI-compatible provider on OpenShift AI 3.6.0. The Secret and the resource names on our cluster differ slightly from this page. Not run: OpenAI, Anthropic, Gemini and Azure, and coding tools.
 
 Sources: [Route traffic to external providers](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-route_inference_traffic_to_external_model_providers) · [API formats](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_external_model_reference) · [Release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes)

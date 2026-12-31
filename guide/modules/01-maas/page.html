@@ -1535,6 +1535,8 @@ oc exec -n kuadrant-system statefulset/redis -- \
 
 <p class="lede">See tokens, requests and rejected requests for each user, subscription and model.</p>
 
+%%SHOT:maas-usage|Usage tab with tokens, requests and success rate|<strong>Observe &amp; monitor → Metrics → Usage</strong> after a short load test.%%
+
 <figure class="arch-fig" data-diag="d3">
   <div class="arch-head">
     <div>
@@ -1630,7 +1632,7 @@ oc exec -n kuadrant-system statefulset/redis -- \
 <div class="tw"><table>
   <thead><tr><th></th><th>OpenShift console</th><th>RHOAI console</th></tr></thead>
   <tbody>
-  <tr><td>Where</td><td><em>Observe → Dashboards (Perses)</em></td><td><em>Observe &amp; monitor → Dashboard</em></td></tr>
+  <tr><td>Where</td><td><em>Observe → Dashboards (Perses)</em></td><td><em>Observe &amp; monitor → Metrics</em></td></tr>
   <tr><td>Enabled by</td><td>A COO <code>UIPlugin</code> CR</td><td>DSCI <code>spec.monitoring</code> + a dashboard flag</td></tr>
   <tr><td>Perses instance</td><td><code>perses</code> in the COO namespace</td><td><code>data-science-perses</code></td></tr>
   <tr><td>Finds dashboards by</td><td>Namespace + RBAC</td><td>Name prefix <code>dashboard-</code></td></tr>
@@ -1719,7 +1721,7 @@ oc -n redhat-ods-monitoring get persesdashboard | grep usage
 <span class="t-c"># dashboard-4-maas-usage-logs-admin   Usage, for cluster administrators</span>
 <span class="t-c"># dashboard-5-maas-usage-logs         My Usage, for everyone else</span></code></pre></div>
 
-<p>Send a few requests as in step 09, then open <strong>Observe &amp; monitor → Dashboard</strong> and select <strong>Usage</strong>. Only requests that arrive after this step appear.</p>
+<p>Send a few requests as in step 09, then open <strong>Observe &amp; monitor → Metrics</strong> and select <strong>Usage</strong>. Only requests that arrive after this step appear.</p>
 
 <details class="fold code-fold">
   <summary><span class="s-left"><span class="chev">▸</span><span>Query your own usage from the command line</span><span class="s-meta">(8 lines)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
@@ -1919,7 +1921,7 @@ echo <span class="t-s">"--- dashboards"</span>; oc get persesdashboard -A</code>
       'controller': { tag:'redhat-ai-gateway-infra', title:'maas-controller', html:'Reconciles <code>MaasTenantConfig</code>, <code>MaaSSubscription</code>, <code>MaaSAuthPolicy</code>, and <code>MaaSModelRef</code> into Kuadrant <code>AuthPolicy</code>, <code>TokenRateLimitPolicy</code>, <code>TelemetryPolicy</code>, and <code>HTTPRoute</code>.' },
       'tenant-crs': { tag:'models-as-a-service', title:'Tenant Governance CRs', html:'Declarative GitOps objects: <code>MaasTenantConfig</code> (key TTL + telemetry switches), <code>MaaSSubscription</code> (token limits + priority), and <code>MaaSAuthPolicy</code> (group/user access).' },
       'prometheus': { tag:'redhat-ods-monitoring', title:'Prometheus MonitoringStack (COO)', html:'Collects metrics from Limitador, <code>maas-api</code>, model servers and GPUs for the <strong>Cluster</strong>, <strong>Models</strong> and <strong>LLM</strong> dashboards.' },
-      'perses':     { tag:'redhat-ods-monitoring', title:'data-science-perses', html:'Serves the dashboards under <em>Observe &amp; monitor → Dashboard</em>. <strong>Usage</strong> and <strong>My Usage</strong> read logs from Loki.' }
+      'perses':     { tag:'redhat-ods-monitoring', title:'data-science-perses', html:'Serves the dashboards under <em>Observe &amp; monitor → Metrics</em>. <strong>Usage</strong> and <strong>My Usage</strong> read logs from Loki.' }
     },
     d2: {
       'g-modelref':  { tag:'ns: llm', title:'MaaSModelRef', html:'Lives in the model namespace. Dashboard wizard creates one automatically; CLI/GitOps deployments must author it explicitly.' },

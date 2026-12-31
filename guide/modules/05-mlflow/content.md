@@ -50,7 +50,7 @@ The object has no namespace, because `MLflow` is cluster-scoped and must have th
 The dashboard now shows two entries for the same experiments:
 
 - **Develop & train → Experiments** opens the classic view with runs and metrics.
-- **Observe & monitor → Agent observability** opens traces, evaluations, prompts and feedback. This entry is new in 3.6.
+- **Observe & monitor → Agent traces** opens traces, evaluations, prompts and feedback. This entry is new in 3.6.
 
 <details><summary>For production: PostgreSQL, two replicas and trace archiving</summary>
 
@@ -140,10 +140,10 @@ oc -n llm exec poc-workbench-0 -c poc-workbench -- python workbench_poc.py
 ```python title="workbench_poc.py" file="../../scripts/workbench_poc.py"
 ```
 
-`mlflow.openai.autolog()` records every call to Qwen as a trace, with the prompt, the answer, the tokens and the time. Open **Observe & monitor → Agent observability**, select the `llm` project and the `qwen-lab` experiment, then **Traces** and **Prompts**.
+`mlflow.openai.autolog()` records every call to Qwen as a trace, with the prompt, the answer, the tokens and the time. Open **Observe & monitor → Agent traces**, select the `llm` project and the `qwen-lab` experiment, then **Traces** and **Prompts**.
 
 > [!TP] Traces from the Playground
-> Turn on `genAiTracing` in `OdhDashboardConfig` to send Playground traces to MLflow. This also needs the observability stack from module 01.
+> `genAiTracing` in `OdhDashboardConfig` adds the option. Then turn on tracing in the Playground (module 04). The role binding `playground-traces-mlflow` in `02-mlflow.yaml.in` lets the collector write to MLflow.
 
 ## Register the model version {#step-6 step kicker="Use" icon="ICO_STD_CHECKLIST" nav="Register the version" num="06"}
 
@@ -159,9 +159,11 @@ oc -n llm exec poc-workbench-0 -c poc-workbench -- python workbench_register.py 
 
 Open **AI hub → Models → Registry → poc-registry** to see the model, the version and its properties. Values that start with `https://` are links.
 
+![Two registered models in poc-registry](../../../wiki/assets/screenshots/rhoai-3.6/registry.jpg "The workbench registered the first model.")
+
 From here you can deploy a version with **Deploy**. To copy a model from S3 or Hugging Face to an OCI registry first, use **Register model → Register and store**. We didn't run these two dashboard steps.
 
-## Technology previews {#rhoai36 kicker="Reference" icon="ICO_RH_AI" nav="Technology previews" num="–"}
+## Preview features {#rhoai36 kicker="Reference" icon="ICO_RH_AI" nav="Preview features" num="–"}
 
 > [!TP] Skill Registry
 > Register, version and download agent skills from Git, OCI, ZIP or a local folder. It uses the same MLflow workspaces.
@@ -173,17 +175,18 @@ From here you can deploy a version with **Deploy**. To copy a model from S3 or H
 
 | What you see | Cause | What to do |
 | --- | --- | --- |
-| No **Experiments** or **Agent observability** in the dashboard | `mlflowoperator` isn't `Managed`, or the `MLflow` object is missing | `oc get mlflow mlflow`. The old `mlflow` flag in `OdhDashboardConfig` has no effect. |
+| No **Experiments** or **Agent traces** in the dashboard | `mlflowoperator` isn't `Managed`, or the `MLflow` object is missing | `oc get mlflow mlflow`. The old `mlflow` flag in `OdhDashboardConfig` has no effect. |
 | The SDK gets an HTML sign-in page | No token, or an old one | Outside the cluster, run `oc login` and set `MLFLOW_TRACKING_AUTH=kubernetes-namespaced` |
 | `403` from MLflow | The account can't write experiments in this project | `oc auth can-i create experiments.mlflow.kubeflow.org -n llm`. The `edit` role is enough. |
 | The workbench has no `MLFLOW_TRACKING_URI` | The dashboard gateway wasn't ready when the workbench started | Stop and start the workbench |
 | A change to `opendatahub.io/mlflow-instance` is refused | You can't change it while the workbench runs | Stop the workbench first |
 | The registry client hangs | It uses the internal address | Use the route |
+| The registry settings show **No project permissions**, but the workbench can use it | The role binding has no dashboard labels | Use the labels from `03-model-registry.yaml` |
 | `403` from the registry | The account has no role in the registry | Check the role binding from step 3 |
 | `ModuleNotFoundError: openai` after a restart | Packages you install with `pip` are gone after a restart | Install them again, or build an image (module 07) |
 
 ## What was tested {#tested kicker="Reference" icon="ICO_STD_CHECKLIST" nav="What was tested" num="–"}
 
-We ran steps 1 to 6 on December 30 and 31, 2026. The run, one trace, one prompt version and `answer.txt` arrived in the `llm` workspace. The registry returned the version with its run ID. We ran the scripts from a pod, not through the JupyterLab page, and we didn't check the dashboard pages in a browser.
+We ran steps 1 to 6 on December 30 and 31, 2026. The run, one trace, one prompt version and `answer.txt` arrived in the `llm` workspace. The registry returned the version with its run ID. We ran the scripts from a pod, not through the JupyterLab page. We opened the experiments, runs, traces, prompts and the registry in a browser.
 
 Sources: [Install and configure MLflow](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-install_and_configure_mlflow) · [Release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes)

@@ -25,6 +25,7 @@ def manifest_code(match: re.Match[str]) -> str:
 def main() -> None:
     page = (MODULE_DIR / "page.html").read_text(encoding="utf-8")
     page = re.sub(r"%%MANIFEST:([\w./-]+)%%", manifest_code, page)
+    page = re.sub(r"%%SHOT:([^|%]+)\|([^|%]+)\|([^%]*)%%", lambda m: pt.shot(m[1], m[2], m[3]), page)
     css = pt.SHARED_CSS + (pt.GUIDE_DIR / "theme/maas.css").read_text(encoding="utf-8")
     page = page.replace("<!-- build:styles -->", f"<style>\n{css}</style>")
     module = next(m for m in pt.load_registry()["modules"] if m["id"] == "maas")

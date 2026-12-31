@@ -19,7 +19,7 @@ confidence: documented
 
 Token consumption, request counts and rate-limit violations, per subscription and
 optionally per user, surfaced in the OpenShift AI dashboard under
-**Observe & monitor → Dashboard → Usage**. Technology Preview.
+**Observe & monitor → Metrics → Usage** (3.5: **Dashboard**). Technology Preview.
 (raw/rhoai/3.5/govern-llm-access-with-models-as-a-service.md#L1674-1700)
 
 ## What it is for, and what it is not for

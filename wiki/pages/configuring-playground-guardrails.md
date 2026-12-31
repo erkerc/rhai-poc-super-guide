@@ -1,7 +1,7 @@
 ---
 type: procedure
 products: [rhoai]
-versions: [rhoai-3.5]
+versions: [rhoai-3.5, rhoai-3.6]
 sources:
   - raw/rhoai/3.5/experimenting-with-models-in-the-gen-ai-playground.md#L802-830
   - raw/rhoai/3.5/experimenting-with-models-in-the-gen-ai-playground.md#L831-866
@@ -11,7 +11,7 @@ sources:
   - raw/rhoai/3.5/enabling-ai-safety-with-guardrails.md#L440-500
   - raw/rhoai/3.5/experimenting-with-models-in-the-gen-ai-playground.md#L1055-1070
   - raw/rhoai/3.5/working-with-the-mcp-catalog.md#L63-71
-verified: 2026-09-14
+verified: 2026-12-31
 confidence: documented
 ---
 
@@ -105,6 +105,21 @@ Field-by-field meaning is on [[nemo-guardrails]]. Treat it as
 dashboard-managed: hand-editing a CR the Gen AI Studio service owns is the same
 class of hazard as hand-editing the `genai-pgvector-*` resources described on
 [[gen-ai-playground]].
+
+## Observed on 3.6.0
+
+On December 31, 2026, on one OpenShift 4.22.27 cluster:
+
+- The tab said **No guardrail configuration found** for a playground that was
+  created earlier. **⋮ → Update playground → Update and restart playground**
+  created the `NemoGuardrails` object `nemoguardrails`, and the tab worked.
+- With other NeMo servers in the project, the Playground sent its checks to the
+  first one by name (`nemo-poc-guardrails`), not to the one it had created.
+- That server has a network policy, so the check hung until it was canceled.
+  `spec.networkPolicy.additionalIngress` for the `gen-ai` pods of
+  `redhat-ods-applications` fixed it. The guide has it in `04-nemo.yaml` and
+  `14-nemo-enterprise.yaml.in`.
+- After that, a safe prompt was answered and a prompt injection was flagged.
 
 ## Not saved with an agent
 

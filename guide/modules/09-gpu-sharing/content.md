@@ -338,7 +338,7 @@ oc get hardwareprofiles -n redhat-ods-applications
 
 ### Tag the serving runtime
 
-Mark which accelerators a runtime suits, so the deployment form flags compatible profiles. Edit your (duplicated) vLLM runtime under **Settings → Model resources and operations → Serving runtimes**:
+Mark which accelerators a runtime suits, so the deployment form flags compatible profiles. Edit your (duplicated) vLLM runtime under **Settings → Model resources and operations → Model deployment settings → Serving runtime templates**:
 
 ```yaml title="ServingRuntime metadata"
 metadata:

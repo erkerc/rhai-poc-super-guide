@@ -652,6 +652,18 @@ echo "=== 5. LLMInferenceService Readiness ==="
 oc get llminferenceservice -n llm"""
 
 
+QWEN_CACHE_NOTE = """<div class="mini-note warn"><h5>Draft model or prefix caching, not both</h5>
+Qwen3.8 mixes linear and full attention. With both options on, a repeated prompt of more than about 8,000 tokens came back broken in vLLM 0.31.0. The guide uses the draft model. For many parallel agents with a long shared prompt, remove the three <code>--speculative-config</code> options and set <code>--enable-prefix-caching</code>.</div>
+<div class="tw"><table><thead><tr><th>One L40S, 400 output tokens</th><th>Draft model (guide)</th><th>Prefix caching</th></tr></thead><tbody>
+<tr><td>Short prompt, 1 request</td><td><strong>140 tokens/s</strong></td><td>43 tokens/s</td></tr>
+<tr><td>Short prompt, 8 parallel</td><td><strong>739 tokens/s</strong></td><td>295 tokens/s</td></tr>
+<tr><td>9,500 shared prompt tokens, 1 request</td><td><strong>6.0 s</strong></td><td>9.4 s</td></tr>
+<tr><td>9,500 shared prompt tokens, 8 parallel</td><td>31.7 s</td><td><strong>11.5 s</strong></td></tr>
+</tbody></table></div>
+<p>One run each, inside the vLLM pod, without MaaS. Repeat it with your own prompts.</p>
+"""
+
+
 def build_sections() -> str:
     parts: list[str] = []
 
@@ -782,7 +794,9 @@ On OCP 4.21+, the Technology Preview OLMv1 catalog may redirect OperatorHub inst
   {pt.fold_code("RWX CephFS PersistentVolumeClaim (ocs-storagecluster-cephfs)", YAML_RWX_PVC, "YAML")}
   {pt.fold_code("UBI9 Python Pre-Download Job (RedHatAI/Qwen3.8-27B-INT4)", YAML_HF_DOWNLOAD_JOB, "YAML")}
   {pt.fold_code("LLMInferenceService Mounting Cached Weights (pvc://)", YAML_LLMISVC_PVC, "YAML")}
+  {pt.fold_note("Draft model or prefix caching", QWEN_CACHE_NOTE, kind="warn", hint="Choose one")}
   {pt.fold_code("Publish Qwen through MaaS", YAML_QWEN_MAAS, "YAML")}
+  {pt.shot("deployments", "Deployments page with three ready models", "<strong>AI hub → Models → Deployments</strong>. Qwen uses the L40S. The other two are simulators on CPU from modules 01 and 10.")}
 </section>
 """)
 
@@ -908,6 +922,8 @@ The topology selector in the dashboard is a Technology Preview. Set <code>llmdTe
   {sec_head("__ICO_COMP_OBSERVABILITY__", "Step 08 · Telemetry &amp; Validation", "Monitor DCGM / GPUaaS Metrics &amp; Run End-to-End Check", "s8")}
   <p class="lede">Check DCGM metrics in OpenShift Monitoring and the GPUaaS dashboard.</p>
   {pt.inline_code("Verify DCGM Exporter pods &amp; OpenShift AI 3.6 GPUaaS dashboard flags", CMD_TELEMETRY_CHECK)}
+  {pt.shot("gpu-in-use", "Infrastructure page: one of one accelerators in use", "<strong>Observe &amp;amp; monitor → Infrastructure</strong>. vLLM reserves its memory at the start, so memory is at 86% without any request.")}
+  {pt.shot("llm-utilization", "LLM Utilization tab with GPU utilization over time", "<strong>Observe &amp;amp; monitor → Metrics → LLM Utilization</strong> during a load test.")}
   {pt.fold_code("Core PromQL Queries (DCGM GPU, vLLM KV Cache, Kueue Queues)", PROMQL_QUERIES, "PromQL")}
   {pt.fold_code("Consolidated End-to-End GPU Platform Verification Script", CMD_E2E_SMOKE, "Bash")}
 </section>
@@ -940,6 +956,12 @@ The topology selector in the dashboard is a Technology Preview. Set <code>llmdTe
   <table id="tTable">
     <thead><tr><th>Category</th><th>Symptom / Error</th><th>Likely Cause</th><th>Diagnostic &amp; Fix</th></tr></thead>
     <tbody>
+      <tr data-cat="llmd">
+        <td><span class="chip dark">vLLM</span></td>
+        <td>Qwen answers the first long prompt well. The same prompt again returns repeated words, or the Playground waits forever</td>
+        <td>Prefix caching. Qwen3.8 mixes linear and full attention. With <code>--enable-prefix-caching</code> and the draft model, a repeated prompt of more than about 8,000 tokens came back broken in vLLM 0.31.0</td>
+        <td>Use <code>--no-enable-prefix-caching</code>, as in <code>qwen38-single-gpu.yaml</code>. Test every change with the same long prompt twice. Step 04 compares both options.</td>
+      </tr>
       <tr data-cat="gpu">
         <td><span class="chip dark">GPU</span></td>
         <td>OperatorHub redirects NFD / NVIDIA install to <code>ClusterExtensions</code></td>

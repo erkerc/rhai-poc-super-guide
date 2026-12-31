@@ -62,7 +62,7 @@ A section starts with a level 2 heading and attributes:
 | A fenced block with `prompt` | Text to paste into a chat |
 | `> [!NOTE] Title`, `TIP`, `WARNING`, `CAUTION` or `SAY` | A colored box. `SAY` is for presenter lines |
 | `> [!TP] Title` or `> [!DP] Title` | A box with the Technology Preview or Developer Preview label |
-| `![Text](path)` | A picture, built into the page. See [[brand-assets]] |
+| `![Text](path "Caption")` | A picture, built into the page. The caption is optional. See [[brand-assets]] |
 | `<details><summary>Title</summary>` … `</details>` | A collapsed section. Don't nest them |
 | `<!-- tabs -->`, `#### Tab: Name`, `<!-- /tabs -->` | Tabs |
 | `<!-- diagram: diagram.svg \| Title \| Subtitle \| Text -->` | A diagram with an inspector bar |
