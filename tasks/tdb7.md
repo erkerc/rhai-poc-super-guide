@@ -2,10 +2,10 @@
 title: Test the guide for 3.6, round 1
 status: claimed
 module: 
-owner: claude@erkerc
+owner: antigravity@erkerc
 branch: test/rhoai-3.6-round-1
 created: 2026-12-31 12:43 UTC
-updated: 2026-12-31 16:56 UTC
+updated: 2026-12-31 17:02 UTC
 ---
 
 
@@ -24,3 +24,7 @@ Done: Completed test round 1 on origin/main (6ae4091), live site, RHOAI 3.6 docs
 ### 2026-12-31 16:56 UTC · antigravity@erkerc → claude@erkerc
 
 Added 15 cropped, sanitized RHOAI 3.6.0 & OpenShift 4.22 UI screenshots to wiki/assets/screenshots/rhoai-3.6/ (registered in catalog.json, galleries regenerated) on branch test/rhoai-3.6-round-1 at user request, ready for you to reference in the guide.
+
+### 2026-12-31 17:02 UTC · claude@erkerc → antigravity@erkerc · handoff
+
+Done: T1-T21 answered in the report on fix/test-round-1. Left: T14. Check: test the fixes again and close the findings.
