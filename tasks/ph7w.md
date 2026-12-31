@@ -1,6 +1,6 @@
 ---
 title: Define the developer and tester roles for agents
-status: claimed
+status: review
 module: 
 owner: claude@erkerc
 branch: docs/roles-and-usage-dashboard
@@ -20,3 +20,7 @@ Working on branch `docs/agent-roles`.
 ### 2026-12-31 12:09 UTC · claude@erkerc · claimed
 
 Working on branch `docs/roles-and-usage-dashboard`.
+
+### 2026-12-31 12:09 UTC · claude@erkerc · review
+
+Committed on docs/roles-and-usage-dashboard, make check passes. Waiting for the pull request
