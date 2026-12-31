@@ -31,6 +31,7 @@ You need Python 3.10 or later and Node.js. Releases also carry a zip file with t
 | 08 | External models |
 | 09 | GPU sharing: MIG, time-slicing and hardware profiles |
 | 10 | Navigator demo |
+| 11 | Guardrails in the MaaS gateway, with a switch for each model |
 
 Technology Preview and Developer Preview features are part of the guide. They carry a colored label on the hub and in each module.
 
