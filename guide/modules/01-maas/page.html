@@ -943,6 +943,8 @@ oc get pods -n llm</code></pre></div>
 <span class="t-c"># the controller generates these itself, in the MODEL's namespace</span>
 oc get tokenratelimitpolicy,httproute -n llm</code></pre></div>
 
+%%SHOT:connectivity-link-policies|Connectivity Link policies page with two enforced policies|OpenShift console: <strong>Connectivity Link → Policies</strong>. <strong>Enforced</strong> means that the gateway uses the policy.%%
+
 <details class="fold info">
   <summary><span class="s-left"><span class="chev">▸</span><span>Never hand-write a TokenRateLimitPolicy <span class="chip v">verified</span></span></span><span class="s-hint">Details</span></summary>
   <div class="fold-body">
@@ -966,6 +968,10 @@ oc get tokenratelimitpolicy,httproute -n llm</code></pre></div>
   <summary><span class="s-left"><span class="chev">▸</span><span>Self-service in the OpenShift AI dashboard <span class="chip d">docs 3.6</span></span></span><span class="s-hint">Details</span></summary>
   <div class="fold-body">
 <p>Go to <strong>Gen AI studio → AI asset endpoints</strong> (click <em>View</em> on a MaaS model) for 1-hour temporary keys, or <strong>Gen AI studio → API keys</strong> (tabs <em>API keys</em> and <em>My subscriptions</em>). Keys snapshot group membership at creation time.</p>
+
+%%SHOT:ai-asset-endpoints|AI asset endpoints page with the model GLM 5.3 Flash|<strong>Gen AI studio → AI asset endpoints</strong> lists the models that you can call. <strong>View</strong> shows the URL and creates a temporary key.%%
+
+%%SHOT:api-keys|API keys page with the tabs API keys and My subscriptions|<strong>Gen AI studio → API keys</strong>. Each key belongs to one subscription.%%
   </div>
 </details>
 

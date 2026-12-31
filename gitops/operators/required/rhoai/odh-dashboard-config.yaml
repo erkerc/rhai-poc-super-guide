@@ -22,7 +22,7 @@ spec:
     gpuaas: true
     roleManagement: true
     disableTracking: false
-    # Technology Preview, on by default in 3.6
+    # On by default. The dashboard reference lists these flags as Technology Preview.
     llmGatewayField: true
     modelAsService: true
     promptManagement: true

@@ -70,7 +70,9 @@
     "evidence": "An agent downloaded Qwen3.8-27B-INT4 with its draft model to CephFS and served it on one L40S. Chat, reasoning and tool calls passed through MaaS at about 129 tokens per second for one request. With prefix caching and the draft model, repeated prompts of more than about 8,000 tokens came back broken; with caching off, 15 of 15 runs up to 25,000 tokens were correct. The rollout strategy reached the Deployment without a restart. With a second GPU, two replicas behind the llm-d scheduler served 32 parallel requests, 16 on each, at 990 tokens per second; repeated prompts of 9,000 tokens stayed correct with caching on and no draft model. A person has to run the page before it is verified.",
     "knownGaps": [
       "KEDA, prefill and decode, Kueue, the shared model cache and DRA were checked against the API or the documentation only",
-      "The Qwen4 and RTX PRO 6000 examples were not run on this cluster"
+      "The Qwen4 and RTX PRO 6000 examples were not run on this cluster",
+      "The queues without a cohort were changed after a test report and not run",
+      "Our GPU nodes ran without the taint of step 02"
     ]
   }
 }

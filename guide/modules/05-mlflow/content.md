@@ -142,6 +142,10 @@ oc -n llm exec poc-workbench-0 -c poc-workbench -- python workbench_poc.py
 
 `mlflow.openai.autolog()` records every call to Qwen as a trace, with the prompt, the answer, the tokens and the time. Open **Observe & monitor → Agent traces**, select the `llm` project and the `qwen-lab` experiment, then **Traces** and **Prompts**.
 
+![Experiments page with three experiments](../../../wiki/assets/screenshots/rhoai-3.6/mlflow-experiments.jpg "Develop & train → Experiments: the Playground, this module and the evaluations each have an experiment.")
+
+![Prompts page with one prompt](../../../wiki/assets/screenshots/rhoai-3.6/prompts.jpg "Gen AI studio → Prompts: the prompt that the workbench registered.")
+
 > [!TP] How Playground calls get to MLflow
 > The Playground page has no field for an MLflow address. The dashboard finds the `MLflow` object by itself. You turn it on in two places:
 >

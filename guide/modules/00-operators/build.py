@@ -641,7 +641,7 @@ spec:
     gpuaas: true
     roleManagement: true
     disableTracking: false
-    # Technology Preview, on by default in 3.6
+    # On by default. The dashboard reference lists these flags as Technology Preview.
     llmGatewayField: true
     modelAsService: true
     promptManagement: true
@@ -1005,6 +1005,8 @@ def build_sections() -> str:
         + sec_head("__ICO_COMP_OBSERVABILITY__", "Step 07 · Verify All Dependencies", "Confirm CSVs, CRDs, RHCL, DSC, Dashboard Flags, CephFS &amp; GPU", "s7")
         + '<p class="lede">Verify all CSVs, CRDs, RHCL, DSC, CephFS RWX, and GPU nodes.</p>'
         + pt.fold_code("Direct oc dependency verification commands (copy &amp; run)", CMD_VERIFY_DIRECT, "Bash / oc")
+        + pt.shot("installed-operators", "Installed Operators page in the OpenShift console",
+                  "OpenShift console: <strong>Ecosystem → Installed Operators</strong>, with the project <strong>All Projects</strong>.")
         + pt.fold_note(
             "Results on a new OpenShift 4.22.27 cluster",
             LIVE_LOG_HTML,
@@ -1048,6 +1050,10 @@ def build_sections() -> str:
         + '<tr data-cat="gpu"><td><strong>LLM Utilization → GPU utilization</strong> shows <code>Bad Request</code> when you open the page</td><td>In 3.6.0 the first query can start before the project list is loaded</td><td>Select <strong>Refresh</strong> at the top right.</td></tr>'
         + '<tr data-cat="rhoai"><td>The model, MCP and agent catalogs show an error after the cluster was stopped and started</td><td><code>Catalog/catalog</code> reports <code>DataImageInitializationFailed</code> and keeps <code>model-catalog</code> at 0 replicas</td><td>Run <strong>Restart the catalog</strong> below.</td></tr>'
         + '</tbody></table>'
+        + pt.shot("infrastructure-quota-usage", "Quota usage tab with the message 404 page not found",
+                  "<strong>Quota usage</strong> without Kueue. This is expected.")
+        + pt.shot("llm-utilization-error", "GPU utilization panel with the message Bad Request",
+                  "<strong>LLM Utilization</strong> right after you open the page. Select <strong>Refresh</strong>.")
         + pt.fold_code("Restart the catalog", CMD_CATALOG, "Bash / oc")
         + '</section>'
     )

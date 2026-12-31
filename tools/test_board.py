@@ -56,6 +56,7 @@ def main() -> None:
 
         # an agent in a container saved a path that doesn't exist on this computer
         (a / ".git/board/.git").write_text("gitdir: /sessions/gone/.git/worktrees/board\n")
+        (a / ".git/worktrees/board/gitdir").write_text("/sessions/gone/.git/board/.git\n")
         assert "Check module 03" in board(a, "list")
 
         board(a, "list")

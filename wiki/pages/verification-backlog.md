@@ -53,6 +53,7 @@ What is still open after the first run of the guide on OpenShift AI 3.6.0 and Op
 - The documentation says both that pip packages survive a workbench restart and that they don't. In our test they didn't.
 - The EvalHub API needs `benchmarks[].id`. The documentation shows `benchmark_id`, which returns 400.
 - The Red Hat blog calls Navigator a developer preview, and the 3.6 release notes don't mention it. Confirm the status before anyone shows it outside the team. See [[navigator]].
+- The lab cluster still has test objects, and its GPU nodes have no taint. Clean it up, or use an empty cluster, before a full run. See T14 in the first test report.
 
 ## Images
 
