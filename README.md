@@ -2,11 +2,17 @@
 
 An interactive, offline guide for OpenShift AI proofs of concept and demos, with the GitOps files and the knowledge base behind it. Maintained by the Red Hat EMEA AI team.
 
-`main` targets the latest OpenShift AI GA release, currently **3.6**. For another release, use its [tag](wiki/pages/release-management.md), such as `rhoai-3.6-r1`.
+`main` targets the latest OpenShift AI GA release, currently **3.6**. For another release, use its [tag](wiki/pages/release-management.md), such as `rhoai-3.6-r2`.
 
-> **Status: in verification.** There is no release yet. Run `make status` for the state of each module, and see the [verification backlog](wiki/pages/verification-backlog.md) for known gaps.
+> **Status:** use the [latest release](https://github.com/erkerc/rhai-poc-super-guide/releases/latest). An agent ran the modules on a cluster, and no person has run them from start to end yet. Run `make status` for the state of each module, and see the [verification backlog](wiki/pages/verification-backlog.md) for known gaps.
 
 ## Use the guide
+
+The built pages, and `index.html` with them, aren't in Git. Get them in one of two ways.
+
+**Read it, without any tools:** download the zip file of the [latest release](https://github.com/erkerc/rhai-poc-super-guide/releases/latest), unzip it, and open `index.html` in a browser.
+
+**Build it from source:**
 
 ```bash
 git clone https://github.com/erkerc/rhai-poc-super-guide.git
@@ -15,7 +21,7 @@ make setup build
 open index.html             # the latest build, in site/. Linux: xdg-open
 ```
 
-You need Python 3.10 or later and Node.js. Releases also carry a zip file with the built pages, which needs no tools.
+You need Python 3.10 or later and Node.js.
 
 | Module | Topic |
 | --- | --- |
