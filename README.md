@@ -12,7 +12,7 @@ An interactive, offline guide for OpenShift AI proofs of concept and demos, with
 git clone https://github.com/erkerc/rhai-poc-super-guide.git
 cd rhai-poc-super-guide
 make setup build
-open site/index.html        # Linux: xdg-open
+open index.html             # the latest build, in site/. Linux: xdg-open
 ```
 
 You need Python 3.10 or later and Node.js. Releases also carry a zip file with the built pages, which needs no tools.
@@ -31,6 +31,7 @@ You need Python 3.10 or later and Node.js. Releases also carry a zip file with t
 | 08 | External models |
 | 09 | GPU sharing: MIG, time-slicing and hardware profiles |
 | 10 | Navigator demo |
+| 11 | Guardrails in the MaaS gateway, with a switch for each model on the cluster |
 
 Technology Preview and Developer Preview features are part of the guide. They carry a colored label on the hub and in each module.
 

@@ -46,6 +46,8 @@ OpenShift AI ships a GA release about every three months. The [life-cycle page](
 | `partial` | Ran on the target release, with gaps listed in `knownGaps` | Yes. The gaps go into the release notes |
 | `verified` | A person ran every step on the target release | Yes |
 
+A module with `"draft": true` in `module.json` stays in the repository, but not in the site and not in the release. Build it by name to look at it: `make build M=09-gpu-sharing`. Remove the line when it has run on a cluster, and add its box to `guide/hub/map.yaml`.
+
 Preview features don't block a release. They need a correct label: compare `support` in `module.json` with the release notes.
 
 To verify a module:

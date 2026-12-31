@@ -203,7 +203,7 @@ either — those come back as 403.
 
 ### Tested: distinguish a token budget from a request-count limit
 
-**`confidence: tested`, 2026-10-27, lab, RHOAI 3.6.0-ea.2 /
+**`confidence: tested`, 2026-10-27, a lab cluster, RHOAI 3.6.0-ea.2 /
 RHCL 1.5.0.** Live `MaaSSubscription/maas-standard` in
 `models-as-a-service` configured 1,000 tokens per minute for
 `demo-llm/qwen38-27b-nvfp4`, keyed by `auth.identity.userid` in the generated

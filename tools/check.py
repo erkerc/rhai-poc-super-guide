@@ -58,7 +58,7 @@ def modules() -> list[str]:
             errors.append(f"{name}/module.json: verification.status must be one of {', '.join(sorted(STATUSES))}")
         if v.get("status") == "verified" and not all(v.get(k) for k in ("rhoai", "date", "by", "environment", "evidence")):
             errors.append(f"{name}/module.json: a verified module needs rhoai, date, by, environment and evidence")
-        if not (SITE / m.get("href", "")).is_file():
+        if not m.get("draft") and not (SITE / m.get("href", "")).is_file():
             errors.append(f"{name}: site/{m.get('href')} was not built")
     for t in top["tracks"]:
         errors += [f"guide.json: track '{t['id']}' lists unknown module '{x}'" for x in t["modules"] if x not in ids]

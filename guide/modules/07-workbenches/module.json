@@ -34,7 +34,7 @@
   "storageKey": "rh_ai_poc_v1_workbenches",
   "totalSteps": 5,
   "navLabel": "07 · Workbenches & IDEs",
-  "owner": "unassigned",
+  "owner": "erkerc",
   "source": "content.md",
   "page": {
     "h1": "A workbench that knows your platform",
@@ -75,11 +75,14 @@
     ]
   },
   "verification": {
-    "status": "needs-review",
+    "status": "partial",
     "rhoai": "3.6.0",
     "date": "2026-12-31",
     "by": "claude@erkerc",
     "environment": "One OpenShift 4.22.27 cluster with OpenShift AI 3.6.0",
-    "evidence": "A Standard Data Science 3.6 workbench ran on CPU in llm. The MLflow variables, certificates and role binding were added automatically. Calls to Qwen, MLflow, the registry and EvalHub worked through their routes; the internal addresses timed out. After a stop and start, files were kept and pip packages were gone. The gateway redirected a request without a sign-in to the login page. JupyterLab was opened in a browser. Not run: code-server, Copilot, custom image, company certificate, idle timeout."
+    "evidence": "A Standard Data Science 3.6 workbench ran on CPU in llm. The MLflow variables, certificates and role binding were added automatically. Calls to Qwen, MLflow, the registry and EvalHub worked through their routes; the internal addresses timed out. After a stop and start, files were kept and pip packages were gone. The gateway redirected a request without a sign-in to the login page. JupyterLab was opened in a browser. Not run: code-server, Copilot, custom image, company certificate, idle timeout.",
+    "knownGaps": [
+      "code-server, GitHub Copilot, a custom image, a company certificate and the idle timeout were not run"
+    ]
   }
 }

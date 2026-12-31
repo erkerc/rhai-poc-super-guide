@@ -922,6 +922,8 @@ oc logs -n gateway-system -l gateway.networking.k8s.io/gateway-name=mcp-gateway 
             icon_placeholder="__ICO_COMP_OBSERVABILITY__",
             body_html=(
                 pt.fold_code("Read the audit log", s8_log, "Bash")
+                + pt.shot("mcp-management", "MCP management overview with one gateway and seven MCP servers online",
+                          "OpenShift console: <strong>MCP management → Overview</strong> shows the gateway and which servers are online. The menu comes from the Connectivity Link plugin (module 00, step 04).")
                 + pt.fold_code("1. OTel Exporter Env Vars & x-auth-identity Injection", s8_otel, "Bash + YAML · OTel & Identity")
                 + pt.fold_code("2. Istio MeshConfig JSON Provider & Gateway Telemetry CR", s8_audit, "YAML + Bash · Audit Trail")
                 + pt.fold_note("Service Mesh Requirement, Router Span Tree &amp; Missing-Trace Fix", s8_notes, kind="info", hint="Audit &amp; OTel reference")

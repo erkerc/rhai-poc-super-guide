@@ -1,5 +1,33 @@
-# Guardrails inside the MaaS gateway. This creates the checks but attaches them to nothing.
-# TrustyAI runs the pods in redhat-ai-gateway-infra.
+# Guardrails on the MaaS gateway: the rules, the server that runs them, and the policy.
+# Nothing is checked until scripts/guardrail.py switches the policy on for a model.
+#
+# This PII check masks only data with a clear format. The built-in default-pii also masks
+# names, places, dates and job titles, which breaks tool calls such as a weather lookup.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nemo-poc-pii
+  namespace: models-as-a-service
+data:
+  config.yaml: |
+    passthrough: true
+    rails:
+      input:
+        flows:
+          - mask sensitive data on input
+      config:
+        sensitive_data_detection:
+          input:
+            entities:
+              - EMAIL_ADDRESS
+              - PHONE_NUMBER
+              - CREDIT_CARD
+              - US_SSN
+              - IBAN_CODE
+  rails.co: |
+    # none
+---
+# aiGatewayMode puts the server in redhat-ai-gateway-infra. The other two rule sets come with OpenShift AI.
 apiVersion: trustyai.opendatahub.io/v1alpha1
 kind: NemoGuardrails
 metadata:
@@ -11,14 +39,24 @@ spec:
   aiGatewayMode: true
   exposeRoute: false
   replicas: 1
+  # The checks run on CPU, and without requests the pod is the first to be evicted.
+  resources:
+    requests:
+      cpu: "2"
+      memory: 4Gi
+    limits:
+      memory: 6Gi
   nemoConfigs:
-    - name: default-pii
+    - name: poc-pii
       configMaps:
-        - trustyai-service-operator-nemo-guardrails-default-pii
+        - nemo-poc-pii
     - name: default-injection
       default: true
       configMaps:
         - trustyai-service-operator-nemo-guardrails-default-injection
+    - name: default-safety
+      configMaps:
+        - trustyai-service-operator-nemo-guardrails-default-safety
 ---
 apiVersion: aigateway.opendatahub.io/v1alpha1
 kind: AIGuardrail
@@ -30,13 +68,16 @@ spec:
     nemo:
       ref:
         name: nemo-maas-guardrails
-    timeout: 5s
+    # The default of 5s is too short for the first request after a start: we measured 18 to 25 seconds.
+    timeout: 60s
+  # The checks run in this order. The phase Output works only with API translation off for the tenant.
   checks:
-    # Add Output only when API translation is off for the tenant.
-    # Otherwise the policy is refused with OutputChecksUnsupported.
-    - name: pii
-      configId: default-pii
-      phases: [Input]
     - name: prompt-injection
       configId: default-injection
+      phases: [Input]
+    - name: safety
+      configId: default-safety
+      phases: [Input]
+    - name: pii
+      configId: poc-pii
       phases: [Input]

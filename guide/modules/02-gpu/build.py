@@ -393,8 +393,22 @@ CMD_TELEMETRY_CHECK = """oc -n nvidia-gpu-operator get pods -l app=nvidia-dcgm-e
 oc -n nvidia-gpu-operator get configmap dcgm-metrics-rhoai
 oc get clusterpolicy gpu-cluster-policy -o jsonpath='{.spec.dcgmExporter.config.name}{"\\n"}'"""
 
+CMD_GPU_DASHBOARD = """# NVIDIA's dashboard for the OpenShift console, with two changes for this guide:
+# - Our metrics list keeps the old names for temperature and power, which OpenShift AI 3.6 needs.
+#   The exporter then drops the new names, and the original dashboard stays empty.
+# - The legend shows the node. Otherwise the first GPU of every node is called "GPU 0".
+curl -fsSL https://raw.githubusercontent.com/NVIDIA/dcgm-exporter/4.9.0/grafana/dcgm-exporter-dashboard.json |
+  sed -e 's/DCGM_FI_DEV_GPU_TEMP_CELSIUS/DCGM_FI_DEV_GPU_TEMP/g' \\
+      -e 's/DCGM_FI_DEV_BOARD_POWER_WATTS/DCGM_FI_DEV_POWER_USAGE/g' \\
+      -e 's/GPU {{gpu}}/{{hostname}} GPU {{gpu}}/g' > dcgm-exporter-dashboard.json
+
+oc -n openshift-config-managed create configmap nvidia-dcgm-exporter-dashboard \\
+  --from-file=dcgm-exporter-dashboard.json --dry-run=client -o yaml | oc apply -f -
+oc -n openshift-config-managed label configmap nvidia-dcgm-exporter-dashboard --overwrite \\
+  console.openshift.io/dashboard=true console.openshift.io/odc-dashboard=true"""
+
 PROMQL_QUERIES = """# GPU use in percent, per node and model
-avg by (Hostname, modelName) (DCGM_FI_DEV_GPU_UTIL)
+avg by (hostname, modelName) (DCGM_FI_DEV_GPU_UTIL)
 
 # GPU memory in use, in GiB
 DCGM_FI_DEV_FB_USED / 1024
@@ -693,6 +707,8 @@ The topology selector in the dashboard is a Technology Preview. Set <code>llmdTe
   {pt.inline_code("Verify DCGM Exporter pods &amp; OpenShift AI 3.6 GPUaaS dashboard flags", CMD_TELEMETRY_CHECK)}
   {pt.shot("gpu-in-use", "Infrastructure page: one of one accelerators in use", "<strong>Observe &amp;amp; monitor → Infrastructure</strong>. vLLM reserves its memory at the start, so memory is at 86% without any request.")}
   {pt.shot("llm-utilization", "LLM Utilization tab with GPU utilization over time", "<strong>Observe &amp;amp; monitor → Metrics → LLM Utilization</strong> during a load test.")}
+  {pt.fold_code("Add NVIDIA's GPU dashboard to the OpenShift console", CMD_GPU_DASHBOARD, "Bash")}
+  {pt.shot("gpu-dashboard", "NVIDIA DCGM Exporter Dashboard with the temperature of two GPUs", "OpenShift console: <strong>Observe → Dashboards → NVIDIA DCGM Exporter Dashboard</strong>, with the project <strong>All Projects</strong>. It shows temperature, power, clocks, utilization and memory. The rise on the right is a load test.")}
   {pt.fold_code("Core PromQL Queries (DCGM GPU, vLLM KV Cache, Kueue Queues)", PROMQL_QUERIES, "PromQL")}
   {pt.fold_code("Consolidated End-to-End GPU Platform Verification Script", CMD_E2E_SMOKE, "Bash")}
 </section>
@@ -821,6 +837,12 @@ The topology selector in the dashboard is a Technology Preview. Set <code>llmdTe
         <td>GPU Operator 26.7 renamed its metrics</td>
         <td>Apply YAML 3C-1 from <a href="platform-operators-runbook.html">module 00</a>.</td>
       </tr>
+      <tr data-cat="gpu">
+        <td><span class="chip dark">GPU</span></td>
+        <td>The NVIDIA dashboard in the OpenShift console says <strong>No datapoints found</strong></td>
+        <td>The original file uses metric names that the exporter drops when it also exports the old names, or a single project is selected</td>
+        <td>Create the dashboard with the command in step 08, which changes the names. Then choose <strong>All Projects</strong>.</td>
+      </tr>
     </tbody>
   </table>
   </div>
@@ -841,6 +863,7 @@ The topology selector in the dashboard is a Technology Preview. Set <code>llmdTe
   <li><a href="https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/administer-managing_workloads_with_kueue" target="_blank" rel="noopener">Red Hat build of Kueue (3.6)</a></li>
   <li><a href="https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes" target="_blank" rel="noopener">Release notes (3.6)</a></li>
   <li><a href="https://docs.nvidia.com/datacenter/dcgm/latest/installation/install-dcgm-exporter.html" target="_blank" rel="noopener">NVIDIA DCGM Exporter</a></li>
+  <li><a href="https://docs.nvidia.com/datacenter/cloud-native/openshift/latest/enable-gpu-monitoring-dashboard.html" target="_blank" rel="noopener">NVIDIA GPU dashboard for OpenShift</a></li>
 </ul>
 """
 

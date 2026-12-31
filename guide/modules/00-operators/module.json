@@ -34,10 +34,10 @@
   "storageKey": "rh_ai_poc_v1_operators",
   "totalSteps": 7,
   "navLabel": "00 · Platform & Operators (CLI / YAML)",
-  "owner": "unassigned",
+  "owner": "erkerc",
   "source": "build.py",
   "verification": {
-    "status": "needs-review",
+    "status": "partial",
     "rhoai": "3.6.0",
     "date": "2026-12-31",
     "by": "claude@erkerc",

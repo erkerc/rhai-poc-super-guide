@@ -87,6 +87,19 @@ This holds for every agent and every change, also a one-line fix.
 5. Never merge, approve or close a pull request, and never turn on auto-merge, unless he asks for it.
 6. If you can't push or open the pull request, commit on the branch, set the task to `review` on the board, and give the user the exact commands. Never go around it with a commit to `main`.
 
+### Every fix goes into the guide
+
+When something doesn't work on a cluster and you make it work, the change isn't done until a reader gets the same result from the guide alone.
+
+1. Put the working command or YAML into the step where the reader needs it. Don't leave the broken version in the step with a fix somewhere else.
+2. Change `guide/manifests/` or `guide/scripts/` too, then run `make gitops`. Nothing that you applied by hand may be missing in the files.
+3. Add a row to the troubleshooting table of the module: what the reader sees, the cause, what to do.
+4. Write the cause and how you found it into the wiki page of the topic. A problem in the product also goes into the [backlog](wiki/pages/verification-backlog.md).
+5. The steps of a module use documented product features only. A workaround that Red Hat doesn't support goes into its own section at the end, its own file in `guide/manifests/workarounds/` and its own GitOps package. Label it "Not officially supported", and say when to remove it.
+6. Do this in the same pull request as the fix, without being asked. If you couldn't run the final text, say so in `knownGaps`.
+
+The same holds for a question that a reader couldn't answer from the guide: add the answer to the module. Details: [module authoring](wiki/pages/module-authoring.md).
+
 ### Work alongside others
 
 - Give each agent on a computer its own `git worktree`. Two agents in one folder overwrite each other.

@@ -1,0 +1,35 @@
+tag: Gateway guardrails
+title: One switch for each model
+kicker: The gateway asks the check server first. A blocked prompt never reaches the model.
+height: 620
+nodes:
+  - {id: app, at: [0, 150, 300, 128], icon: software-and-technologies/app, title: Any client, sub: Nothing changes, tip: "The same address, the same key, the same API. The client sees only that a request is refused with 403."}
+  - id: gw
+    at: [420, 0, 560, 430]
+    kind: dark
+    icon: software-and-technologies/gateway
+    title: MaaS gateway
+    size: 34
+    rows:
+      - {id: r1, icon: objects/key, text: Key and token limit, tip: "First the normal checks of module 01: is the key valid, may it use this model, are tokens left?"}
+      - {id: r2, icon: objects/shield, text: "Is the switch on?", tip: "The switch is the field guardrails of the model in the MaaSSubscription. If it is empty, the request goes straight to the model."}
+      - {id: r3, icon: software-and-technologies/deployed-model, text: Send to the model, tip: "Only if every check passed. Personal data is already masked at this point."}
+  - id: nemo
+    at: [1120, 0, 544, 200]
+    kind: lav
+    icon: software-and-technologies/firewall
+    title: Check server
+    sub: NeMo Guardrails, on CPU
+    tip: "Runs in redhat-ai-gateway-infra. All detectors are in the image, so it needs no internet and no GPU. For each model you choose which checks run: prompt injection, toxic text, personal data."
+  - {id: on, at: [1120, 232, 544, 92], kind: red, icon: software-and-technologies/deployed-model, title: Qwen, sub: On your GPU, tip: "Every model on your cluster has its own switch."}
+  - {id: ext, at: [1120, 340, 544, 92], kind: ghost, icon: software-and-technologies/cloud, title: External models, sub: "Not together with guardrails in 3.6.0", tip: "While a guardrail is on for any model, all external models of the tenant return 401."}
+  - {id: stop, at: [420, 466, 560, 74], kind: stop, title: "403, the model never sees it", size: 26, tip: "The answer contains the name of the check that stopped the request."}
+lines:
+  - {from: app, to: gw, color: red, dot: true}
+  - {from: r2, to: nemo}
+  - {from: r3, to: on, color: red, dot: true, side: lr}
+  - {from: gw, to: stop}
+chips:
+  - ga: Guardrails for MaaS
+  - ga: NeMo Guardrails
+  - "no": Checks on answers

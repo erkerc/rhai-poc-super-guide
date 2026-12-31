@@ -24,7 +24,7 @@
   "storageKey": "rh_ai_poc_v1_gitops",
   "totalSteps": 5,
   "navLabel": "G0 · GitOps",
-  "owner": "unassigned",
+  "owner": "erkerc",
   "source": "content.md",
   "page": {
     "h1": "The same PoC, from Git",
@@ -69,11 +69,14 @@
     "dp": []
   },
   "verification": {
-    "status": "needs-review",
+    "status": "partial",
     "rhoai": "3.6.0",
     "date": "2026-12-31",
     "by": "claude@erkerc",
     "environment": "Kustomize 5.4.3. The objects ran on one OpenShift 4.22.27 cluster through the modules",
-    "evidence": "All 3 overlays and 9 packages build with Kustomize 5.4.3. The packages are copies of the manifests that modules 00 to 08 used on the cluster. The scripts and Argo CD weren't run from start to end for 3.6."
+    "evidence": "All 3 overlays and 9 packages build with Kustomize 5.4.3. The packages are copies of the manifests that modules 00 to 08 used on the cluster. The scripts and Argo CD weren't run from start to end for 3.6.",
+    "knownGaps": [
+      "The three scripts and Argo CD were not run from start to end. The packages build, and they are copies of manifests that ran on the cluster"
+    ]
   }
 }

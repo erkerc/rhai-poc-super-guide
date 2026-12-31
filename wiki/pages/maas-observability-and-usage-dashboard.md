@@ -262,7 +262,7 @@ with `captureUser: true`.
 
 ### Tested: rejection data present while the UI is reported empty
 
-**`confidence: tested`, 2026-10-27, lab, RHOAI 3.6.0-ea.2 /
+**`confidence: tested`, 2026-10-27, a lab cluster, RHOAI 3.6.0-ea.2 /
 RHCL 1.5.0.** After the token-budget test recorded in
 [[maas-api-401-and-crashloop-errors]], Limitador exposed
 `limited_calls{user="admin",subscription="maas-standard",limitador_namespace="demo-llm/qwen38-27b-nvfp4-kserve-route"} 8`.

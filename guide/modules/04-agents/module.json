@@ -53,17 +53,16 @@
   },
   "verificationScript": "check_ogx_mcp.py",
   "navLabel": "04 · Agent Management",
-  "owner": "unassigned",
+  "owner": "erkerc",
   "source": "build.py",
   "verification": {
-    "status": "needs-review",
+    "status": "partial",
     "rhoai": "3.6.0",
     "date": "2026-12-31",
     "by": "claude@erkerc",
     "environment": "New OpenShift 4.22.27 cluster on AWS, Qwen3.8-27B-INT4 on one L40S",
     "evidence": "An agent ran the OGX server in llm. Qwen called poc_status and both mortgage tools through the MCP gateway and wrote the expected handoff. The gateway log shows the three calls. The simple NeMo server, the server with custom rules and the MaaS guardrail blocked their test prompts. The sandbox reached one MCP server and nothing else. The requests ran from pods, not with the Python scripts in this repository. In the Playground, in a browser: MCP tools, input guardrails and traces worked after the fixes on this page. A person has to run the page before it is verified.",
     "knownGaps": [
-      "In 3.6.0 a MaaS guardrail makes external models in the same tenant return HTTP 401",
       "OpenShell, your own vector store, saved agents and the RAG example were not run"
     ]
   }

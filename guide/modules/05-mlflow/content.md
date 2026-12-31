@@ -142,8 +142,15 @@ oc -n llm exec poc-workbench-0 -c poc-workbench -- python workbench_poc.py
 
 `mlflow.openai.autolog()` records every call to Qwen as a trace, with the prompt, the answer, the tokens and the time. Open **Observe & monitor → Agent traces**, select the `llm` project and the `qwen-lab` experiment, then **Traces** and **Prompts**.
 
-> [!TP] Traces from the Playground
-> `genAiTracing` in `OdhDashboardConfig` adds the option. Then turn on tracing in the Playground (module 04). The role binding `playground-traces-mlflow` in `02-mlflow.yaml.in` lets the collector write to MLflow.
+> [!TP] How Playground calls get to MLflow
+> The Playground page has no field for an MLflow address. The dashboard finds the `MLflow` object by itself. You turn it on in two places:
+>
+> 1. For the cluster: `genAiTracing: true` under `spec.dashboardConfig` in `OdhDashboardConfig`. Module 00 sets it.
+> 2. For each Playground: **⋮ → Update playground → Enable tracing → Update and restart playground**.
+>
+> The dashboard then starts the collector `gen-ai-trace-collector` in `redhat-ods-monitoring`. The Playground and its OGX server send their traces to it, and it writes them to the MLflow experiment **Gen AI studio Playground** of the project. Open them with **View trace** under an answer, or under **Observe & monitor → Agent traces**.
+>
+> The product doesn't give the collector the right to write into your project. Without the role binding `playground-traces-mlflow` from `02-mlflow.yaml.in`, no trace arrives, and the log of the collector says `HTTP Status Code 403`.
 
 ## Register the model version {#step-6 step kicker="Use" icon="ICO_STD_CHECKLIST" nav="Register the version" num="06"}
 
@@ -176,6 +183,8 @@ From here you can deploy a version with **Deploy**. To copy a model from S3 or H
 | What you see | Cause | What to do |
 | --- | --- | --- |
 | No **Experiments** or **Agent traces** in the dashboard | `mlflowoperator` isn't `Managed`, or the `MLflow` object is missing | `oc get mlflow mlflow`. The old `mlflow` flag in `OdhDashboardConfig` has no effect. |
+| Playground answers have no **View trace** | Tracing is off for this Playground | **⋮ → Update playground → Enable tracing** |
+| **View trace** is there, but no trace arrives | The collector may not write to the project | Apply `02-mlflow.yaml.in` again: it has the role binding `playground-traces-mlflow` |
 | The SDK gets an HTML sign-in page | No token, or an old one | Outside the cluster, run `oc login` and set `MLFLOW_TRACKING_AUTH=kubernetes-namespaced` |
 | `403` from MLflow | The account can't write experiments in this project | `oc auth can-i create experiments.mlflow.kubeflow.org -n llm`. The `edit` role is enough. |
 | The workbench has no `MLFLOW_TRACKING_URI` | The dashboard gateway wasn't ready when the workbench started | Stop and start the workbench |

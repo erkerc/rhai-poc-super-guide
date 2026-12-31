@@ -3,7 +3,7 @@
   "release": {
     "rhoaiMinor": "3.6",
     "revision": 1,
-    "status": "in-verification"
+    "status": "ready"
   },
   "repoUrl": "https://github.com/erkerc/rhai-poc-super-guide.git",
   "title": "Red Hat AI Enterprise PoC",
@@ -32,6 +32,7 @@
         "evalhub",
         "workbenches",
         "external-models",
+        "gateway-guardrails",
         "gpu-sharing",
         "navigator"
       ]
@@ -47,6 +48,7 @@
         "gpu",
         "evalhub",
         "external-models",
+        "gateway-guardrails",
         "gpu-sharing",
         "navigator"
       ]
@@ -63,7 +65,8 @@
         "mcp",
         "agents",
         "mlflow",
-        "external-models"
+        "external-models",
+        "gateway-guardrails"
       ]
     },
     {

@@ -1,5 +1,6 @@
 {
   "id": "gpu-sharing",
+  "draft": true,
   "order": 9,
   "code": "09",
   "title": "GPU Sharing: MIG, Time-Slicing & Hardware Profiles",
@@ -38,7 +39,7 @@
   },
   "storageKey": "rh_ai_poc_v1_gpu-sharing",
   "totalSteps": 6,
-  "owner": "unassigned",
+  "owner": "erkerc",
   "source": "content.md",
   "page": {
     "h1": "Share H100, H200 and B300 GPUs",

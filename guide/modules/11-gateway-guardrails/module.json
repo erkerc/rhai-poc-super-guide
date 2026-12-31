@@ -1,0 +1,91 @@
+{
+  "id": "gateway-guardrails",
+  "order": 11,
+  "code": "11",
+  "title": "Gateway Guardrails",
+  "shortTitle": "Gateway Guardrails",
+  "category": "Governance",
+  "href": "guides/gateway-guardrails-runbook.html",
+  "icon": "ICO_STD_SCALES",
+  "badgeType": "comp",
+  "status": "Tested with Qwen on the cluster",
+  "statusClass": "v",
+  "duration": "20–30 min",
+  "summary": "Check every prompt in the MaaS gateway, and switch the checks on or off for each model on your cluster.",
+  "capabilities": [
+    "Switch per model",
+    "Prompt injection",
+    "Personal data",
+    "Product features only"
+  ],
+  "prerequisites": [
+    "Module 01 MaaS",
+    "One model in a subscription",
+    "2 CPU cores and 4 GiB"
+  ],
+  "support": {
+    "tp": [
+      "A second MaaS tenant (multi-tenancy)"
+    ],
+    "dp": [],
+    "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-set_up_maas_multi_tenancy"
+  },
+  "storageKey": "rh_ai_poc_v1_gateway-guardrails",
+  "totalSteps": 4,
+  "navLabel": "11 · Gateway Guardrails",
+  "owner": "erkerc",
+  "source": "content.md",
+  "page": {
+    "h1": "Guardrails with a switch for each model",
+    "subtitle": "Check prompts in the MaaS gateway for the models on your cluster. No client changes.",
+    "badges": [
+      [
+        "v",
+        "Generally available in 3.6"
+      ],
+      [
+        "",
+        "Tested with Qwen"
+      ],
+      [
+        "",
+        "Not with external models in 3.6.0"
+      ]
+    ],
+    "products": [
+      [
+        "ICO_RH_AI",
+        "Red Hat OpenShift AI 3.6.0"
+      ],
+      [
+        "ICO_RH_CONNECTIVITY_LINK",
+        "Connectivity Link 1.5.3"
+      ]
+    ],
+    "components": [
+      [
+        "ICO_COMP_OPERATOR",
+        "NeMo Guardrails"
+      ],
+      [
+        "ICO_STD_ORCHESTRATION",
+        "MaaS gateway"
+      ]
+    ]
+  },
+  "verification": {
+    "status": "partial",
+    "rhoai": "3.6.0",
+    "date": "2026-12-31",
+    "by": "claude@erkerc",
+    "environment": "One OpenShift 4.22.27 cluster with OpenShift AI 3.6.0",
+    "evidence": "With product objects only, one AIGuardrail with three checks (prompt injection, safety, own PII rules) was switched on and off for Qwen3.8 27B. With the check on, 4 of 5 injection prompts returned 403 and 12 of 12 ordinary prompts 200, also through the Playground. Tool calls and streaming worked. Qwen answered with the placeholder EMAIL_ADDRESS, so it never saw the address. A model without a guardrail (simulator) was not affected. GLM, an external model, returned 401 while the guardrail was on. With a guardrail on, /v1/responses and /v1/completions returned 500, and messages with a list of parts 502 or 403. Times were measured on two CPU types. The unsupported workaround was run separately with GLM 5.3 Flash.",
+    "knownGaps": [
+      "scripts/guardrail.py was tested against recorded cluster objects. On the cluster, the same change was made through the API",
+      "The policy ran with a timeout of 30s, the file sets 60s",
+      "Checks on answers (Output) and guardrails for a whole tenant were not run",
+      "3.6.0: external models return 401 while any guardrail is on. The workaround in this module is not officially supported",
+      "Not measured: more than one replica of the check server"
+    ]
+  }
+}

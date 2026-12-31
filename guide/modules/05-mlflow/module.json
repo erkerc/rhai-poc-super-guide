@@ -35,7 +35,7 @@
   "storageKey": "rh_ai_poc_v1_mlflow",
   "totalSteps": 6,
   "navLabel": "05 · MLflow & Model Registry",
-  "owner": "unassigned",
+  "owner": "erkerc",
   "source": "content.md",
   "page": {
     "h1": "Track what you try, register what you keep",
@@ -76,11 +76,14 @@
     ]
   },
   "verification": {
-    "status": "needs-review",
+    "status": "partial",
     "rhoai": "3.6.0",
     "date": "2026-12-31",
     "by": "claude@erkerc",
     "environment": "One OpenShift 4.22.27 cluster with OpenShift AI 3.6.0",
-    "evidence": "MLflow with SQLite and an S3 bucket, and a registry with PostgreSQL. From a workbench in llm: one run with parameters, metrics and a file, one trace from mlflow.openai.autolog(), one prompt version, and a registered model version that links to the run. The internal registry address timed out because of a network policy; the route worked. The oc commands were run as API calls, the scripts from a pod. Not run: production example, Register and store, deploy from the registry."
+    "evidence": "MLflow with SQLite and an S3 bucket, and a registry with PostgreSQL. From a workbench in llm: one run with parameters, metrics and a file, one trace from mlflow.openai.autolog(), one prompt version, and a registered model version that links to the run. The internal registry address timed out because of a network policy; the route worked. The oc commands were run as API calls, the scripts from a pod. Not run: production example, Register and store, deploy from the registry.",
+    "knownGaps": [
+      "The PostgreSQL production example, Register and store, and Deploy from the registry were not run"
+    ]
   }
 }
