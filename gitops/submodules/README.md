@@ -8,5 +8,5 @@ oc kustomize 00-base | sed "s/REPLACE_CLUSTER_DOMAIN/$DOMAIN/g" | oc apply -f -
 ```
 
 - All packages except `01-maas` are copies of `guide/manifests`. Edit the file there and run `make gitops`. `make check` fails if a copy differs.
-- No password is in Git. These Secrets must exist: `postgres-creds` and `maas-db-config` before `01-maas`; `poc-registry-db-credentials`, `poc-ogx-db-credentials` and `poc-qwen-key` after `02-gpu`; `external-model-key` before `08-external-models`. Module G0 has the commands.
+- No password is in Git. These Secrets must exist: `postgres-creds` and `maas-db-config` before `01-maas`; `poc-registry-db-credentials`, `poc-ogx-db-credentials`, `poc-evalhub-db-credentials` and `poc-qwen-key` after `02-gpu`; `external-model-key` before `08-external-models`. Module G0 has the commands.
 - The guide has more than these packages: gateway guardrails, MCP guardrails, high availability, benchmarks and other model providers are optional and stay in the modules.

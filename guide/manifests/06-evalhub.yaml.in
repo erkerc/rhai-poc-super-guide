@@ -5,9 +5,11 @@ metadata:
   namespace: evalhub
 spec:
   replicas: 1
-  # The job list is in memory. For production, use postgresql with a Secret that has the key db-url.
+  # PostgreSQL keeps the runs after a restart. The Secret has the key db-url.
+  # With type sqlite, the job list is in memory and a restart empties it.
   database:
-    type: sqlite
+    type: postgresql
+    secret: poc-evalhub-db-credentials
   providers:
     - lm-evaluation-harness
     - lighteval

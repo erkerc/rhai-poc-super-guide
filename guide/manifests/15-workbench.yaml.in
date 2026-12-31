@@ -31,6 +31,8 @@ metadata:
     openshift.io/description: Calls Qwen, logs to MLflow and starts evaluations
     notebooks.opendatahub.io/inject-auth: "true"
     notebooks.opendatahub.io/last-image-selection: s2i-generic-data-science-notebook:3.6
+    # Build of the 3.6.0 image. Without it, the dashboard shows the label "Deprecated".
+    notebooks.opendatahub.io/last-image-version-git-commit-selection: 473b65d
     # OpenShift AI adds the MLflow address and the permissions
     opendatahub.io/mlflow-instance: mlflow
 spec:
