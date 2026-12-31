@@ -30,7 +30,7 @@ if [[ "${INTERACTIVE}" == "true" ]]; then
   echo "=== Red Hat AI PoC — Interactive Operator Version & Feature Selector ==="
   pick RHOAI_CHANNEL "Red Hat OpenShift AI channel" "stable-3.6 (3.6.0 GA)"
   pick RHCL_CHANNEL "Red Hat Connectivity Link channel (1.5.1+ required for RHOAI 3.6)" "stable-1.5 (v1.5.3)"
-  pick CERT_MANAGER_CHANNEL "cert-manager channel" "stable-v1 (v1.21.0) | stable-v1.21 | stable-v1.20 | stable-v1.19"
+  pick CERT_MANAGER_CHANNEL "cert-manager channel" "stable-v1 (v1.21.1) | stable-v1.21 | stable-v1.20 | stable-v1.19"
   pick COO_CHANNEL "Cluster Observability Operator channel" "stable (v1.5.8) | fast"
   pick LOKI_CHANNEL "Loki Operator channel (redhat-operators)" "stable-6.7 (v6.7.2) | stable-6.6 (v6.6.2) | stable-6.5 (v6.5.4)"
   pick ENABLE_NFD "Install Node Feature Discovery (NFD)?" "true | false"

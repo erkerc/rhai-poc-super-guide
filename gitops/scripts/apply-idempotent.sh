@@ -132,9 +132,9 @@ ensure_subscription() {
       need_patch=true
     fi
     if [[ -n "${extra_cfg}" ]]; then
-      local cur_cpu
-      cur_cpu="$(oc get subscription "${ex_name}" -n "${ex_ns}" -o jsonpath='{.spec.config.resources.limits.cpu}' 2>/dev/null || true)"
-      if [[ "${cur_cpu}" != "${RHCL_CPU_LIMIT}" ]]; then
+      local cur_res
+      cur_res="$(oc get subscription "${ex_name}" -n "${ex_ns}" -o jsonpath='{.spec.config.resources.limits.cpu}/{.spec.config.resources.limits.memory}' 2>/dev/null || true)"
+      if [[ "${cur_res}" != "/${RHCL_MEM_LIMIT}" ]]; then
         patch_spec+="\"config\":${extra_cfg},"
         need_patch=true
       fi
@@ -179,10 +179,9 @@ EOF
   config:
     resources:
       requests:
-        cpu: 250m
-        memory: 256Mi
+        cpu: 100m
+        memory: 512Mi
       limits:
-        cpu: "${RHCL_CPU_LIMIT}"
         memory: ${RHCL_MEM_LIMIT}
 EOF
     fi
@@ -249,7 +248,8 @@ wait_csv "opentelemetry-product" 300
 
 # --- WAVE 2: Operators with Hard Upstream Dependencies -----------------------
 log "WAVE 2" "Installing/verifying Dependent Operators (RHCL, optional NVIDIA GPU)..."
-RHCL_RES_JSON="{\"resources\":{\"requests\":{\"cpu\":\"250m\",\"memory\":\"256Mi\"},\"limits\":{\"cpu\":\"${RHCL_CPU_LIMIT}\",\"memory\":\"${RHCL_MEM_LIMIT}\"}}}"
+# The same values as module 00. "cpu":null removes a CPU limit that an older version of this script set.
+RHCL_RES_JSON="{\"resources\":{\"requests\":{\"cpu\":\"100m\",\"memory\":\"512Mi\"},\"limits\":{\"cpu\":null,\"memory\":\"${RHCL_MEM_LIMIT}\"}}}"
 ensure_subscription "rhcl-operator" "openshift-operators" "global-operators" "AllNamespaces" "${RHCL_CHANNEL}" "${CATALOG_SOURCE}" "${RHCL_STARTING_CSV}" "${RHCL_RES_JSON}"
 [[ "${ENABLE_NVIDIA_GPU}" == "true" ]] && ensure_subscription "gpu-operator-certified" "nvidia-gpu-operator" "nvidia-gpu-operator-group" "OwnNamespace" "${NVIDIA_GPU_CHANNEL}" "${CERTIFIED_CATALOG_SOURCE}" "${NVIDIA_GPU_STARTING_CSV}"
 
@@ -325,6 +325,12 @@ if [[ "${DRY_RUN}" != "true" ]]; then
     service.beta.openshift.io/serving-cert-secret-name=authorino-server-cert --overwrite
   oc -n kuadrant-system patch authorino authorino --type=merge \
     -p '{"spec":{"listener":{"tls":{"enabled":true,"certSecretRef":{"name":"authorino-server-cert"}}}}}'
+  # Without the service CA, Authorino can't verify maas-api, and every request with an API key fails
+  oc -n kuadrant-system wait --for=create deployment/authorino --timeout=5m
+  oc -n kuadrant-system set env deployment/authorino \
+    SSL_CERT_FILE=/var/run/secrets/kubernetes.io/serviceaccount/service-ca.crt \
+    REQUESTS_CA_BUNDLE=/var/run/secrets/kubernetes.io/serviceaccount/service-ca.crt
+  oc -n kuadrant-system rollout status deployment/authorino --timeout=3m
 fi
 
 # DSCInitialization & DataScienceCluster. The monitoring grants must exist early:

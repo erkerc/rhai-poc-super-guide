@@ -12,7 +12,7 @@ A workbench is a private JupyterLab or VS Code in the browser, running as a pod 
 | Code Server CPU | Small VS Code image with Python 3.12. New in 3.6 | Supported |
 | Standard Data Science | JupyterLab with the common Python packages and MLflow. This guide uses it | Supported |
 | Minimal Python, PyTorch, TensorFlow, CUDA, code-server, ROCm | As the name says | Supported |
-| TrustyAI, ROCm-PyTorch, ROCm-TensorFlow | Still get security fixes in 3.6 | Deprecated |
+| TrustyAI, ROCm-PyTorch, ROCm-TensorFlow, Runtime PyTorch ROCm, Runtime TensorFlow ROCm | Still get security fixes in 3.6 | Deprecated |
 
 The documentation also lists two RStudio images as Technology Preview. Our 3.6.0 cluster didn't have them.
 

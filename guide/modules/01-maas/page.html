@@ -18,6 +18,7 @@
       <span class="ver-pill">RHOAI 3.6</span>
     </div>
     <div class="top-controls">
+      <select id="modSwitcher" class="tb-select" aria-label="Switch module"><!-- build:modules --></select>
       <span class="pill-prog" id="progPill" title="Completed PoC steps">0/10 done</span>
       <button type="button" class="tbtn primary" id="expandAllBtn" title="Toggle all collapsed notes &amp; manifests">Expand All</button>
       <button type="button" class="tbtn" id="themeBtn" title="Switch light / dark theme">◐ Theme</button>
@@ -386,6 +387,10 @@ oc create namespace <span class="t-s">"$NS"</span> --dry-run=client -o yaml | oc
 
 <span class="t-c"># Alphabet avoids URI-reserved characters. A password containing @ : / ? #</span>
 <span class="t-c"># silently breaks the connection URL unless it is percent-encoded.</span>
+<span class="t-c"># Run it again at any time: an existing password is never replaced.</span>
+if oc get secret postgres-creds maas-db-config -n <span class="t-s">"$NS"</span> &gt;/dev/null 2&gt;&amp;1; then
+  echo "Both secrets exist. Nothing changed."
+else
 PGPASS=$(LC_ALL=C tr -dc <span class="t-s">'A-Za-z0-9'</span> &lt; /dev/urandom | head -c 24)
 
 <span class="t-c"># NOTE: the image reads POSTGRESQL_*, not the POSTGRES_* of the community image</span>
@@ -395,7 +400,8 @@ oc create secret generic postgres-creds -n <span class="t-s">"$NS"</span> \
   --from-literal=POSTGRESQL_DATABASE=maas
 
 oc create secret generic maas-db-config -n <span class="t-s">"$NS"</span> \
-  --from-literal=DB_CONNECTION_URL=<span class="t-s">"postgresql://maas:${PGPASS}@postgres.${NS}.svc.cluster.local:5432/maas?sslmode=disable"</span></code></pre></div>
+  --from-literal=DB_CONNECTION_URL=<span class="t-s">"postgresql://maas:${PGPASS}@postgres.${NS}.svc.cluster.local:5432/maas?sslmode=disable"</span>
+fi</code></pre></div>
 </details>
 
 <details class="fold code-fold">
@@ -485,7 +491,11 @@ oc -n redhat-ai-gateway-infra wait --for=condition=Available deployment/postgres
   </div>
 </details>
 
-<div class="code"><div class="code-head"><span class="code-label">redis credentials — the Limitador secret key must be exactly "URL"</span><button class="copy">Copy</button></div><pre><code>REDISPASS=$(LC_ALL=C tr -dc <span class="t-s">'A-Za-z0-9'</span> &lt; /dev/urandom | head -c 24)
+<div class="code"><div class="code-head"><span class="code-label">redis credentials — the Limitador secret key must be exactly "URL"</span><button class="copy">Copy</button></div><pre><code><span class="t-c"># Run it again at any time: an existing password is never replaced.</span>
+if oc get secret redis-auth redis-credentials -n kuadrant-system &gt;/dev/null 2&gt;&amp;1; then
+  echo "Both secrets exist. Nothing changed."
+else
+REDISPASS=$(LC_ALL=C tr -dc <span class="t-s">'A-Za-z0-9'</span> &lt; /dev/urandom | head -c 24)
 
 oc create secret generic redis-auth -n kuadrant-system \
   --from-literal=REDIS_PASSWORD=<span class="t-s">"$REDISPASS"</span>
@@ -493,7 +503,8 @@ oc create secret generic redis-auth -n kuadrant-system \
 <span class="t-c"># Uppercase URL. Any other key name and the operator errors out.</span>
 <span class="t-c"># The leading colon means the Redis "default" user.</span>
 oc create secret generic redis-credentials -n kuadrant-system \
-  --from-literal=URL=<span class="t-s">"redis://:${REDISPASS}@redis.kuadrant-system.svc.cluster.local:6379"</span></code></pre></div>
+  --from-literal=URL=<span class="t-s">"redis://:${REDISPASS}@redis.kuadrant-system.svc.cluster.local:6379"</span>
+fi</code></pre></div>
 
 <details class="fold code-fold">
   <summary><span class="s-left"><span class="chev">▸</span><span>redis.yaml — single instance with AOF persistence</span><span class="s-meta">(57 lines)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
@@ -954,7 +965,7 @@ oc get tokenratelimitpolicy,httproute -n llm</code></pre></div>
 <details class="fold ok">
   <summary><span class="s-left"><span class="chev">▸</span><span>Self-service in the OpenShift AI dashboard <span class="chip d">docs 3.6</span></span></span><span class="s-hint">Details</span></summary>
   <div class="fold-body">
-<p>Go to <strong>Gen AI studio → AI asset endpoints</strong> (click <em>View</em> on a MaaS model) for 1-hour temporary keys, or <strong>Gen AI studio → API keys</strong> (with <em>API keys</em> &amp; <em>Subscriptions</em> tabs). Keys snapshot group membership at creation time.</p>
+<p>Go to <strong>Gen AI studio → AI asset endpoints</strong> (click <em>View</em> on a MaaS model) for 1-hour temporary keys, or <strong>Gen AI studio → API keys</strong> (tabs <em>API keys</em> and <em>My subscriptions</em>). Keys snapshot group membership at creation time.</p>
   </div>
 </details>
 
@@ -1623,6 +1634,8 @@ echo <span class="t-s">"--- dashboards"</span>; oc get persesdashboard -A</code>
   });
 
   /* ==================== EXPAND ALL / COMPACT VIEW ==================== */
+  document.getElementById('modSwitcher').addEventListener('change', function () { if (this.value) window.location.href = this.value; });
+
   var expandBtn = document.getElementById('expandAllBtn');
   var allFolds = Array.prototype.slice.call(document.querySelectorAll('details.fold'));
   var allExpanded = false;

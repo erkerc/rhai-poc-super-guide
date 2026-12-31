@@ -635,10 +635,10 @@ oc -n llm exec -i pod/agent-sandbox -- python3 - < manifests/llm-agent-sandbox/c
 
     return "\n".join([
         arch_sec,
-        phase1, s1, s2,
-        phase2, s3, s4,
+        phase1, s1, s2, playground_mcp(),
+        phase2, s3, s4, mortgage_demo(),
         phase3, s5, s6,
-        phase4, s7,
+        phase4, s7, rhoai36_agents_section(),
         phase5, troubleshoot_sec, audit_sec,
     ])
 
@@ -763,8 +763,11 @@ def main() -> None:
         ("arch", "00", "Architecture"),
         ("s1", "01", "Enable GenAI & Flags"),
         ("s2", "02", "Playground & Agents"),
+        ("playground-mcp", "2a", "MCP in the Playground"),
+        ("playground-guardrails", "2b", "Playground guardrails"),
         ("s3", "03", "OGXServer"),
         ("s4", "04", "Responses API & RAG"),
+        ("mortgage-3730", "4a", "Example: mortgage"),
         ("s5", "05", "Guardrails Pipeline"),
         ("s6", "06", "Deploy NeMo Rails"),
         ("s7", "07", "Sandbox"),
@@ -792,7 +795,7 @@ def main() -> None:
             ("ICO_COMP_OBSERVABILITY", "MLflow 3.17 & OTel"),
         ],
         verified_html=verified_html,
-        sections_html=pt.cluster_execution("agents") + playground_mcp() + mortgage_demo() + build_sections() + rhoai36_agents_section(),
+        sections_html=pt.cluster_execution("agents") + build_sections(),
         rail_items=rail_items,
         out_path=OUT_PATH,
     )

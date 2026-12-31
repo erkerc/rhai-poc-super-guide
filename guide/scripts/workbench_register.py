@@ -9,6 +9,8 @@ import sys
 from model_registry import ModelRegistry
 
 run_id = sys.argv[1]
+namespace_file = "/var/run/secrets/kubernetes.io/serviceaccount/namespace"
+workspace = os.environ.get("MLFLOW_WORKSPACE") or open(namespace_file).read().strip()
 token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
 
 registry = ModelRegistry(
@@ -26,7 +28,7 @@ model = registry.register_model(
     model_format_version="1",
     metadata={
         "mlflow_run_id": run_id,
-        "mlflow_run_url": f"{os.environ['MLFLOW_TRACKING_URI']}/#/runs/{run_id}?workspace=llm",
+        "mlflow_run_url": f"{os.environ['MLFLOW_TRACKING_URI']}/#/runs/{run_id}?workspace={workspace}",
     },
 )
 version = registry.get_model_version("Qwen3.8-27B", "int4-poc")

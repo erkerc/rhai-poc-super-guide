@@ -1,5 +1,8 @@
-# Default RHOAI 3.6 Dashboard UI feature flags (enabled by default; overridable via
-# DASHBOARD_CONFIG_OVERRIDE in versions.env or a Kustomize strategic/merge patch).
+# Dashboard features for this guide. These are not the product defaults: the file turns on
+# Technology Preview and Developer Preview features. Set a flag to false to leave a feature out,
+# or name your own file in DASHBOARD_CONFIG_OVERRIDE (versions.env).
+# Status of each flag: https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/reference-dashboard_reference_details
+# New 3.6 installations reject the old keys externalModels and maasAuthPolicies.
 # Note: Connection verification (formerly `connectionTest`) is GA in RHOAI 3.6 and always enabled.
 apiVersion: opendatahub.io/v1alpha
 kind: OdhDashboardConfig
@@ -8,38 +11,40 @@ metadata:
   namespace: redhat-ods-applications
 spec:
   dashboardConfig:
+    # General features
     observabilityDashboard: true
-    externalVectorStores: true
-    vLLMDeploymentOnMaaS: true
-    llmdTemplates: true
-    llmGatewayField: true
-    aiAssetCustomEndpoints: true
     disableLMEval: false
-    promptManagement: true
     autorag: true
-    deploymentWizardYAMLViewer: true
-    genAiTracing: true
-    agentConfigManagement: true
-    genAiAgentDeployment: true
     projectRBAC: true
-    agentsCatalog: true
-    toolCalling: true
-    agentOps: true
     genAiStudio: true
     automl: true
     trainingJobs: true
     gpuaas: true
-    # NOTE: On fresh RHOAI 3.6 installs, omit legacy `externalModels` and `maasAuthPolicies`
-    # (rejected by 3.6 OdhDashboardConfig CEL validation; external models use genAiStudioConfig below).
-    mcpRegistry: true
-    globalProjectPrompts: true
     roleManagement: true
-    modelAsService: true
-    guardrails: true
-    mcpCatalog: true
-    workbenchesV2: false
-    featureStoreAdmin: false
     disableTracking: false
+    # Technology Preview, on by default in 3.6
+    llmGatewayField: true
+    modelAsService: true
+    promptManagement: true
+    # Technology Preview, off by default. This guide turns them on.
+    aiAssetCustomEndpoints: true
+    deploymentWizardYAMLViewer: true
+    genAiTracing: true
+    globalProjectPrompts: true
+    guardrails: true
+    llmdTemplates: true
+    mcpCatalog: true
+    mcpRegistry: true
+    toolCalling: true
+    vLLMDeploymentOnMaaS: true
+    featureStoreAdmin: false
+    # Developer Preview, off by default. Red Hat does not support these. Leave them out in production.
+    agentConfigManagement: true
+    agentOps: true
+    agentsCatalog: true
+    externalVectorStores: true
+    genAiAgentDeployment: true
+    workbenchesV2: false
   genAiStudioConfig:
     aiAssetCustomEndpoints:
       clusterDomains: []

@@ -81,7 +81,8 @@ a.tag:hover{text-decoration:underline}
 @media (prefers-reduced-motion:reduce){.bn-run{display:none}}
 @media print{.bn-run{display:none}}
 :root[data-theme="dark"] .banner{box-shadow:0 0 0 1px var(--line)}
-@media(max-width:700px){.banner{min-height:0;margin-top:16px}.bn-text{max-width:none;padding:18px 20px}.banner h1{padding-right:96px;font-size:23px}.bn-art{height:112px;max-width:132px}}
+@media(max-width:960px){.bn-text{max-width:calc(100% - 190px)}.bn-art{max-width:190px}}
+@media(max-width:700px){.banner{min-height:0;margin-top:16px}.bn-text{max-width:none;padding:18px 20px}.bn-eye,.banner h1{padding-right:84px}.banner h1{font-size:23px}.bn-art{height:76px;max-width:100px}}
 
 /* Support labels */
 .sup{display:inline-block;font:700 .8em/1.25 var(--font-display);letter-spacing:.01em;color:#fff;border-radius:20px;padding:.14em .72em;white-space:nowrap;vertical-align:.06em}
@@ -327,7 +328,7 @@ tr:last-child td{border-bottom:0}
   .rail-title{display:none}
   .rail a{white-space:nowrap;flex-shrink:0}
   .rail .rnum{min-width:0}
-  .tb-select{display:none}
+  .tb-select,.tb-hub+.tb-title{display:none}
 }
 @media (max-width:680px){
   .tb-prog{display:none}

@@ -106,6 +106,7 @@ def build_sections() -> str:
   <a class="map-tile" href="#s8"><span class="mn">08</span><span>Audit Trail &amp; OTel</span></a>
   <a class="map-tile" href="#s9"><span class="mn">09</span><span>End-to-End Validation</span></a>
   <a class="map-tile" href="#guardrails"><span class="mn">10</span><span>Guardrails</span></a>
+  <a class="map-tile" href="#search"><span class="mn">11</span><span>Search tools</span></a>
   <a class="map-tile" href="#troubleshoot"><span class="mn">TS</span><span>Troubleshooting Matrix</span></a>
 </div>
 """
@@ -117,7 +118,7 @@ def build_sections() -> str:
     <tr><th>Component</th><th>Ships In</th><th>Primary Role</th></tr>
   </thead>
   <tbody>
-    <tr><td><strong>MCP Lifecycle Operator (MCPLO)</strong></td><td>OpenShift AI 3.6 · DSC key <code>mcplifecycleoperator</code></td><td>Turns an <code>MCPServer</code> (<code>v1beta1</code>) into a Deployment, a Service, a NetworkPolicy and a gateway registration. Off by default.</td></tr>
+    <tr><td><strong>MCP Lifecycle Operator (MCPLO)</strong></td><td>OpenShift AI 3.6 · DSC key <code>mcplifecycleoperator</code></td><td>Turns an <code>MCPServer</code> (<code>v1beta1</code>) into a Deployment, a Service, a NetworkPolicy and a gateway registration. New 3.6 installations turn it on. An upgraded cluster keeps its old setting, so <a href="https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-enabling_mcp_lifecycle_management" target="_blank" rel="noopener">check it</a>.</td></tr>
     <tr><td><strong>AI Hub MCP Catalog</strong></td><td>OpenShift AI 3.6 Dashboard · flag <code>mcpCatalog</code></td><td>Discovery and one-click deploy UI backed by <code>model-metadata-collection</code>.</td></tr>
     <tr><td><strong>MCP Gateway</strong></td><td>Red Hat Connectivity Link 1.5.1 or later</td><td>Envoy <code>ext_proc</code> router + broker + discovery controller delivering single-URL federation, OAuth/JWT, tool-level authz, and audit trails.</td></tr>
     <tr><td>OpenShift AI MCP server</td><td>Red Hat image <code>odh-rhoai-mcp-rhel9</code></td><td>Gives agents tools for projects, models, workbenches and the model catalog.</td></tr>
@@ -1068,19 +1069,6 @@ oc get mcpservers --all-namespaces"""
 </div>
 """
 
-    parts.append(
-        step_section(
-            sid="troubleshoot",
-            step_num="",
-            kicker="Diagnostics",
-            title="Filterable MCP Troubleshooting Matrix",
-            lede="Filter by component or search for an error from the gateway.",
-            icon_placeholder="__ICO_STD_ALERT__",
-            body_html=ts_html,
-            track_step=False,
-        )
-    )
-
     guard_yaml = manifest("13-mcp-guardrails.yaml")
     guard_cmd = """oc apply -f manifests/13-mcp-guardrails.yaml
 oc -n mcp-system rollout status deploy/nemo-mcp-guardrails --timeout=5m
@@ -1182,6 +1170,19 @@ unset K
             lede="Read this if you know the 3.5 version of this module.",
             icon_placeholder="__ICO_RH_AI__",
             body_html=pt.fold_note("List of changes", changes, kind="info", hint="6 changes"),
+            track_step=False,
+        )
+    )
+
+    parts.append(
+        step_section(
+            sid="troubleshoot",
+            step_num="",
+            kicker="Diagnostics",
+            title="Filterable MCP Troubleshooting Matrix",
+            lede="Filter by component or search for an error from the gateway.",
+            icon_placeholder="__ICO_STD_ALERT__",
+            body_html=ts_html,
             track_step=False,
         )
     )

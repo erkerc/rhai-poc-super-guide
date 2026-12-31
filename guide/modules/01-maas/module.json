@@ -28,9 +28,13 @@
     "tp": [
       "Observability dashboards",
       "Praxis ExtProc, which replaces IPP automatically",
-      "Inference priority for subscriptions"
+      "Inference priority for subscriptions",
+      "MaaS option for vLLM deployments in the dashboard (vLLMDeploymentOnMaaS)"
     ],
-    "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes",
+    "source": [
+      "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes",
+      "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/reference-dashboard_reference_details"
+    ],
     "dp": []
   },
   "storageKey": "maas_poc_rh_steps_v1",

@@ -252,7 +252,7 @@ CMD_KUEUE_ACTIVATE = """# 1. Install the Red Hat build of Kueue Operator first, 
 oc patch datasciencecluster default-dsc --type=merge \\
   -p '{"spec":{"components":{"kueue":{"managementState":"Unmanaged","autoCreateQueues":false}}}}'
 
-# 2. Show queue-based hardware profiles in the dashboard
+# 2. Show queue-based hardware profiles in the dashboard (Developer Preview flag, not for production)
 oc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications --type=merge \\
   -p '{"spec":{"dashboardConfig":{"disableKueue":false}}}'
 
@@ -273,19 +273,15 @@ spec:
       operator: Exists
       effect: NoSchedule
 ---
-# Non-preemptive ClusterQueue for interactive Workbenches & Serving SLAs
+# Queue for workbenches and model servers. It never stops a running workload.
 apiVersion: kueue.x-k8s.io/v1beta1
 kind: ClusterQueue
 metadata:
   name: gpu-serving-wb-cq
 spec:
-  cohort: ai-gpu-cohort
   namespaceSelector: {}
   preemption:
     withinClusterQueue: Never
-    reclaimWithinCohort: Any
-    borrowWithinCohort:
-      policy: Never
   resourceGroups:
     - coveredResources: ["cpu", "memory", "nvidia.com/gpu"]
       flavors:
@@ -298,19 +294,16 @@ spec:
             - name: "nvidia.com/gpu"
               nominalQuota: "4"
 ---
-# Batch / Training ClusterQueue allowed to borrow idle GPUs and yield back on reclaim
+# Queue for batch and training jobs, with its own quota.
+# There is no cohort: Red Hat does not support shared cohorts in OpenShift AI 3.6.
 apiVersion: kueue.x-k8s.io/v1beta1
 kind: ClusterQueue
 metadata:
   name: gpu-batch-cq
 spec:
-  cohort: ai-gpu-cohort
   namespaceSelector: {}
   preemption:
     withinClusterQueue: LowerPriority
-    reclaimWithinCohort: Any
-    borrowWithinCohort:
-      policy: LowerPriority
   resourceGroups:
     - coveredResources: ["cpu", "memory", "nvidia.com/gpu"]
       flavors:
@@ -322,7 +315,6 @@ spec:
               nominalQuota: "64Gi"
             - name: "nvidia.com/gpu"
               nominalQuota: "2"
-              borrowingLimit: "4"
 ---
 apiVersion: kueue.x-k8s.io/v1beta1
 kind: LocalQueue
@@ -500,7 +492,7 @@ def build_sections() -> str:
 </table>
 </div>
 <div class="mini-note warn"><h5>OLMv1 Catalog Note on OpenShift 4.21+</h5>
-On OCP 4.21+, the Technology Preview OLMv1 catalog may redirect OperatorHub installs for NFD or NVIDIA GPU Operator to <code>ClusterExtensions</code>. Disable the OLMv1 catalog before installing via the standard OLM flow.</div>
+On OCP 4.21+, the Technology Preview OLMv1 catalog may redirect installs for NFD in <strong>Ecosystem → Software Catalog</strong> or NVIDIA GPU Operator to <code>ClusterExtensions</code>. Disable the OLMv1 catalog before installing via the standard OLM flow.</div>
 """
     parts.append(f"""
 <section id="step1" data-step="s1">
@@ -634,7 +626,7 @@ Only Blackwell GPUs run FP4 in hardware. On an L40S or H100, vLLM runs an FP4 mo
     # -----------------------------------------------------------------------
     # PHASE 4: KUEUE QUOTAS & LLM-D DISTRIBUTED SERVING
     # -----------------------------------------------------------------------
-    parts.append(phase_band("Phase 4 · Multi-Tenant Governance &amp; Distributed Scale-Out", "RHBoK (Kueue) Fair Sharing &amp; llm-d Intelligent Routing", "~30 min"))
+    parts.append(phase_band("Phase 4 · Multi-Tenant Governance &amp; Distributed Scale-Out", "GPU quotas with Kueue &amp; llm-d routing", "~30 min"))
 
     # STEP 06
     kueue_notes = """
@@ -643,18 +635,19 @@ The 3.5 release notes listed Trainer v2 as incompatible with Red Hat build of Ku
 <ul>
   <li><strong>Embedded Kueue Removed/Deprecated:</strong> Install the standalone <strong>Red Hat build of Kueue Operator</strong> (requires <code>cert-manager</code>) and set <code>DataScienceCluster</code> <code>kueue.managementState: Unmanaged</code>.</li>
   <li><strong>Self-Managed Queues Default:</strong> <code>autoCreateQueues</code> defaults to <code>false</code>, giving admins full GitOps control over <code>ResourceFlavor</code>, <code>ClusterQueue</code>, and <code>LocalQueue</code>. (Note: enabling <code>disableKueue: false</code> in Dashboard creates a default LocalQueue for brand-new UI projects independently of <code>autoCreateQueues</code>.)</li>
-  <li><strong>Non-Preemptive Workbenches:</strong> Workbenches are <em>not suspendable</em> — their backing <code>ClusterQueue</code> <strong>must</strong> set <code>preemption.withinClusterQueue: Never</code>. Batch queues in the same <code>cohort</code> can borrow idle GPUs and safely preempt when production serving/workbenches reclaim capacity.</li>
+  <li><strong>Non-Preemptive Workbenches:</strong> Workbenches are <em>not suspendable</em> — their backing <code>ClusterQueue</code> <strong>must</strong> set <code>preemption.withinClusterQueue: Never</code>. Give batch jobs their own <code>ClusterQueue</code>.</li>
+  <li><strong>No shared cohorts:</strong> Red Hat does not support them in OpenShift AI 3.6, so one queue can't borrow idle GPUs from another. Set each <code>nominalQuota</code> to what the team really gets. See <a href="https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/administer-managing_distributed_workloads" target="_blank" rel="noopener">the documentation</a>.</li>
   <li><strong>Webhook Enforcement Scope:</strong> Labeling a namespace <code>kueue.openshift.io/managed=true</code> activates validating webhook enforcement of <code>kueue.x-k8s.io/queue-name</code> on <code>InferenceService</code>, <code>Notebook</code>, <code>PyTorchJob</code>, <code>RayCluster</code>, and <code>RayJob</code>.</li>
 </ul>
 """
     parts.append(f"""
 <section id="step6" data-step="s6">
-  {sec_head("__ICO_COMP_ORCHESTRATOR__", "Step 06 · GPU Governance", "Enforce GPU Quotas &amp; Fair Sharing with RHBoK (Kueue)", "s6")}
+  {sec_head("__ICO_COMP_ORCHESTRATOR__", "Step 06 · GPU Governance", "Set GPU quotas with the Red Hat build of Kueue", "s6")}
   <p class="lede">In Unmanaged mode, connect a ResourceFlavor, ClusterQueue and LocalQueue to share GPU capacity.</p>
   {pt.inline_code("Verify RHBoK controller, queues, and admitted workloads", CMD_KUEUE_VERIFY)}
   {pt.fold_note("Kueue rules and limits", kueue_notes, kind="warn", hint="Read before you turn it on")}
-  {pt.fold_code("Activate RHBoK in DataScienceCluster &amp; OdhDashboardConfig", CMD_KUEUE_ACTIVATE, "CLI")}
-  {pt.fold_code("ResourceFlavor, Cohort ClusterQueues (Serving/WB + Batch) &amp; LocalQueue", YAML_KUEUE_QUEUES, "YAML")}
+  {pt.fold_code("Turn on Kueue in the DataScienceCluster and the dashboard (flag is Developer Preview)", CMD_KUEUE_ACTIVATE, "CLI")}
+  {pt.fold_code("ResourceFlavor, two ClusterQueues (serving and batch) &amp; LocalQueue", YAML_KUEUE_QUEUES, "YAML")}
   {pt.fold_code("Verify GPU Admission with a Suspended Batch Smoke Job", YAML_KUEUE_SMOKE_JOB, "YAML")}
 </section>
 """)
@@ -667,8 +660,8 @@ The 3.5 release notes listed Trainer v2 as incompatible with Red Hat build of Ku
   <tbody>
     <tr><td><strong>Single-node</strong> (<code>workload-single-node</code>)</td><td>1+ GPUs · 10&ndash;25 Gbps</td><td>Models &le;30B fitting on 1 node; dev/test &amp; standard serving</td><td>Built-in default; supports <code>HardwareProfile</code> selection</td></tr>
     <tr><td><strong>Multi-node Data-Parallel</strong> (<code>workload-multi-node-data-parallel</code>)</td><td>4&ndash;8+ GPUs · 50&ndash;100 Gbps</td><td>High QPS horizontal throughput for 7B&ndash;70B models</td><td>Requires admin <code>LLMInferenceServiceConfig</code> template</td></tr>
-    <tr><td><strong>Single-node P/D Disagg</strong> (<code>workload-single-node-pd</code>)</td><td>2&ndash;4 GPUs · <strong>RDMA (RoCE v2 / IB)</strong></td><td>Latency-sensitive / long-context RAG (30B&ndash;70B)</td><td>RDMA required for NIXL KV transfer even on 1 node (pods cannot use NVLink across processes)</td></tr>
-    <tr><td><strong>Multi-node P/D Disagg</strong> (<code>workload-multi-node-data-parallel-pd</code>)</td><td>8+ GPUs · <strong>200&ndash;400G RDMA</strong></td><td>70B+ frontier models needing both low TTFT and low ITL</td><td>Requires <code>LeaderWorkerSet</code> when single server &gt;8 GPUs</td></tr>
+    <tr><td><strong>Single-node P/D Disagg</strong> (<code>workload-single-node-pd</code>) Technology Preview</td><td>2&ndash;4 GPUs · <strong>RDMA (RoCE v2 / IB)</strong></td><td>Latency-sensitive / long-context RAG (30B&ndash;70B)</td><td>RDMA required for NIXL KV transfer even on 1 node (pods cannot use NVLink across processes)</td></tr>
+    <tr><td><strong>Multi-node P/D Disagg</strong> (<code>workload-multi-node-data-parallel-pd</code>) Technology Preview</td><td>8+ GPUs · <strong>200&ndash;400G RDMA</strong></td><td>70B+ frontier models needing both low TTFT and low ITL</td><td>Requires <code>LeaderWorkerSet</code> when single server &gt;8 GPUs</td></tr>
     <tr><td><strong>WideEP (MoE)</strong> <span class="chip dark">Developer Preview</span></td><td>All GPUs/node · RDMA + NVLink</td><td>Very large MoE models (e.g., DeepSeek-R1) with DeepEP</td><td>One pod per node with <code>LeaderWorkerSet</code>. Not supported by Red Hat</td></tr>
   </tbody>
 </table>
@@ -695,7 +688,7 @@ The topology selector in the dashboard is a Technology Preview. Set <code>llmdTe
   {pt.shot("infrastructure-two-gpus", "Infrastructure page: two of two accelerators in use", "<strong>Observe &amp;amp; monitor → Infrastructure</strong> with one replica on each GPU.")}
   {pt.fold_code("Two replicas with the default 3.6 routing", YAML_LLMD_EPP, "YAML")}
   {pt.fold_code("Autoscaling with KEDA: part to merge into the service", YAML_KEDA, "YAML · Part")}
-  {pt.fold_code("Separate prefill and decode pods (needs RDMA)", YAML_LLMD_PD, "YAML")}
+  {pt.fold_code("Separate prefill and decode pods, Technology Preview (needs RDMA)", YAML_LLMD_PD, "YAML")}
 </section>
 """)
 
@@ -751,9 +744,9 @@ The topology selector in the dashboard is a Technology Preview. Set <code>llmdTe
       </tr>
       <tr data-cat="gpu">
         <td><span class="chip dark">GPU</span></td>
-        <td>OperatorHub redirects NFD / NVIDIA install to <code>ClusterExtensions</code></td>
+        <td>The Software Catalog redirects the NFD or NVIDIA install to <code>ClusterExtensions</code></td>
         <td>OCP 4.21+ Tech Preview OLMv1 catalog is enabled by default</td>
-        <td>Disable the OLMv1 catalog , then install NFD and NVIDIA GPU Operator via standard OLM.</td>
+        <td>Disable the OLMv1 catalog, then install NFD and NVIDIA GPU Operator via standard OLM.</td>
       </tr>
       <tr data-cat="gpu">
         <td><span class="chip dark">GPU</span></td>
@@ -919,8 +912,8 @@ spec:
   <li><strong>Shared model cache:</strong> <code>LocalModelNamespaceCache</code> with <code>pvcRef</code> imports a model once to an RWX volume. Turn on <code>kserve.modelCache</code> first.</li>
   <li><strong>KEDA replaces the Workload Variant Autoscaler:</strong> remove <code>kserve.wva</code> and set <code>spec.scaling.keda</code> in the service.</li>
   <li><strong>Updates on one GPU:</strong> <code>spec.rolloutStrategy</code> sets <code>maxSurge</code> and <code>maxUnavailable</code>. You no longer patch the Deployment.</li>
-  <li><strong>llm-d 1.0:</strong> new default routing, an OpenAI-compatible batch API at <code>/v1/batches</code>, and separate prefill and decode pods over RDMA.</li>
-  <li><strong>Kueue:</strong> a new Cluster queue utilization tab under <em>Observe &amp; monitor → Infrastructure</em>.</li>
+  <li><strong>llm-d 1.0:</strong> new default routing, an OpenAI-compatible batch API at <code>/v1/batches</code> (Technology Preview), and separate prefill and decode pods over RDMA (Technology Preview on OpenShift). See <a href="https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/deploy-llmd_overview" target="_blank" rel="noopener">the llm-d overview</a>.</li>
+  <li><strong>Kueue:</strong> a new <strong>Quota usage</strong> tab under <em>Observe &amp; monitor → Infrastructure</em>. Without Kueue it shows <code>404 page not found</code>.</li>
   <li><strong>Intel Gaudi is deprecated.</strong> Red Hat plans to remove it in 3.7.</li>
 </ul>"""
 

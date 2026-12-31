@@ -29,12 +29,20 @@
       "DRA for MIG in hardware profiles",
       "RoCE networking for distributed models",
       "Workloads tab in the dashboard",
-      "Confidential model serving"
+      "Confidential model serving",
+      "Separate prefill and decode pods on OpenShift",
+      "Batch API of llm-d (/v1/batches)"
     ],
     "dp": [
-      "Wide expert parallelism with llm-d"
+      "Wide expert parallelism with llm-d",
+      "Dashboard flag for Kueue hardware profiles (disableKueue)"
     ],
-    "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes"
+    "source": [
+      "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes",
+      "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/deploy-llmd_overview",
+      "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/reference-dashboard_reference_details",
+      "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/administer-managing_distributed_workloads"
+    ]
   },
   "storageKey": "rh_ai_poc_v1_gpu",
   "totalSteps": 8,
