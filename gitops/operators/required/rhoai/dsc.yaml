@@ -1,11 +1,11 @@
-# Red Hat OpenShift AI 3.6+ DataScienceCluster v3 API (storage version in 3.6).
-# Breaking changes vs DSC v2 (RHOAI 3.5):
-#   - dashboard.managementState        -> dashboard.standard.managementState + dashboard.maasPortal
-#   - modelregistry                    -> aiHub (instancesNamespace)
-#   - feastoperator + dataRegistry     -> data.featureStore + data.dataRegistry
-#   - kserve.modelsAsService           -> aigateway.modelsAsAService (kserve path removed)
-#   - trainingoperator, llamastackoperator, kserve.wva -> REMOVED in v3
-# (For RHOAI 3.5 clusters, use apiVersion: datasciencecluster.opendatahub.io/v2; see Module 00.)
+# DataScienceCluster v3 is the storage version in OpenShift AI 3.6.
+# Paths that changed from v2:
+#   dashboard.managementState -> dashboard.standard.managementState (+ dashboard.maasPortal)
+#   modelregistry             -> aiHub (instancesNamespace)
+#   feastoperator             -> data.featureStore + data.dataRegistry
+#   kserve.modelsAsService    -> aigateway.modelsAsAService
+#   trainingoperator, llamastackoperator, kserve.wva -> removed
+apiVersion: datasciencecluster.opendatahub.io/v2; see Module 00.)
 apiVersion: datasciencecluster.opendatahub.io/v3
 kind: DataScienceCluster
 metadata:

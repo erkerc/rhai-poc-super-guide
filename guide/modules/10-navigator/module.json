@@ -1,6 +1,6 @@
 {
   "id": "navigator",
-  "order": 9,
+  "order": 10,
   "code": "10",
   "title": "Navigator: From a Sentence to a Governed Model",
   "shortTitle": "Navigator Demo",
@@ -20,9 +20,9 @@
     "Demo script"
   ],
   "prerequisites": [
-    "Module 01 MaaS",
-    "A tool-calling model",
-    "Cluster admin"
+    "Module 02 Qwen",
+    "Module 04 Playground",
+    "Module 08 external model"
   ],
   "support": {
     "tp": [
@@ -96,22 +96,14 @@
     "live": {
       "label": "Name of the model deployed live",
       "default": "coder-standin"
-    },
-    "llmhost": {
-      "label": "Host of the shared model",
-      "default": "llm.example.com"
-    },
-    "llmid": {
-      "label": "Model id at that host",
-      "default": "glm-5.3-flash"
     }
   },
   "verification": {
-    "status": "partial",
+    "status": "needs-review",
     "rhoai": "3.6.0",
-    "date": "2026-12-30",
-    "by": null,
-    "environment": "One OpenShift AI 3.6.0 cluster without H100 GPUs",
-    "evidence": "See 'What was tested' in content.md. Not run: shared model through MaaS, token limits, playground chat, laptop clients."
+    "date": "2026-12-31",
+    "by": "claude@erkerc",
+    "environment": "Two OpenShift AI 3.6.0 clusters without H100 GPUs",
+    "evidence": "Navigator ran in mcp-server with create-only rights in llm. The planner numbers matched the page. Qwen ran acts 1 and 2 through OGX with the right tools. The readiness check passed and the stand-in model was Ready in about two minutes. See 'What was tested' in content.md. Acts 1 and 2 also ran in the Playground with the same numbers. Not run: the group with its token limit, laptop clients."
   }
 }

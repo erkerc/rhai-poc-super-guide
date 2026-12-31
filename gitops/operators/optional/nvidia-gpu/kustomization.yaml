@@ -4,3 +4,4 @@ resources:
   - namespace.yaml
   - operatorgroup.yaml
   - subscription.yaml
+  - dcgm-metrics.yaml

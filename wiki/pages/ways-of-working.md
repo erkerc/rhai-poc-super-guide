@@ -4,7 +4,7 @@ products: []
 versions: []
 sources:
   - AGENTS.md
-verified: 2026-12-30
+verified: 2026-12-31
 confidence: agreed
 ---
 
@@ -14,27 +14,45 @@ How the team and its agents change this repository without getting in each other
 
 ## Roles
 
+For now, Erkan Ercan (`erkerc`) is the sole maintainer. He is also the module owner and release lead where the pages name one, until someone else is assigned.
+
 | Role | Does |
 | --- | --- |
+| Maintainer | Approves and merges every pull request. Currently `erkerc` |
 | Module owner | Keeps one module correct, reviews changes to it, runs it on each new release. Named in `module.json` as `owner` |
 | Contributor | Anyone on the team, with or without an agent. Answers for everything in their pull request |
-| Release lead | Merges shared changes, runs the release, creates tags. One person per release |
-| Agent | Works for a contributor. It researches, edits and checks. It doesn't approve, merge or tag |
+| Release lead | Runs the release, creates tags. One person per release |
+| Agent | Works for a contributor. It researches, edits and checks, on a new branch with a pull request for every change. It doesn't approve, merge or tag |
 
 Every module starts as `unassigned`. Assign owners first; a release needs them.
 
 ## One change, start to finish
 
 1. **Claim it** on the board: `python3 tools/board.py claim <task> --branch <branch>`. Create the task first if there is none. See [[agent-communication]].
-2. **Branch** from `main`: `fix/`, `feat/` or `docs/`, then the module number and topic.
-3. **Open a draft pull request** with the first commit, if the repository has a GitHub remote.
+2. **Create a new branch** from an up-to-date `main`: `fix/`, `feat/` or `docs/`, then the module number and topic. Every change needs one, also a one-line fix.
+3. **Open a draft pull request** with the first commit. Commits and pull requests go out as `erkerc` for now. See [Pull requests](#pull-requests).
 4. **Work** in one module folder. Check facts with the documentation server ([[docs-mcp-setup]]).
 5. **Record** what changed in `wiki/log/` and update the wiki page if the finding is reusable.
 6. **Check** with `make build && make check`, and look at the page.
 7. **Review.** The module owner checks content. A second person runs the module when commands changed.
-8. **Merge** by squash, so that `main` has one commit per change. Delete the branch.
+8. **Merge.** The maintainer merges by squash, so that `main` has one commit per change, and deletes the branch.
 
 Keep pull requests small enough to review in 15 minutes. If a task has had no activity for a week, ask its owner on the board before you take over.
+
+## Pull requests
+
+Push the branch and open the pull request from your worktree. `gh` must be signed in as `erkerc`; check it with `gh auth status`.
+
+```bash
+git push -u origin fix/03-mcp-rhcl-version
+gh pr create --draft --base main --title "Module 03: correct the RHCL version" --body-file /tmp/pr.md
+gh pr ready        # when make check passes
+```
+
+- Fill in `.github/pull_request_template.md` for the body. Name the agent under "AI tools used", because the account doesn't show which agent did the work.
+- An agent without access to GitHub commits on its branch, sets the task to `review` on the board, and gives the user these commands.
+- GitHub doesn't let authors approve their own pull request. While `erkerc` opens and merges all of them, branch protection for `main` must require a pull request and passing checks, but no approval. Turn on "Require review from Code Owners" when there is a second maintainer.
+- Until then, the review comes from a different agent on the board, and the maintainer decides.
 
 ## Why the repository is split this way
 

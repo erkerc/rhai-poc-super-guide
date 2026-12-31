@@ -1,11 +1,23 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
+  name: poc-status-gateway
+  namespace: mcp-server
+data:
+  extension-name: mcp-gateway-one
+  extension-namespace: mcp-system
+  section-name: mcps
+  prefix: poc_
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
   name: poc-status-tool
-  namespace: mcp-test
+  namespace: mcp-server
 data:
   server.py: |
     import json
+    import time
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
     TOOL = {"name": "status", "description": "Report whether the demonstration tool is online.",
@@ -21,7 +33,22 @@ data:
             self.wfile.write(data)
 
         def do_GET(self):
-            self.reply(200 if self.path == "/health" else 405)
+            if self.path == "/health":
+                return self.reply(200)
+            if self.path.split("?")[0] != "/mcp":
+                return self.reply(404)
+            # The Playground drops servers that refuse this event stream
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            try:
+                while True:
+                    self.wfile.write(b": ping\n\n")
+                    self.wfile.flush()
+                    time.sleep(15)
+            except OSError:
+                pass
 
         def do_POST(self):
             if self.path.split("?")[0] != "/mcp":
@@ -52,11 +79,11 @@ data:
 
     ThreadingHTTPServer(("0.0.0.0", 9090), Handler).serve_forever()
 ---
-apiVersion: mcp.x-k8s.io/v1alpha1
+apiVersion: mcp.x-k8s.io/v1beta1
 kind: MCPServer
 metadata:
   name: poc-status
-  namespace: mcp-test
+  namespace: mcp-server
 spec:
   source:
     type: ContainerImage
@@ -70,15 +97,315 @@ spec:
       - /opt/poc/server.py
     storage:
       - path: /opt/poc
+        permissions: ReadOnly
         source:
           type: ConfigMap
           configMap:
             name: poc-status-tool
   mcp:
     stateless: true
+  gateway:
+    provider: kuadrant
+    configRef: poc-status-gateway
+  network:
+    # This list replaces the generated peers. Keep the operator, broker, gateway and Playground.
+    ingressFrom:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: redhat-ods-applications
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: mcp-system
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: gateway-system
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: llm
   runtime:
+    replicas: 1
     health:
       readinessProbe:
         httpGet:
           path: /health
           port: 9090
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openshift-mcp-gateway
+  namespace: mcp-server
+data:
+  extension-name: mcp-gateway-one
+  extension-namespace: mcp-system
+  section-name: mcps
+  prefix: ocp_
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: openshift-mcp-server
+  namespace: mcp-server
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: openshift-mcp-server-view
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - kind: ServiceAccount
+    name: openshift-mcp-server
+    namespace: mcp-server
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openshift-mcp-server-config
+  namespace: mcp-server
+data:
+  config.toml: |
+    log_level = 2
+    port = "8080"
+    read_only = true
+    toolsets = ["core", "config"]
+    cluster_auth_mode = "kubeconfig"
+---
+apiVersion: mcp.x-k8s.io/v1beta1
+kind: MCPServer
+metadata:
+  name: openshift-mcp-server
+  namespace: mcp-server
+spec:
+  source:
+    type: ContainerImage
+    containerImage:
+      ref: registry.redhat.io/openshift-mcp/openshift-mcp-server-rhel9@sha256:a551fd58f7b2a7505a76ba2109ae5a8f031606605490c9c68d60f91f502f6fe5
+  config:
+    port: 8080
+    path: /mcp
+    arguments:
+      - --config
+      - /etc/openshift-mcp/config.toml
+    storage:
+      - path: /etc/openshift-mcp
+        permissions: ReadOnly
+        source:
+          type: ConfigMap
+          configMap:
+            name: openshift-mcp-server-config
+  gateway:
+    provider: kuadrant
+    configRef: openshift-mcp-gateway
+  network:
+    # This list replaces the generated peers. Keep the operator, broker, gateway and Playground.
+    ingressFrom:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: redhat-ods-applications
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: mcp-system
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: gateway-system
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: llm
+  runtime:
+    replicas: 1
+    security:
+      serviceAccountName: openshift-mcp-server
+    health:
+      readinessProbe:
+        tcpSocket:
+          port: 8080
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rhoai-mcp-gateway
+  namespace: mcp-server
+data:
+  extension-name: mcp-gateway-one
+  extension-namespace: mcp-system
+  section-name: mcps
+  prefix: rhoai_
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: rhoai-mcp-server
+  namespace: mcp-server
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: rhoai-mcp-server-readonly
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces", "nodes", "pods", "pods/log", "services", "events", "configmaps", "persistentvolumeclaims", "serviceaccounts", "resourcequotas", "limitranges"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets", "statefulsets", "daemonsets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["project.openshift.io"]
+    resources: ["projects"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["route.openshift.io"]
+    resources: ["routes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["serving.kserve.io"]
+    resources: ["inferenceservices", "llminferenceservices", "servingruntimes", "clusterservingruntimes", "trainedmodels", "inferencegraphs"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["kubeflow.org"]
+    resources: ["notebooks", "pytorchjobs"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["trainer.kubeflow.org"]
+    resources: ["trainjobs", "clustertrainingruntimes", "trainingruntimes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["datasciencepipelinesapplications.opendatahub.io"]
+    resources: ["datasciencepipelinesapplications"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["modelregistry.opendatahub.io"]
+    resources: ["modelregistries"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["infrastructure.opendatahub.io"]
+    resources: ["hardwareprofiles"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["dashboard.opendatahub.io"]
+    resources: ["acceleratorprofiles", "odhapplications", "odhdocuments"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["opendatahub.io"]
+    resources: ["odhdashboardconfigs"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["datasciencecluster.opendatahub.io", "dscinitialization.opendatahub.io"]
+    resources: ["datascienceclusters", "dscinitializations"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["trustyai.opendatahub.io"]
+    resources: ["nemoguardrails", "trustyaiservices", "lmevaljobs", "evalhubs"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["maas.opendatahub.io", "mlflow.opendatahub.io", "mcp.x-k8s.io", "gateway.networking.k8s.io"]
+    resources: ["*"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["nodes", "pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: rhoai-mcp-server-readonly
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: rhoai-mcp-server-readonly
+subjects:
+  - kind: ServiceAccount
+    name: rhoai-mcp-server
+    namespace: mcp-server
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rhoai-mcp-service-ca
+  namespace: mcp-server
+  annotations:
+    service.beta.openshift.io/inject-cabundle: "true"
+---
+apiVersion: mcp.x-k8s.io/v1beta1
+kind: MCPServer
+metadata:
+  name: rhoai-mcp-server
+  namespace: mcp-server
+spec:
+  source:
+    type: ContainerImage
+    containerImage:
+      ref: registry.redhat.io/rhoai/odh-rhoai-mcp-rhel9@sha256:9215108a29711d21afd0fc937e5e7a71eaa03e467436a689e562e3d23e5e30c5
+  config:
+    port: 8000
+    path: /mcp
+    arguments:
+      - --transport
+      - streamable-http
+    env:
+      - name: RHOAI_MCP_TRANSPORT
+        value: streamable-http
+      - name: RHOAI_MCP_HOST
+        value: 0.0.0.0
+      - name: RHOAI_MCP_PORT
+        value: "8000"
+      - name: RHOAI_MCP_AUTH_MODE
+        value: auto
+      - name: RHOAI_MCP_LOG_LEVEL
+        value: INFO
+      - name: RHOAI_MCP_READ_ONLY_MODE
+        value: "true"
+      - name: RHOAI_MCP_ENABLE_DANGEROUS_OPERATIONS
+        value: "false"
+      - name: RHOAI_MCP_OIDC_ENABLED
+        value: "false"
+      - name: RHOAI_MCP_PLANNER_MODEL_CATALOG_URL
+        value: https://model-catalog.rhoai-model-registries.svc:8443
+      - name: MODEL_CATALOG_CA_BUNDLE
+        value: /etc/pki/service-ca/service-ca.crt
+    storage:
+      - path: /etc/pki/service-ca
+        permissions: ReadOnly
+        source:
+          type: ConfigMap
+          configMap:
+            name: rhoai-mcp-service-ca
+      - path: /tmp
+        permissions: ReadWrite
+        source:
+          type: EmptyDir
+          emptyDir: {}
+  gateway:
+    provider: kuadrant
+    configRef: rhoai-mcp-gateway
+  network:
+    # This list replaces the generated peers. Keep the operator, broker, gateway and Playground.
+    ingressFrom:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: redhat-ods-applications
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: mcp-system
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: gateway-system
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: llm
+  runtime:
+    replicas: 1
+    security:
+      serviceAccountName: rhoai-mcp-server
+    health:
+      livenessProbe:
+        httpGet:
+          path: /health
+          port: 8000
+      readinessProbe:
+        httpGet:
+          path: /health
+          port: 8000
+---
+# Lists the servers in Gen AI studio -> Playground -> MCP. Server-side apply keeps other entries.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gen-ai-aa-mcp-servers
+  namespace: redhat-ods-applications
+data:
+  OpenShift-MCP-Server: |
+    {"url": "http://openshift-mcp-server.mcp-server.svc.cluster.local:8080/mcp", "transport": "streamable-http", "description": "Read-only OpenShift tools: projects, pods, logs, events and resources."}
+  OpenShift-AI-MCP-Server: |
+    {"url": "http://rhoai-mcp-server.mcp-server.svc.cluster.local:8000/mcp", "transport": "streamable-http", "description": "Read-only OpenShift AI tools: projects, model deployments, workbenches and the model catalog."}
+  PoC-Status: |
+    {"url": "http://poc-status.mcp-server.svc.cluster.local:9090/mcp", "transport": "streamable-http", "description": "Demonstration tool that reports whether the PoC tool server is online."}

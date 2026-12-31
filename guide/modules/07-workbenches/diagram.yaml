@@ -1,0 +1,28 @@
+tag: Workbenches
+title: A workbench in the project llm
+kicker: You sign in once. Models, tracking and tests are already connected.
+height: 500
+nodes:
+  - {id: b, at: [0, 100, 280, 128], icon: hardware/laptop, title: Browser, tip: "JupyterLab or VS Code in the browser."}
+  - {id: g, at: [360, 100, 330, 128], icon: software-and-technologies/single-sign-on, title: Gateway, sub: OpenShift sign-in, tip: "The dashboard gateway. A request without a sign-in goes to the login page."}
+  - id: w
+    at: [780, 0, 420, 330]
+    kind: dark
+    icon: software-and-technologies/kubernetes-pod
+    title: Workbench pod
+    rows:
+      - {icon: objects/key, text: "May you open it?", tip: "A small proxy next to JupyterLab checks your rights in the project."}
+      - {icon: software-and-technologies/code, text: JupyterLab on CPU, tip: "The image Jupyter, Data Science, CPU, Python 3.12. Qwen keeps the GPU."}
+      - {icon: hardware/storage, text: Your files on a volume, tip: "/opt/app-root/src stays after a restart. Packages from pip don't."}
+  - {id: q, at: [1310, 0, 354, 96], kind: red, icon: software-and-technologies/deployed-model, title: Qwen, tip: "Through MaaS, with the key from the Secret poc-qwen-key."}
+  - {id: m, at: [1310, 117, 354, 96], icon: software-and-technologies/data-connections, title: MLflow, tip: "Address and rights are set by an annotation."}
+  - {id: r, at: [1310, 234, 354, 96], icon: software-and-technologies/model-registry, title: Registry and EvalHub, tip: "Use the routes. The internal addresses are closed for workbenches."}
+  - {id: hp, at: [0, 390, 536, 90], kind: lav, icon: objects/control-panel, title: Hardware profile, tip: "CPU, memory and, if you need it, a GPU."}
+  - {id: ca, at: [564, 390, 536, 90], kind: lav, icon: media-and-documents/certification, title: Company certificates, tip: "OpenShift AI mounts the bundle and sets the variables for Python and pip."}
+  - {id: se, at: [1128, 390, 536, 90], kind: lav, icon: software-and-technologies/password, title: Connections and Secrets, tip: "S3, OCI registries and API keys. Never put a key in a notebook."}
+lines:
+  - {from: b, to: g, color: red, dot: true}
+  - {from: g, to: w, color: red, dot: true}
+  - {from: w, to: q, color: red, dot: true}
+  - {from: w, to: m}
+  - {from: w, to: r}

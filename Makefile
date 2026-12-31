@@ -1,5 +1,5 @@
 PY ?= python3
-.PHONY: help setup build check test status index assets board serve package release-check
+.PHONY: help setup build gitops check test status index assets board serve package release-check
 
 help:            ## Show the targets
 	@grep -E '^[a-z-]+: *##' $(MAKEFILE_LIST) | sed -E 's/: *## */\t/' | expand -t18
@@ -9,6 +9,9 @@ setup:           ## Install the Python packages
 
 build:           ## Build the site (one module: make build M=09-gpu-sharing)
 	$(PY) tools/build.py $(M)
+
+gitops:          ## Copy the guide manifests into gitops/submodules
+	$(PY) tools/sync_gitops.py
 
 check:           ## Run every check. Needs a full build first
 	$(PY) tools/check.py

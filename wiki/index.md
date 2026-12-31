@@ -9,10 +9,11 @@ New here? Read [Ways of working](pages/ways-of-working.md), then [Content rules]
 - [How agents talk to each other](pages/agent-communication.md)
 - [Red Hat logos, icons and pictures](pages/brand-assets.md)
 - [Content rules](pages/content-rules.md)
+- [Diagram style](pages/diagram-style.md)
 - [Set up the Red Hat documentation MCP server](pages/docs-mcp-setup.md)
 - [Module authoring](pages/module-authoring.md)
 - [Release management](pages/release-management.md)
-- [Verification backlog](pages/verification-backlog.md)
+- [Verification backlog](pages/verification-backlog.md) · rhoai-3.6
 - [Ways of working](pages/ways-of-working.md)
 
 ## Versions and releases
@@ -106,6 +107,7 @@ New here? Read [Ways of working](pages/ways-of-working.md), then [Content rules]
 - [Red Hat OpenShift AI Operator](pages/rhoai-operator.md) · rhoai-3.5
 - [RHOAI project](pages/rhoai-project.md) · rhoai-3.5
 - [RHOAI workbench](pages/rhoai-workbench.md) · rhoai-3.5
+- [Search tools for agents](pages/search-tools-for-agents.md) · rhoai-3.6
 
 ## Procedures
 
@@ -140,7 +142,7 @@ New here? Read [Ways of working](pages/ways-of-working.md), then [Content rules]
 - [Configuring OIDC for the centralized authentication service](pages/configuring-oidc-centralized-authentication.md) · rhoai-3.5
 - [Configuring pipelines with your own Argo Workflows instance](pages/configuring-pipelines-with-own-argo-workflows.md) · rhoai-3.5
 - [Configuring playground custom endpoints](pages/configuring-playground-custom-endpoints.md) · rhoai-3.5
-- [Configuring guardrails in the playground](pages/configuring-playground-guardrails.md) · rhoai-3.5
+- [Configuring guardrails in the playground](pages/configuring-playground-guardrails.md) · rhoai-3.5, rhoai-3.6
 - [Configuring quota management for distributed workloads](pages/configuring-quota-management-for-distributed-workloads.md) · rhoai-3.5
 - [Configuring Connectivity Link observability](pages/configuring-rhcl-observability.md) · rhcl-1.4
 - [Configuring service account token authentication for the Gateway](pages/configuring-service-account-token-authentication.md) · rhoai-3.5
@@ -171,7 +173,7 @@ New here? Read [Ways of working](pages/ways-of-working.md), then [Content rules]
 - [Enabling the NVIDIA NIM model serving platform](pages/enabling-nvidia-nim-model-serving-platform.md) · rhoai-3.5
 - [Enabling the observability dashboard in the UI](pages/enabling-observability-dashboard.md) · rhoai-3.5
 - [Enabling the RHOAI observability stack](pages/enabling-observability-stack.md) · rhoai-3.5
-- [Enabling and analyzing playground tracing](pages/enabling-playground-tracing.md) · rhoai-3.5
+- [Enabling and analyzing playground tracing](pages/enabling-playground-tracing.md) · rhoai-3.5, rhoai-3.6
 - [Enabling OpenShift AI MCP (`rhoai-mcp`) on RHOAI 3.5](pages/enabling-rhoai-mcp-on-rhoai-3.5.md) · rhoai-3.5, rhoai-3.6-ea2, ocp-4.22
 - [Enabling the MCP Lifecycle Operator](pages/enabling-the-mcp-lifecycle-operator.md) · rhoai-3.5, ocp-4.22
 - [Exporting metrics to external observability tools](pages/exporting-metrics-to-external-tools.md) · rhoai-3.5
@@ -237,9 +239,10 @@ New here? Read [Ways of working](pages/ways-of-working.md), then [Content rules]
 - [Guardrails Perses dashboard has empty panels while metrics exist](pages/guardrails-perses-dashboard-empty.md) · rhoai-3.5
 - [MaaS request failures: crash-loop, 401, 404, 501, 503, 429](pages/maas-api-401-and-crashloop-errors.md) · rhoai-3.4, rhoai-3.5, maas-0.1.0
 - [MaaS pages in the dashboard load but fail](pages/maas-dashboard-ui-errors.md) · rhoai-3.4, rhoai-3.5
-- [MaaS returns HTTP 500](pages/maas-http-500-errors.md) · rhoai-3.4, rhoai-3.5
+- [MaaS returns HTTP 500](pages/maas-http-500-errors.md) · rhoai-3.4, rhoai-3.5, rhoai-3.6
 - [OGX does not start after setting `ogx: Managed`](pages/ogx-does-not-start-after-enabling.md) · rhoai-3.5
 - [An OGXServer exists but is unhealthy, or its APIs fail](pages/ogx-server-runtime-errors.md) · rhoai-3.5
+- [Prefix caching with hybrid models](pages/prefix-caching-with-hybrid-models.md) · rhoai-3.6
 - [A dashboard area is missing, empty, or says a feature is not enabled](pages/rhoai-dashboard-feature-missing.md) · rhoai-3.4, rhoai-3.5
 - [The RHOAI dashboard is not accessible](pages/rhoai-dashboard-not-accessible.md) · rhoai-3.5
 - [Troubleshooting the centralized authentication service](pages/troubleshooting-centralized-authentication-service.md) · rhoai-3.5
@@ -248,4 +251,4 @@ New here? Read [Ways of working](pages/ways-of-working.md), then [Content rules]
 - [Troubleshooting MCP gateway connectivity, routing and auth](pages/troubleshooting-mcp-gateway-connectivity.md) · rhcl-1.4
 - [Troubleshooting MCP gateway and server registration](pages/troubleshooting-mcp-gateway-registration.md) · rhcl-1.4, rhoai-3.5
 - [Troubleshooting RHOAI Operator installation problems](pages/troubleshooting-rhoai-operator-installation.md) · rhoai-3.5
-- [Troubleshooting the gen AI playground](pages/troubleshooting-the-genai-playground.md) · rhoai-3.5
+- [Troubleshooting the gen AI playground](pages/troubleshooting-the-genai-playground.md) · rhoai-3.5, rhoai-3.6

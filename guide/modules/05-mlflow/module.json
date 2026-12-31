@@ -8,20 +8,20 @@
   "href": "guides/mlflow-runbook.html",
   "icon": "ICO_STD_AI_EXP",
   "badgeType": "comp",
-  "status": "Tracking, artifacts and model version passed",
+  "status": "Runs, traces and registry work in llm",
   "statusClass": "tp",
   "duration": "30–45 min",
-  "summary": "Track experiments & Agent Observability in MLflow 3.17, Skill Registry (TP), and AI Hub / Data Registry.",
+  "summary": "Track runs, traces and prompts in MLflow 3.17 and register model versions, all from the llm project.",
   "capabilities": [
-    "MLflow 3.17 & Traces",
-    "Skill Registry (TP)",
-    "AI Hub Catalog",
-    "Data Registry (TP)"
+    "MLflow 3.17",
+    "Traces and prompts",
+    "Model Registry",
+    "Skill Registry (TP)"
   ],
   "prerequisites": [
-    "RHOAI 3.5",
-    "PostgreSQL + S3",
-    "MaaS API Key"
+    "Module 00 operators",
+    "Module 02 Qwen",
+    "ODF object storage"
   ],
   "support": {
     "tp": [
@@ -33,27 +33,54 @@
     "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes"
   },
   "storageKey": "rh_ai_poc_v1_mlflow",
-  "totalSteps": 7,
-  "clusterFiles": [
-    "00-projects.yaml",
-    "01-storage.yaml",
-    "02-mlflow.yaml.in",
-    "03-model-registry.yaml"
-  ],
-  "clusterCommands": "oc apply -f manifests/00-projects.yaml\npython3 scripts/prepare_poc_credentials.py\noc apply -f manifests/01-storage.yaml\noc -n redhat-ods-applications wait --for=jsonpath='{.status.phase}'=Bound obc/super-guide-mlflow --timeout=5m\nexport POC_BUCKET=$(oc -n redhat-ods-applications get cm super-guide-mlflow -o jsonpath='{.data.BUCKET_NAME}')\nexport POC_S3_HOST=$(oc -n openshift-storage get route s3 -o jsonpath='{.spec.host}')\nenvsubst < manifests/02-mlflow.yaml.in | oc apply -f -\noc -n rhoai-model-registries rollout status deploy/poc-registry-db\noc apply -f manifests/03-model-registry.yaml\noc -n redhat-ods-applications rollout status deploy/mlflow --timeout=10m\noc -n rhoai-model-registries rollout status deploy/poc-registry\n# The API needs X-MLFLOW-WORKSPACE: llm-eval on tracking and artifact requests.\n# The registry database is project-local with ingress restricted to that project.\n# For production, use a TLS-verified external database.\nREGISTRY=$(oc -n rhoai-model-registries get route poc-registry-https -o jsonpath='{.spec.host}')\ncurl -fsS -H \"Authorization: Bearer $(oc whoami -t)\" \"https://$REGISTRY/api/model_registry/v1alpha3/registered_models/1/versions\" | jq '.items[] | {id,name,registeredModelId}'\n# On a fresh registry, substitute the ID returned when you create the registered model.",
-  "consoleLinks": {
-    "MLflow": "https://demo-route-4.apps.example.com/k8s/ns/redhat-ods-applications/deployments/mlflow",
-    "Model Registry": "https://demo-route-4.apps.example.com/k8s/ns/rhoai-model-registries/deployments/poc-registry"
-  },
+  "totalSteps": 6,
   "navLabel": "05 · MLflow & Model Registry",
   "owner": "unassigned",
-  "source": "build.py",
+  "source": "content.md",
+  "page": {
+    "h1": "Track what you try, register what you keep",
+    "subtitle": "Start MLflow and a model registry, then log a run, a trace, a prompt and a model version from the llm project.",
+    "badges": [
+      [
+        "v",
+        "OpenShift AI 3.6.0"
+      ],
+      [
+        "",
+        "MLflow 3.17.0"
+      ],
+      [
+        "tp",
+        "Skill Registry and Data Registry"
+      ]
+    ],
+    "products": [
+      [
+        "ICO_RH_AI",
+        "Red Hat OpenShift AI 3.6.0"
+      ],
+      [
+        "ICO_RH_OPENSHIFT",
+        "OpenShift 4.22"
+      ]
+    ],
+    "components": [
+      [
+        "ICO_COMP_OPERATOR",
+        "MLflow"
+      ],
+      [
+        "ICO_COMP_ORCHESTRATOR",
+        "Model Registry"
+      ]
+    ]
+  },
   "verification": {
     "status": "needs-review",
-    "rhoai": null,
-    "date": null,
-    "by": null,
-    "environment": null,
-    "evidence": "The single-replica MLflow server persists metadata on a PVC and proxies artifacts to a dedicated NooBaa bucket. A tracking run wrote and retrieved identical artifact JSON. A separate Model Registry backed by PostgreSQL stored the Qwen model. Model version nvfp4-super-guide (ID 2) was created and read back under Qwen38-PoC (ID 1). Include registeredModelId in the version request body."
+    "rhoai": "3.6.0",
+    "date": "2026-12-31",
+    "by": "claude@erkerc",
+    "environment": "One OpenShift 4.22.27 cluster with OpenShift AI 3.6.0",
+    "evidence": "MLflow with SQLite and an S3 bucket, and a registry with PostgreSQL. From a workbench in llm: one run with parameters, metrics and a file, one trace from mlflow.openai.autolog(), one prompt version, and a registered model version that links to the run. The internal registry address timed out because of a network policy; the route worked. The oc commands were run as API calls, the scripts from a pod. Not run: production example, Register and store, deploy from the registry."
   }
 }

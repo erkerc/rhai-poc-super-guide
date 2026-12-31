@@ -4,7 +4,7 @@ apiVersion: ogx.io/v1beta1
 kind: OGXServer
 metadata:
   name: agent-ogx-server
-  namespace: my-agent-project
+  namespace: llm
 spec:
   distribution:
     name: rh-dev
@@ -15,7 +15,7 @@ spec:
     overrides:
       env:
         - name: INFERENCE_MODEL
-          value: publishers/llm/models/RedHatAI/Qwen3.8-27B-NVFP4
+          value: publishers/llm/models/RedHatAI/Qwen3.8-27B-INT4
         - name: VLLM_URL
           value: https://${POC_MAAS_HOST}/v1
         - name: VLLM_API_TOKEN
@@ -26,7 +26,7 @@ spec:
         - name: VLLM_TLS_VERIFY
           value: 'true'
         - name: POSTGRES_HOST
-          value: poc-ogx-db.my-agent-project.svc.cluster.local
+          value: poc-ogx-db.llm.svc.cluster.local
         - name: POSTGRES_PORT
           value: '5432'
         - name: POSTGRES_DB

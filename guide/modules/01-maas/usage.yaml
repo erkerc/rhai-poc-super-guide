@@ -1,0 +1,21 @@
+tag: Models as a Service
+title: Two paths to the dashboards
+kicker: Metrics show how the models run. Logs show who used how many tokens.
+height: 440
+nodes:
+  - {at: [0, 0, 1664, 190], kind: card, flat: true, title: ""}
+  - {at: [0, 214, 1664, 190], kind: lav, flat: true, title: ""}
+  - {id: m1, at: [230, 32, 400, 126], icon: objects/stopwatch, title: Counters, sub: Limitador and maas-api, tip: "Use the names that end in _total, for example authorized_hits_total and limited_calls_total."}
+  - {id: m2, at: [730, 32, 400, 126], icon: components/cluster-observability, title: Prometheus, sub: MonitoringStack, tip: "Module 00 turns it on in the DSCInitialization."}
+  - {id: m3, at: [1230, 32, 400, 126], icon: diagrams-and-graphs/graph-line-up, title: Model dashboards, sub: "Speed, errors, queue", tip: "Users see only their own projects."}
+  - {id: l1, at: [230, 246, 400, 126], icon: software-and-technologies/gateway, title: Gateway records, sub: One for each request, tip: "spec.monitoring.usageLogs in the DSCInitialization turns them on. captureUser in MaasTenantConfig adds the user name and is off by default."}
+  - {id: l2, at: [730, 246, 400, 126], icon: software-and-technologies/data, title: Loki, sub: Stored in S3, tip: "An OpenTelemetry collector sends the records over TLS. Loki must trust the certificate of the S3 endpoint."}
+  - {id: l3, at: [1230, 246, 400, 126], kind: red, icon: diagrams-and-graphs/graph-bar, title: Usage and My Usage, sub: "Tokens per user, model", tip: "Usage shows everyone to cluster administrators. My Usage shows users their own requests."}
+lines:
+  - {from: m1, to: m2}
+  - {from: m2, to: m3}
+  - {from: l1, to: l2, color: red, dot: true}
+  - {from: l2, to: l3, color: red, dot: true}
+labels:
+  - {at: [28, 104], text: Metrics, size: 30}
+  - {at: [28, 318], text: Logs, size: 30}

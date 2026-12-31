@@ -1,0 +1,14 @@
+# Adds the search servers to the Playground. Apply with --server-side --field-manager=search-mcp,
+# so that the entries of the other modules stay.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gen-ai-aa-mcp-servers
+  namespace: redhat-ods-applications
+data:
+  Red-Hat-Docs: |
+    {"url": "http://redhat-docs.mcp-server.svc.cluster.local:9090/mcp", "transport": "streamable-http", "description": "Search in the Red Hat product documentation, CVEs and errata. Runs in the cluster."}
+  Web-Search: |
+    {"url": "http://web-search.mcp-server.svc.cluster.local:9090/mcp", "transport": "streamable-http", "description": "Web search and page text from Parallel. Queries leave the cluster."}
+  DuckDuckGo: |
+    {"url": "http://duckduckgo.mcp-server.svc.cluster.local:8080/mcp", "transport": "streamable-http", "description": "Web page text, and web search where DuckDuckGo accepts the address of the cluster. Queries leave the cluster."}

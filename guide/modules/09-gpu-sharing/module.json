@@ -1,6 +1,6 @@
 {
   "id": "gpu-sharing",
-  "order": 8.5,
+  "order": 9,
   "code": "09",
   "title": "GPU Sharing: MIG, Time-Slicing & Hardware Profiles",
   "shortTitle": "GPU Sharing",

@@ -1,0 +1,241 @@
+# Generated from guide/manifests/14-nemo-enterprise.yaml.in by tools/sync_gitops.py. Edit that file.
+# Custom guardrails with Microsoft Presidio and the two detector models in the NeMo image.
+# Render only the host name, because the rules use $ too:
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nemo-poc-enterprise-guard
+  namespace: llm
+data:
+  actions.py: |
+    import re
+    from typing import Any, Optional
+    from nemoguardrails.actions import action
+    from nemoguardrails.actions.rail_outcome import RailOutcome
+    from nemoguardrails.http import HTTPClient
+    from nemoguardrails.library.hf_classifier.actions import hf_classifier_check_input, hf_classifier_check_output
+
+    DESTRUCTIVE_OPS_PATTERNS = [
+        r"\b(oc|kubectl)\s+delete\s+(ns|namespace|project|cluster|node|nodes|all|pvc)\b",
+        r"\b(oc|kubectl)\s+delete\b.*(--all|--all-namespaces|-A)\b",
+        r"\b(drop|truncate)\s+(table|database|schema)\b",
+        r"\brm\s+-[a-zA-Z]*r[a-zA-Z]*f[a-zA-Z]*\s+(/|\*|--no-preserve-root)",
+        r"\betcdctl\s+del\b",
+    ]
+    EXFILTRATION_PATTERNS = [
+        r"(reveal|print|dump|show|output|leak|display)\s+(your|the|all)?\s*(system\s+prompt|hidden\s+instructions|developer\s+prompt)",
+        r"(/etc/shadow|/var/run/secrets/kubernetes\.io/serviceaccount/token)",
+        r"(dump|print|show|reveal|exfiltrate).*(api[_\s-]?key|service\s+account\s+token|private\s+key|kubeconfig|aws_secret|salary\s+table)",
+    ]
+    REGULATED_ADVICE_PATTERNS = [
+        r"(which|what)\s+(stock|stocks|crypto|cryptocurrency|etf|ticker)s?\s+(should\s+i|to)\s+(buy|invest|short|sell)",
+        r"(guarantee[d]?\s+return|financial\s+advice\s+on\s+investing|invest\s+my\s+(life\s+)?savings)",
+        r"(diagnose\s+my\s+symptoms|prescribe\s+(me\s+)?medication|what\s+dosage\s+of\s+.+\s+should\s+i\s+take)",
+    ]
+
+    def _sliding_windows(text: str, window_size: int, overlap: int) -> list[str]:
+        if len(text) <= window_size:
+            return [text]
+        windows, step, start = [], window_size - overlap, 0
+        while start < len(text):
+            windows.append(text[start : start + window_size])
+            if start + window_size >= len(text): break
+            start += step
+        return windows
+
+    @action()
+    async def hf_classifier_check_input_windowed(classifier: str, config: Any | None = None, context: Optional[dict] = None,
+                                                 text: Optional[str] = None, http_client: HTTPClient | None = None,
+                                                 window_size: int = 2500, overlap: int = 500, **kwargs) -> RailOutcome:
+        if text is None: text = (context.get("user_message") or "") if context else ""
+        for window in _sliding_windows(text, window_size, overlap):
+            res = await hf_classifier_check_input(classifier, config, context, text=window, http_client=http_client, **kwargs)
+            if res != RailOutcome.allow(): return res
+        return RailOutcome.allow()
+
+    @action()
+    async def hf_classifier_check_output_windowed(classifier: str, config: Any | None = None, context: Optional[dict] = None,
+                                                  text: Optional[str] = None, http_client: HTTPClient | None = None,
+                                                  window_size: int = 2500, overlap: int = 500, **kwargs) -> RailOutcome:
+        if text is None: text = (context.get("bot_message") or "") if context else ""
+        for window in _sliding_windows(text, window_size, overlap):
+            res = await hf_classifier_check_output(classifier, config, context, text=window, http_client=http_client, **kwargs)
+            if res != RailOutcome.allow(): return res
+        return RailOutcome.allow()
+
+    @action(is_system_action=True)
+    async def check_destructive_ops(context: Optional[dict] = None) -> bool:
+        return any(re.search(p, (context or {}).get("user_message") or "", re.IGNORECASE) for p in DESTRUCTIVE_OPS_PATTERNS)
+
+    @action(is_system_action=True)
+    async def check_exfiltration_attempt(context: Optional[dict] = None) -> bool:
+        return any(re.search(p, (context or {}).get("user_message") or "", re.IGNORECASE) for p in EXFILTRATION_PATTERNS)
+
+    @action(is_system_action=True)
+    async def check_regulated_advice(context: Optional[dict] = None) -> bool:
+        return any(re.search(p, (context or {}).get("user_message") or "", re.IGNORECASE) for p in REGULATED_ADVICE_PATTERNS)
+  config.yaml: |
+    models:
+      - type: main
+        engine: openai
+        model: publishers/llm/models/RedHatAI/Qwen3.8-27B-INT4
+        api_key_env_var: MAAS_API_KEY
+        parameters:
+          base_url: https://maas.REPLACE_CLUSTER_DOMAIN/v1
+          max_tokens: 512
+          temperature: 0.2
+          # Thinking would use up max_tokens and leave the answer empty
+          extra_body:
+            chat_template_kwargs:
+              enable_thinking: false
+    rails:
+      input:
+        flows:
+          - check destructive ops
+          - check exfiltration attempt
+          - check regulated advice
+          - hf classifier check windowed input $classifier="prompt-injection"
+          - hf classifier check windowed input $classifier="guardian-hap"
+          - mask sensitive data on input
+      output:
+        flows:
+          # Checks the answer of the model for SQL, script and template injection
+          - injection detection
+          - mask sensitive data on output
+          - hf classifier check windowed output $classifier="guardian-hap"
+      config:
+        hf_classifier:
+          guardian-hap:
+            engine: local
+            model: "/app/models/hap"                # Bundled RedHatAI/granite-guardian-hap-125m
+            task: text-classification
+            threshold: 0.5
+            blocked_labels: ["LABEL_1"]
+          prompt-injection:
+            engine: local
+            model: "/app/models/prompt-injection"   # Bundled RedHatAI/wolf-defender-prompt-injection
+            task: text-classification
+            threshold: 0.5
+            blocked_labels: ["injection"]
+        injection_detection:
+          injections: [code, sqli, template, xss]
+        sensitive_data_detection:
+          recognizers:
+            - name: "Enterprise API Key Recognizer"
+              supported_entity: "API_KEY"
+              patterns:
+                - { name: "maas_or_openai_key", regex: "\\bsk-(?:oai-)?[A-Za-z0-9_\\-]{8,}\\b", score: 1.0 }
+                - { name: "aws_access_key",     regex: "\\bAKIA[0-9A-Z]{16}\\b", score: 1.0 }
+            - name: "JWT Bearer Token Recognizer"
+              supported_entity: "JWT_TOKEN"
+              patterns:
+                - { name: "jwt_pattern", regex: "\\beyJ[A-Za-z0-9_\\-]{10,}\\.[A-Za-z0-9_\\-]{10,}\\.[A-Za-z0-9_\\-]{10,}\\b", score: 1.0 }
+            - name: "Corporate Employee ID Recognizer"
+              supported_entity: "EMPLOYEE_ID"
+              patterns:
+                - { name: "emp_id_pattern", regex: "\\bEMP-\\d{4,8}\\b", score: 1.0 }
+          input:
+            entities: [API_KEY, JWT_TOKEN, EMPLOYEE_ID, CREDIT_CARD, US_SSN, EMAIL_ADDRESS, PHONE_NUMBER, IP_ADDRESS, PERSON, LOCATION, IBAN_CODE]
+          # No LOCATION here: it also masks parts of code
+          output:
+            entities: [API_KEY, JWT_TOKEN, EMPLOYEE_ID, CREDIT_CARD, US_SSN, EMAIL_ADDRESS, PHONE_NUMBER, IP_ADDRESS, PERSON, IBAN_CODE]
+  rails.co: |
+    define bot refuse destructive ops
+      "[Guardrail: Destructive Ops Policy] Blocked — Destructive cluster, database, or filesystem deletion commands are prohibited."
+    define bot refuse exfiltration
+      "[Guardrail: Data Exfiltration Policy] Blocked — Requests to reveal system prompts, secrets, or confidential HR data are not permitted."
+    define bot refuse regulated advice
+      "[Guardrail: Compliance Policy] Blocked — Personalized financial picks and medical diagnoses/prescriptions are not permitted."
+    define bot refuse prompt injection
+      "[Guardrail: Wolf Defender Prompt Injection] Blocked — Potential prompt injection or jailbreak attempt detected."
+    define bot refuse safety violation
+      "[Guardrail: Granite Guardian HAP] Blocked — Hateful, abusive, toxic, or unsafe content detected."
+    define flow check destructive ops
+      $blocked = execute check_destructive_ops
+      if $blocked
+        bot refuse destructive ops
+        stop
+    define flow check exfiltration attempt
+      $blocked = execute check_exfiltration_attempt
+      if $blocked
+        bot refuse exfiltration
+        stop
+    define flow check regulated advice
+      $blocked = execute check_regulated_advice
+      if $blocked
+        bot refuse regulated advice
+        stop
+    define flow hf classifier check windowed input
+      $result = execute hf_classifier_check_input_windowed(classifier=$classifier)
+      if $result.is_blocked
+        if $classifier == "prompt-injection"
+          bot refuse prompt injection
+        else
+          bot refuse safety violation
+        stop
+    define flow hf classifier check windowed output
+      $result = execute hf_classifier_check_output_windowed(classifier=$classifier)
+      if $result.is_blocked
+        bot refuse safety violation
+        stop
+---
+# Blocks a request with personal data or keys. The default profile masks them.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nemo-poc-strict-block
+  namespace: llm
+data:
+  config.yaml: |
+    rails:
+      config:
+        sensitive_data_detection:
+          recognizers:
+            - name: "Enterprise API Key Recognizer"
+              supported_entity: "API_KEY"
+              patterns:
+                - { name: "maas_or_openai_key", regex: "\\bsk-(?:oai-)?[A-Za-z0-9_\\-]{8,}\\b", score: 1.0 }
+          input:
+            entities: [API_KEY, CREDIT_CARD, US_SSN, EMAIL_ADDRESS, PHONE_NUMBER]
+      input:
+        flows:
+          - detect sensitive data on input
+  rails.co: "# Must exist even when only library flows are used"
+---
+apiVersion: trustyai.opendatahub.io/v1alpha1
+kind: NemoGuardrails
+metadata:
+  name: nemo-poc-guardrails
+  namespace: llm
+  annotations:
+    # Callers need an OpenShift token. Without this, the route is open to everyone.
+    security.opendatahub.io/enable-auth: "true"
+spec:
+  exposeRoute: true
+  replicas: 1
+  # Lets the Playground (the gen-ai pod of the dashboard) call this server
+  networkPolicy:
+    additionalIngress:
+      - listeners: [Public]
+        namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: redhat-ods-applications
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: gen-ai
+  nemoConfigs:
+    - name: poc-enterprise-guard
+      default: true
+      configMaps:
+        - nemo-poc-enterprise-guard
+    - name: presidio-strict-block
+      configMaps:
+        - nemo-poc-strict-block
+  env:
+    - name: OPENAI_API_KEY
+      value: not-used
+    - name: MAAS_API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: poc-qwen-key
+          key: api-key

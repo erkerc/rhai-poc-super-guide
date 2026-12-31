@@ -1,12 +1,12 @@
 ---
 type: procedure
 products: [rhoai]
-versions: [rhoai-3.5]
+versions: [rhoai-3.5, rhoai-3.6]
 sources:
   - raw/rhoai/3.5/experimenting-with-models-in-the-gen-ai-playground.md#L867-893
   - raw/rhoai/3.5/experimenting-with-models-in-the-gen-ai-playground.md#L894-935
   - raw/rhoai/3.5/experimenting-with-models-in-the-gen-ai-playground.md#L936-957
-verified: 2026-08-30
+verified: 2026-12-31
 confidence: documented
 ---
 
@@ -98,6 +98,23 @@ the browser hop.
 
 The absence of the button is almost always upstream configuration, not the
 playground.
+
+## Observed on 3.6.0
+
+On December 31, 2026, on one OpenShift 4.22.27 cluster:
+
+- An existing playground gets tracing with **⋮ → Update playground → Enable
+  tracing → Update and restart playground**. The dashboard then creates the
+  collector `gen-ai-trace-collector` in `redhat-ods-monitoring`.
+- **View trace** opens a panel in the Playground, not a new tab.
+- No trace arrived at first. The collector log showed `PermissionDenied` and
+  `HTTP Status Code 403` for `/mlflow/v1/traces`. The collector runs as
+  `data-science-collector-collector`, which had no MLflow rights in the project.
+  A RoleBinding to the ClusterRole `mlflow-operator-mlflow-integration` fixed it.
+  The guide has it in `02-mlflow.yaml.in`.
+- The root span is `gen-ai-bff POST /api/v1/lsd/responses`. Below it are
+  `list_mcp_tools`, `invoke_mcp_tool` and one `chat` span for each model call,
+  with tokens.
 
 ## See also
 

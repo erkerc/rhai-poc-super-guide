@@ -17,7 +17,7 @@ A module is a folder in `guide/modules/`. The build turns it into one offline HT
 
 ```bash
 cp -r guide/templates/module guide/modules/11-my-topic
-# edit module.json, content.md and diagram.svg
+# edit module.json, content.md and diagram.yaml
 make build M=11-my-topic
 open site/guides/my-topic-runbook.html
 ```
@@ -62,16 +62,18 @@ A section starts with a level 2 heading and attributes:
 | A fenced block with `prompt` | Text to paste into a chat |
 | `> [!NOTE] Title`, `TIP`, `WARNING`, `CAUTION` or `SAY` | A colored box. `SAY` is for presenter lines |
 | `> [!TP] Title` or `> [!DP] Title` | A box with the Technology Preview or Developer Preview label |
-| `![Text](path)` | A picture, built into the page. See [[brand-assets]] |
+| `![Text](path "Caption")` | A picture, built into the page. The caption is optional. See [[brand-assets]] |
 | `<details><summary>Title</summary>` … `</details>` | A collapsed section. Don't nest them |
 | `<!-- tabs -->`, `#### Tab: Name`, `<!-- /tabs -->` | Tabs |
-| `<!-- diagram: diagram.svg \| Title \| Subtitle \| Text -->` | A diagram with an inspector bar |
+| `<!-- diagram: diagram.yaml -->` | A diagram in slide style. See [[diagram-style]] |
 | `<!-- variables -->` | The input fields |
 | `<!-- include: file.html -->` | Raw HTML. A `module.js` in the folder is added to the page |
 
 Keep real files in `guide/manifests/<topic>/` and include them, so that readers and the page use the same YAML. Use the default of a variable as the placeholder in the file; the page then makes it editable.
 
-Every page needs at least one diagram. Copy the boxes from an existing `diagram.svg`. Keep text inside its box, and give each box a `data-title` and `data-tip`.
+Every page needs at least one diagram. Describe it in YAML; the build draws it. The rules are in [[diagram-style]]. Never draw an SVG by hand.
+
+After every step in which a model calls tools, show the answer and then its trace from **Observe & monitor → Agent traces**. The trace proves which tools ran, and it is what a customer asks for next. Crop it to the trace, and use only your own test questions.
 
 ## Before you ask for a review
 

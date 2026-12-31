@@ -5,14 +5,24 @@ metadata:
   namespace: evalhub
 spec:
   replicas: 1
+  # PostgreSQL keeps the runs after a restart. The Secret has the key db-url.
+  # With type sqlite, the job list is in memory and a restart empties it.
   database:
-    type: sqlite
+    type: postgresql
+    secret: poc-evalhub-db-credentials
   providers:
     - lm-evaluation-harness
-    - guidellm
+    - lighteval
+    - inspect
     - garak
+    - guidellm
   collections:
     - safety-and-fairness-v1
+    - toxicity-and-ethical-principles
+    - knowledge-reasoning-v1
+    - instruction-output-v1
+    - tool-use-v1
+    - trustworthiness-v1
   env:
     - name: MLFLOW_TRACKING_URI
       value: https://${POC_AI_HOST}/mlflow

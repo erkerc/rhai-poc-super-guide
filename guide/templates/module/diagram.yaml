@@ -1,0 +1,14 @@
+# Rules and fields: wiki/pages/diagram-style.md
+tag: My topic
+title: One idea in a few words
+kicker: One sentence that says what the reader learns here
+height: 260
+nodes:
+  - {id: user, at: [0, 66, 380, 128], icon: people-and-connections/user, title: User, sub: Sends a request, tip: "Say what the box does, in one or two sentences."}
+  - {id: part, at: [580, 0, 504, 260], kind: dark, icon: software-and-technologies/gateway, title: The part you install, rows: [
+      {text: First job, tip: "Say what it does."},
+      {text: Second job, tip: "Say what it does."}]}
+  - {id: result, at: [1284, 66, 380, 128], kind: red, icon: software-and-technologies/deployed-model, title: Result, sub: What the user gets, tip: "Say what works at the end."}
+lines:
+  - {from: user, to: part, color: red, dot: true}
+  - {from: part, to: result, color: red, dot: true}

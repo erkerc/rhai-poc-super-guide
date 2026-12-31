@@ -1,5 +1,5 @@
 {
-  "model": "vllm-inference/publishers/llm/models/RedHatAI/Qwen3.8-27B-NVFP4",
+  "model": "vllm-inference/publishers/llm/models/RedHatAI/Qwen3.8-27B-INT4",
   "input": "Use poc_status once to check the deployment now. After you receive its result, report the exact status text.",
   "tools": [
     {

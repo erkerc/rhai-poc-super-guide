@@ -1,0 +1,55 @@
+# Generated from guide/manifests/qwen38-maas.yaml by tools/sync_gitops.py. Edit that file.
+# Publishes Qwen through MaaS: the model, who can use it and how many tokens.
+# Change system:authenticated to a group for a real project.
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSModelRef
+metadata:
+  name: qwen3-8-27b-int4
+  namespace: llm
+  annotations:
+    openshift.io/display-name: Qwen3.8 27B INT4 (L40S)
+    opendatahub.io/genai-use-case: chat
+spec:
+  modelRef:
+    kind: LLMInferenceService
+    name: qwen3-8-27b-int4
+---
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSSubscription
+metadata:
+  name: qwen3-8-27b-poc
+  namespace: models-as-a-service
+  annotations:
+    openshift.io/display-name: Qwen3.8 27B PoC Tier (100k tok/1m)
+spec:
+  owner:
+    groups:
+      - name: system:authenticated
+  priority: 20
+  tokenMetadata:
+    organizationId: poc-demo
+    costCenter: cc-0000
+  modelRefs:
+    - name: qwen3-8-27b-int4
+      namespace: llm
+      tokenRateLimits:
+        - limit: 100000
+          window: 1m
+---
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSAuthPolicy
+metadata:
+  name: qwen3-8-27b-access
+  namespace: models-as-a-service
+  annotations:
+    openshift.io/display-name: Qwen3.8 27B Access Policy
+spec:
+  meteringMetadata:
+    organizationId: poc-demo
+    costCenter: cc-0000
+  subjects:
+    groups:
+      - name: system:authenticated
+  modelRefs:
+    - name: qwen3-8-27b-int4
+      namespace: llm

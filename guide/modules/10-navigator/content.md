@@ -4,11 +4,13 @@
 
 A fictitious bank asks for 8 H100 GPUs to run a private coding assistant for 300 developers. Navigator turns that sentence into a sized, governed model service that needs one. The live part takes 13 minutes and runs from a coding agent, Claude Desktop or the OpenShift AI playground.
 
+The demo uses what the earlier modules built: Qwen from module 02 drives the chat, GLM from module 08 is the shared large model, and new models go to `llm`. Only the Navigator server is new. It runs in `mcp-server`, like all MCP servers in this guide.
+
 | Act | Time | What the audience sees | Tools |
 | --- | --- | --- | --- |
 | 1 Ask | 2 min | A sentence becomes a workload: 45 active users, 0.45 requests/s peak | `get_use_case_defaults` `get_expected_rps` |
 | 2 Choose | 4 min | 1 GPU or 8, with latency, quality and cost. Then a full plan to review | `recommend_model` `plan_deployment` |
-| 3 Deploy | 4 min | A docs check that changes the setup, a yes, and a published model | `rhokp search` `check_maas_readiness` `deploy_maas_model` `get_maas_model` |
+| 3 Deploy | 4 min | A docs check that changes the setup, a yes, and a published model | `search` `check_maas_readiness` `deploy_maas_model` `get_maas_model` |
 | 4 Use | 3 min | A group, a token limit, and a coding tool writing code | MaaS dashboard, OpenCode |
 
 **Suggested order:** run acts 1 to 3 in the playground. Then show act 1 for a few seconds in a coding agent, to prove that the client doesn't matter. Finish act 4 in a coding tool.
@@ -18,7 +20,7 @@ A fictitious bank asks for 8 H100 GPUs to run a private coding assistant for 300
 
 ## What runs where {#arch kicker="Overview" icon="ICO_STD_ARCHITECT" nav="What runs where" num="–"}
 
-<!-- diagram: diagram.svg | What runs where | Select a box | Clients reach one MCP server. It may write to one namespace and cannot grant access. -->
+<!-- diagram: diagram.yaml -->
 
 ## Your values {#values kicker="Overview" icon="ICO_STD_GEAR" nav="Your values" num="–"}
 
@@ -28,7 +30,7 @@ Change these once and the commands below follow. The files in `manifests/navigat
 
 ## Check the cluster {#p1 step kicker="Prepare · day before" icon="ICO_STD_CHECKLIST" nav="Cluster check" num="P1"}
 
-Everything the demo depends on, in one pass. You need [module 01](../maas-guide/maas-poc-runbook.html) working first, plus a model with tool calling for the playground.
+Everything the demo depends on, in one pass. You need Qwen from [module 02](gpu-management-runbook.html), the Playground from [module 04](agent-management-runbook.html) and the external model from [module 08](external-models-runbook.html).
 
 ```bash
 oc whoami && oc whoami --show-server
@@ -36,8 +38,11 @@ oc whoami && oc whoami --show-server
 oc get datasciencecluster default-dsc -o jsonpath='{.spec.components.aigateway.modelsAsAService.managementState}{"\n"}'
 oc get gateway maas-default-gateway -n openshift-ingress
 oc get deploy maas-api -n redhat-ai-gateway-infra
-# Optional: Red Hat docs MCP server in the cluster, for the docs check in act 3
-oc get mcpservers rhokp -n mcp-servers
+# Red Hat documentation server for the docs check in act 3 (module 03, step 11)
+oc get mcpserver redhat-docs -n mcp-server
+# The models that the demo reuses
+oc -n llm get llminferenceservice qwen3-8-27b-int4
+oc -n llm get externalmodel glm-5-3-flash
 ```
 
 The docs check in act 3 needs a documentation MCP server. In the playground, that is the Red Hat Offline Knowledge Portal running in the cluster. In a coding agent, use the Red Hat documentation MCP server that this repository already configures.
@@ -58,19 +63,20 @@ oc delete namespace rhoai-mcp                         # check its secrets first
 
 </details>
 
-## Create the namespace and the MCP server {#p2 step kicker="Prepare · day before" icon="ICO_COMP_PLUGIN" nav="Namespace and MCP" num="P2"}
+## Start the Navigator server {#p2 step kicker="Prepare · day before" icon="ICO_COMP_PLUGIN" nav="Navigator server" num="P2"}
 
-One file creates the namespace, the service account and its limited rights, and a pinned MCP build with the MaaS tools from [pull request 112](https://github.com/opendatahub-io/rhoai-mcp/pull/112). Review it, then apply.
+One file creates the server in `mcp-server`, a service account with limited rights, and a pinned MCP build with the MaaS tools from [pull request 112](https://github.com/opendatahub-io/rhoai-mcp/pull/112). Review it, then apply.
 
 ```bash
 oc apply -f manifests/navigator/navigator-demo.yaml
-oc rollout status deploy/rhoai-mcp -n navigator-demo
-oc logs deploy/rhoai-mcp -n navigator-demo | grep -iE "plugins active|Planner available|error"   # 4/4 plugins active
+oc rollout status deploy/navigator -n mcp-server
+oc logs deploy/navigator -n mcp-server | grep -iE "plugins active|Planner available|error"   # 4/4 plugins active
 # What the server may and may not do
-SA=system:serviceaccount:navigator-demo:rhoai-mcp
-oc auth can-i create llminferenceservices.serving.kserve.io -n navigator-demo --as=$SA   # yes
-oc auth can-i create llminferenceservices.serving.kserve.io -n default --as=$SA          # no
-oc auth can-i list secrets -n navigator-demo --as=$SA                                    # no
+SA=system:serviceaccount:mcp-server:navigator
+oc auth can-i create llminferenceservices.serving.kserve.io -n llm --as=$SA       # yes
+oc auth can-i delete llminferenceservices.serving.kserve.io -n llm --as=$SA       # no: Qwen is safe
+oc auth can-i create llminferenceservices.serving.kserve.io -n default --as=$SA   # no
+oc auth can-i list secrets -n llm --as=$SA                                        # no
 oc auth can-i create maassubscriptions.maas.opendatahub.io -n models-as-a-service --as=$SA # no
 ```
 
@@ -82,13 +88,13 @@ oc auth can-i create maassubscriptions.maas.opendatahub.io -n models-as-a-servic
 </details>
 
 > [!NOTE] Why a plain Deployment, with no route and no OIDC
-> A plain Deployment, because the MCP Lifecycle Operator failed to reconcile `rhoai-mcp` in our test ("cannot set an ownerRef on a resource you can't delete"). No route, because the server does not ask callers to sign in; only this namespace, the dashboard and a logged-in `oc port-forward` can reach it. No OIDC, because the server's tool filter checks permissions cluster-wide, so it hides `deploy_maas_model` from a user who may only write to one namespace.
+> A plain Deployment, because the MCP Lifecycle Operator failed to reconcile `rhoai-mcp` in our test ("cannot set an ownerRef on a resource you can't delete"). No route, because the server does not ask callers to sign in; only `llm`, the dashboard and a logged-in `oc port-forward` can reach it. No OIDC, because the server's tool filter checks permissions cluster-wide, so it hides `deploy_maas_model` from a user who may only write to one namespace.
 
 > [!WARNING] Why the server starts through a small script
 > The image is unchanged. The script `start.py` overrides two values. **1.** The build asks for the `DataScienceCluster` API at `v1`, but OpenShift AI 3.6.0 serves only `v2` and `v3`, so the MaaS tools failed with "Resource not found". **2.** The planner's template hard-codes the community image `vllm/vllm-openai:latest`. The script puts in the official Red Hat AI Inference image, `registry.redhat.io/rhaii/vllm-cuda-rhel9`, by the digest that the NVIDIA runtime in OpenShift AI 3.6.0 uses.
 
-> [!NOTE] Why the namespace has its own serving runtime
-> `plan_deployment` takes the first runtime whose name contains "vllm". That can be any custom template on the cluster. The official `vllm-cuda-runtime` in the namespace is found first.
+> [!NOTE] Why the file adds a serving runtime to `llm`
+> `plan_deployment` takes the first runtime whose name contains "vllm". That can be any custom template on the cluster. The official `vllm-cuda-runtime` in `llm` is found first.
 
 > [!NOTE] Do you need a separate planner backend for llm-d?
 > No. The planner now runs inside `rhoai-mcp` by default. A separate backend is optional (`RHOAI_MCP_PLANNER_MODE=remote`). It can write llm-d files, but as upstream Helm and kustomize, not as an `LLMInferenceService`, and `rhoai-mcp` doesn't ask for them. `deploy_maas_model` creates the `LLMInferenceService` directly.
@@ -105,8 +111,8 @@ Open the tunnel and list the tools. You should see 27, including `recommend_mode
 
 ```bash
 # Terminal A: keep the tunnels open for the whole session
-oc port-forward svc/rhoai-mcp 18000:8000 -n navigator-demo &
-oc port-forward svc/rhokp 18080:8080 -n mcp-servers &   # only if you use rhokp
+oc port-forward svc/navigator 18000:8000 -n mcp-server &
+oc port-forward svc/rhokp 18080:8080 -n mcp-server &   # only if you use rhokp
 
 # Terminal B
 curl -s http://127.0.0.1:18000/health
@@ -116,27 +122,17 @@ uvx fastmcp list http://127.0.0.1:18000/mcp --transport http | grep -E "recommen
 > [!WARNING] Don't run the server on your laptop for this demo
 > Started locally, it has no catalog URL and falls back to bundled synthetic benchmarks. For the same question it then recommends different models than the playground does. The tunnel keeps every client on the same data.
 
-## Connect a shared large model {#p4 step kicker="Prepare · day before" icon="ICO_STD_ORCHESTRATION" nav="Shared model" num="P4"}
+## Check the two models {#p4 step kicker="Prepare · day before" icon="ICO_STD_ORCHESTRATION" nav="Two models" num="P4"}
 
-The demo needs one large model that already runs somewhere else. It drives the playground, and it is the "quality" option that the bank reuses instead of buying 8 GPUs. The example uses GLM 5.3 Flash, because that is the planner's quality pick. Any OpenAI-compatible endpoint with tool calling works. [Module 08](external-models-runbook.html) covers providers in depth.
+The demo needs a model with tool calling for the chat, and one large shared model: the "quality" option that the bank reuses instead of buying 8 GPUs.
 
-```bash
-# 1. MaaS provider key. Reads the key without printing it; the label is required by the gateway
-read -rs PROVIDER_KEY
-printf %s "$PROVIDER_KEY" | oc create secret generic glm-provider-key -n navigator-demo --from-file=api-key=/dev/stdin
-oc label secret glm-provider-key -n navigator-demo inference.llm-d.ai/ipp-managed=true
-unset PROVIDER_KEY
-
-# 2. Set the provider host and model id in the manifest
-sed -i.bak -e "s|EXTERNAL_LLM_HOST|{{llmhost}}|" -e "s|EXTERNAL_MODEL_ID|{{llmid}}|" manifests/navigator/navigator-demo-maas.yaml
-```
-
-For the playground, add the same model in **Gen AI studio › AI asset endpoints › Create endpoint** in the `navigator-demo` project. The dashboard hides this option until `aiAssetCustomEndpoints` is `true` in `OdhDashboardConfig`. The 3.6 documentation labels it Technology Preview. An endpoint outside the cluster also needs `genAiStudioConfig.externalProviders: true`.
+- **Chat:** Qwen3.8-27B-INT4 from module 02. In our test it ran acts 1 and 2 without mistakes. GLM works too.
+- **Shared model:** GLM 5.3 Flash from module 08, because that is the planner's quality pick. Any OpenAI-compatible endpoint with tool calling works.
 
 > [!WARNING] Ask the owner first
 > Everyone in the demo shares one provider key and its limit. Tell the owner of the endpoint the date and the expected load. Prompts and tool results leave the cluster when the endpoint is external, so use demo data only.
 
-## Publish the shared model through MaaS, with a limit {#p5 step kicker="Prepare · day before" icon="ICO_RH_CONNECTIVITY_LINK" nav="MaaS and limits" num="P5"}
+## Give the bank's developers a limit {#p5 step kicker="Prepare · day before" icon="ICO_RH_CONNECTIVITY_LINK" nav="Access and limits" num="P5"}
 
 This is the policy you show in act 4: one group, one model, 200,000 tokens per user per hour.
 
@@ -144,7 +140,6 @@ This is the policy you show in act 4: one group, one model, 200,000 tokens per u
 oc adm groups new {{group}} 2>/dev/null || true
 oc adm groups add-users {{group}} "$(oc whoami)"
 oc apply -f manifests/navigator/navigator-demo-maas.yaml
-oc get externalprovider,externalmodel,maasmodelref -n navigator-demo
 oc get maasauthpolicy,maassubscription -n models-as-a-service | grep navigator-demo
 ```
 
@@ -164,31 +159,27 @@ RESP=$(curl -sS -X POST "$MAAS_URL/maas-api/v1/api-keys" -H "Authorization: Bear
 export MAAS_API_KEY=$(echo "$RESP" | jq -r .key); echo "$RESP" | jq 'del(.key)'
 curl -sS "$MAAS_URL/maas-api/v1/models" -H "Authorization: Bearer $MAAS_API_KEY" | jq -r '.data[].id'
 # Use the exact id printed above. A wrong model name returns 404, not an access error
-export MODEL_ID=glm-53-flash
+export MODEL_ID=glm-5-3-flash
 curl -sS "$MAAS_URL/v1/chat/completions" -H "Authorization: Bearer $MAAS_API_KEY" -H "Content-Type: application/json" \
-  -d "{\"model\":\"$MODEL_ID\",\"max_tokens\":200,\"messages\":[{\"role\":\"user\",\"content\":\"Reply with one word: ready\"}]}" | jq '{answer:.choices[0].message.content,usage}'
+  -d "{\"model\":\"$MODEL_ID\",\"max_tokens\":400,\"messages\":[{\"role\":\"user\",\"content\":\"Reply with one word: ready\"}]}" | jq '{answer:.choices[0].message.content,usage}'
 ```
 
 ## Set up the playground {#p6 step kicker="Prepare · day before" icon="ICO_STD_AI_EXP" nav="Playground" num="P6"}
 
-Add these entries to the playground's MCP server list. The list is shared by the whole cluster; this adds keys and leaves the others alone. **Navigator-Demo** shows up in every project, but its network policy only lets playgrounds in `navigator-demo` use it.
+Add Navigator to the playground's MCP server list. The list is shared by the whole cluster; this adds one key and leaves the others alone. **Red-Hat-Docs** comes from module 03, step 11. **Navigator** shows up in every project, but its network policy only lets the playground in `llm` use it.
 
 ```bash
 cat > /tmp/mcp-patch.yaml <<'EOF'
 data:
-  Navigator-Demo: |
-    {"url":"http://rhoai-mcp.navigator-demo.svc.cluster.local:8000/mcp","transport":"streamable-http",
-     "description":"Navigator demo: planner and MaaS tools, limited to the navigator-demo namespace"}
-  Red-Hat-Docs: |
-    {"url":"http://rhokp.mcp-servers.svc.cluster.local:8080/mcp","transport":"streamable-http",
-     "description":"Red Hat Offline Knowledge Portal search"}
+  Navigator: |
+    {"url":"http://navigator.mcp-server.svc.cluster.local:8000/mcp","transport":"streamable-http",
+     "description":"Navigator demo: planner and MaaS tools, creates models in llm only"}
 EOF
-# Leave out Red-Hat-Docs if rhokp does not run in the cluster
 oc patch configmap gen-ai-aa-mcp-servers -n redhat-ods-applications --type merge --patch-file /tmp/mcp-patch.yaml
 ```
 
-1.  Open **Gen AI studio**, select the project **Navigator demo**, and create a playground with the model from P4.
-2.  On the MCP panel, select **Navigator-Demo** and **Red-Hat-Docs**. Click the active-tools badge and keep only these:<br>`get_use_case_defaults` `get_expected_rps` `recommend_model` `plan_deployment` `check_maas_readiness` `deploy_maas_model` `get_maas_model` `search`
+1.  Open **Gen AI studio**, select the project **llm**, and open the playground, and choose Qwen.
+2.  On the MCP panel, select **Navigator** and **Red-Hat-Docs**. Click the active-tools badge and keep only these:<br>`get_use_case_defaults` `get_expected_rps` `recommend_model` `plan_deployment` `check_maas_readiness` `deploy_maas_model` `get_maas_model` `search`
 3.  Paste the Navigator prompt below into the system instructions and save it.
 
 <details><summary>Navigator prompt for the playground</summary>
@@ -292,7 +283,7 @@ The format is for OpenCode V2; V1 uses different keys, so check `opencode --vers
       "name": "Bank MaaS",
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": { "baseURL": "https://maas.{{domain}}/v1", "apiKey": "{env:MAAS_API_KEY}" },
-      "models": { "glm-53-flash": { "name": "GLM 5.3 Flash" } }
+      "models": { "glm-5-3-flash": { "name": "GLM 5.3 Flash" } }
     }
   }
 }
@@ -311,11 +302,11 @@ The format is for OpenCode V2; V1 uses different keys, so check `opencode --vers
 
 ```bash
 oc login --web https://{{api}}:6443
-oc port-forward svc/rhoai-mcp 18000:8000 -n navigator-demo &
-oc port-forward svc/rhokp 18080:8080 -n mcp-servers &
+oc port-forward svc/navigator 18000:8000 -n mcp-server &
+oc port-forward svc/rhokp 18080:8080 -n mcp-server &
 curl -s -o /dev/null -w "mcp %{http_code}\n" http://127.0.0.1:18000/health
-oc get maasmodelref glm-53-flash -n navigator-demo                     # Ready
-oc get llminferenceservice {{live}} -n navigator-demo         # NotFound: the name is free
+oc get maasmodelref glm-5-3-flash -n llm                                # Ready
+oc get llminferenceservice {{live}} -n llm                    # NotFound: the name is free
 # Then ask the planner one question in each client: the first call after a restart is the slow one
 ```
 
@@ -393,6 +384,16 @@ We're building a private coding assistant for 300 developers at a bank. It write
 | Performance | Gemma 4 26B A4B FP8 | 2× H100 | 137 ms | 9.1 s | 76.31 | $6,570 |
 | Quality | GLM 5.3 Flash | **8× H100** | 174 ms | 21.8 s | 89.54 | **$26,280** |
 
+![Playground: Qwen recommends the balanced option and names what you give up](../../../wiki/assets/screenshots/rhoai-3.6/navigator-choose.jpg "The answer of Qwen in the Playground.")
+
+The trace shows how the answer came about: one tool call to `recommend_model`, with the use case, the number of users and the GPU type that Qwen filled in.
+
+![Trace of the answer: tool list, model call, recommend_model, model call](../../../wiki/assets/screenshots/rhoai-3.6/navigator-trace.jpg "Trace of the second question, under Observe & monitor → Agent traces.")
+
+Select the session ID in the trace, then **View session**, to see the whole conversation.
+
+![Session with two turns](../../../wiki/assets/screenshots/rhoai-3.6/navigator-session.jpg "Acts 1 and 2 as one session.")
+
 Planner estimates from `rhoai-mcp` on December 29, 2026, with the model catalog of an OpenShift AI 3.6.0 cluster. Your catalog may differ. Cost is $4.50 per GPU-hour × 730 hours, from the planner's own price list. The scale behind the quality score isn't documented in the output.
 
 <details><summary>If someone asks: why Gemma, and not Qwen3.8 27B?</summary>
@@ -416,7 +417,7 @@ Balanced score = quality ×4, price ×4, latency ×1. The scores are percentiles
 **Review the plan.** Same client, next message:
 
 ```prompt
-Show me the deployment plan for the balanced option, for namespace navigator-demo. Don't deploy it.
+Show me the deployment plan for the balanced option, for namespace llm. Don't deploy it.
 ```
 
 | In the generated plan | Seen on Dec 29, 2026 | What an architect does with it |
@@ -452,17 +453,17 @@ Before we deploy, check the Red Hat docs: do MaaS token limits apply to every AP
 **Point at:** the agent changed the plan because of a document, not a guess.
 
 > [!SAY] Say
-> Now let's publish. The agent may write to one namespace, and only after I say yes.
+> Now let's publish. The agent may create models in one project, and only after I say yes.
 
 ```prompt
-Check that MaaS is ready in navigator-demo. This lab has no free GPU, so deploy a small stand-in there with the simulator: name {{live}}, model Qwen/Qwen3-0.6B from hf://Qwen/Qwen3-0.6B. Don't grant access to anyone.
+Check that MaaS is ready in llm. This lab has no free GPU, so deploy a small stand-in there with the simulator: name {{live}}, model Qwen/Qwen3-0.6B from hf://Qwen/Qwen3-0.6B. Don't grant access to anyone.
 ```
 
 1.  The agent calls `check_maas_readiness`: four checks pass.
 2.  It proposes `deploy_maas_model` and waits. Say **yes**.
 3.  **Fill the wait.** In testing, Ready took 2 min 53 s the first time and between 1 min 42 s and 1 min 49 s with cached images. The status reads `Unknown` for the first minute or so. Start act 4 and come back.
 4.  Ask for the status again. It calls `get_maas_model`: status **Ready**, MaaS phase **Pending**. That is correct: nobody has access yet.
-5.  Switch to the dashboard: project **Navigator demo** › Deployments.
+5.  Switch to the dashboard: project **llm** › Deployments.
 
 > [!WARNING] Say that it is a simulator
 > `deploy_maas_model` has no GPU setting. Without an image it starts a CPU simulator that returns random text. Tell the audience: "This proves the path: deploy, register, govern. In production, the same kind of object gets the Red Hat AI Inference image and one H100." Don't chat with the simulator in front of an audience. The tool also leaves out the llm-d scheduler, so don't claim cache-aware routing for it. And don't swap in the 26B model here: OpenShift AI may download its full weights before the simulator starts.
@@ -507,22 +508,23 @@ Write a Python function that validates a Turkish IBAN, including the mod-97 chec
 | A row shows a GPU you didn't ask for | The planner had no match and widened the search. Say so, and ask again with H100. |
 | The recommended models changed | The catalog was updated. Read out what is on screen; the 1-versus-many point usually holds. Check it in rehearsal. |
 | The shared model is slow or down | Switch to the coding agent you rehearsed. The tools and numbers are the same. |
-| The planner is slow | In testing the first call took 8.5 seconds and the full plan 15 seconds. Talk through the 45 active users. |
+| The planner is slow | In testing the first call took up to 17 seconds and the full plan 15 seconds. Talk through the 45 active users. |
+| The Playground calls the tools, then waits forever | Prefix caching is on in vLLM. See module 02, troubleshooting. |
 | Deployment isn't Ready | Show `get_maas_model`, move to act 4. The shared model doesn't depend on it. |
-| MaaS returns 404 | Usually the wrong model name: use the exact id from `/maas-api/v1/models`. A deployed model is published as `publishers/navigator-demo/models/…`, not under the short name that the deploy tool suggests. If the name is right, the namespace label is missing: `oc label ns navigator-demo maas.opendatahub.io/gateway-access=true --overwrite` |
+| MaaS returns 404 | Usually the wrong model name: use the exact id from `/maas-api/v1/models`. A deployed model is published as `publishers/llm/models/…`, not under the short name that the deploy tool suggests. If the name is right, the namespace label is missing: `oc label ns llm maas.opendatahub.io/gateway-access=true --overwrite` |
 | MaaS returns 401 | The key is missing, wrong or expired. |
 | MaaS returns 403 | No matching `MaaSAuthPolicy`, or the key was minted before you joined the group. Mint a new key. |
 | MaaS returns 429 | No subscription covers the model, or the token limit is used up. The second one is a good live moment. |
 | The readiness check says "Resource not found: DataScienceCluster" | The Deployment lost its start script. Apply `navigator-demo.yaml` again. |
-| `ExternalProvider` not Ready | Check that the secret has the key `api-key` and the label `inference.llm-d.ai/ipp-managed=true`. |
+| `ExternalProvider` not Ready | See module 08, troubleshooting. |
 | Everything fails | Play the recording from P8. |
 
 ## Reset {#reset kicker="Safety net" icon="ICO_STD_RECYCLE" nav="Reset" num="–"}
 
 ```bash
 # After each run: remove only what the live demo created
-oc delete maasmodelref {{live}} -n navigator-demo --ignore-not-found
-oc delete llminferenceservice {{live}} -n navigator-demo --ignore-not-found
+oc delete maasmodelref {{live}} -n llm --ignore-not-found
+oc delete llminferenceservice {{live}} -n llm --ignore-not-found
 ```
 
 <details><summary>Remove the whole demo after the event</summary>
@@ -531,39 +533,36 @@ oc delete llminferenceservice {{live}} -n navigator-demo --ignore-not-found
 oc delete maassubscription {{group}} -n models-as-a-service --ignore-not-found
 oc delete maasauthpolicy {{group}}-access -n models-as-a-service --ignore-not-found
 oc patch configmap gen-ai-aa-mcp-servers -n redhat-ods-applications --type json \
-  -p '[{"op":"remove","path":"/data/Navigator-Demo"},{"op":"remove","path":"/data/Red-Hat-Docs"}]'
-oc delete networkpolicy allow-navigator-demo-mcp -n rhoai-model-registries
-oc delete clusterrolebinding navigator-demo-mcp-reader
+  -p '[{"op":"remove","path":"/data/Navigator"}]'
 oc delete group {{group}}
-oc delete namespace navigator-demo        # also deletes the provider key
+oc delete -f manifests/navigator/navigator-demo.yaml   # the server, its rights and the runtime in llm
 ```
 
 </details>
 
 ## What was tested, and what wasn't {#tested kicker="Evidence" icon="ICO_STD_CHECKLIST" nav="What was tested" num="–"}
 
-Checked on one OpenShift AI 3.6.0 cluster on December 29 and 30, 2026. The objects were deleted, rebuilt from the two manifests, and checked again. Commands in P4 changed after that run, so repeat them.
+Checked on OpenShift AI 3.6.0 clusters on December 29, 30 and 31, 2026. On December 31 the server moved to `mcp-server` and the models to `llm`, and we ran the items below again.
 
 | Item | Status |
 | --- | --- |
-| Namespace, MCP server, access rights | **Pass.** 27 tools. The server can create models in its namespace. It can't write elsewhere, read secrets or change MaaS policies |
-| Planner numbers in acts 1 and 2 | **Pass** with the live catalog |
+| Server and access rights | **Pass.** 27 tools. The server can create models in `llm`. It has no right to change or delete them |
+| Planner numbers in acts 1 and 2 | **Pass** with the live catalog. The numbers were the same on both clusters |
+| Acts 1 and 2 with an agent | **Pass.** Qwen called the right tools and showed the same numbers, through the API and in the Playground with all 27 tools. Each answer took about 30 seconds |
 | The generated plan in act 2 | **Generated, not run.** The cluster had no H100 |
-| Readiness check and deploy in act 3 | **Pass** with the start script from P2. The unmodified image failed the readiness check |
-| Reset | **Pass.** Same objects removed, name free again |
-| Docs search from `navigator-demo` | **Pass** with `rhokp` in the cluster |
-| Call without a key | **Pass.** 401 on the published model id |
-| Playground network path | **Pass.** The playground service reaches both MCP servers. Other namespaces can't reach the demo server |
-| Shared model through MaaS | **Not run.** The objects were accepted; the provider key was missing |
-| MaaS key, token limit, usage dashboard | **Not run.** They need the shared model first |
-| The four-step prompt in the playground | **Not run.** Rehearse this first |
+| Readiness check and deploy in act 3 | **Pass.** All four checks passed, and the stand-in was Ready in about two minutes |
+| Shared model through MaaS | **Pass** as part of module 08 |
+| Call without a key | **Pass.** 401 |
+| The group and its token limit | **Not run.** They need a real user in the group |
+| Reset | **Pass** on December 30. Not repeated on the new cluster |
+| Docs search with `Red-Hat-Docs` | **Pass** in the Playground. Laptop clients through the tunnel: not run on the new cluster |
 | Laptop tunnel and all laptop clients | **Not run.** Written from their documentation. The `rhoai-mcp` project lists Claude Code, Claude Desktop and Codex as verified clients |
 
 ## Sources {#sources kicker="Evidence" icon="ICO_STD_QUESTION" nav="Sources" num="–"}
 
 -   [rhoai-mcp pull request 112](https://github.com/opendatahub-io/rhoai-mcp/pull/112): MaaS tools, by `suhasvkashyap`. [rhoai-mcp](https://github.com/opendatahub-io/rhoai-mcp): Navigator skills and planner integration.
 -   [OpenShift AI 3.6: external model providers](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-route_inference_traffic_to_external_model_providers), including the secret key and label.
--   [OpenShift AI 3.5: Govern LLM access with Models-as-a-Service](https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html-single/govern_llm_access_with_models-as-a-service/index), passthrough limitations.
+-   [OpenShift AI 3.6: external model API reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_external_model_reference), passthrough limitations.
 -   [OpenShift AI 3.6: playground requirements and assets](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-configure_playground_requirements_and_assets).
 -   [Red Hat blog on Workflow Navigator](https://www.redhat.com/en/blog/stop-burning-your-ai-budget-optimize-gpu-usage-and-model-deployment-workflow-navigator), August 7, 2026.
 -   [Claude Desktop: local MCP servers](https://support.claude.com/en/articles/10949351). [OpenCode: providers](https://opencode.ai/docs/providers) and [skills](https://opencode.ai/docs/skills). [OpenChamber: MCP](https://docs.openchamber.dev/mcp/). [Codex: MCP](https://learn.chatgpt.com/docs/extend/mcp) and [skills](https://learn.chatgpt.com/docs/build-skills). [Antigravity: MCP](https://antigravity.google/docs/cli/mcp) and [skills](https://antigravity.google/docs/skills).

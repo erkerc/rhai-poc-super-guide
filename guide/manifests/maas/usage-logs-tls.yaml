@@ -1,0 +1,30 @@
+# The operator creates both objects. These two fields are missing on a cluster with ODF storage.
+# Apply with: oc apply --server-side --field-manager=poc-guide -f usage-logs-tls.yaml
+---
+# Loki must trust the certificate of the ODF S3 endpoint. The DSCInitialization has no field for it.
+apiVersion: loki.grafana.com/v1
+kind: LokiStack
+metadata:
+  name: data-science-usage-logs-lokistack
+  namespace: redhat-ods-monitoring
+spec:
+  storage:
+    tls:
+      caName: openshift-service-ca.crt
+      caKey: service-ca.crt
+---
+# Without a client block, Perses has no Secret usage-logs-all-secret and the Usage dashboard returns 404.
+apiVersion: perses.dev/v1alpha2
+kind: PersesDatasource
+metadata:
+  name: usage-logs-all
+  namespace: redhat-ods-monitoring
+spec:
+  client:
+    tls:
+      enable: true
+      caCert:
+        type: configmap
+        name: openshift-service-ca.crt
+        namespace: redhat-ods-monitoring
+        certPath: service-ca.crt

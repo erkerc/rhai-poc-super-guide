@@ -2,7 +2,7 @@ apiVersion: template.openshift.io/v1
 kind: Template
 metadata:
   name: guidellm-benchmark-template
-  namespace: guidellm-benchmark
+  namespace: llm
   annotations:
     openshift.io/display-name: GuideLLM Agent-Mode Benchmark (v0.7.3)
     description: >-
@@ -12,35 +12,20 @@ metadata:
       preferred because it produces one unified report) and PARALLELISM
       (several load-generator pods in an Indexed Job, each writing its own
       agentmode-<run-id>-p<index>.json/.csv to the shared results PVC).
-      Authentication is optional: set API_KEY for gated endpoints (MaaS,
-      Authorino-protected gateways); leave it empty for open endpoints.
-      Credentials are stored in a per-run Secret, never in the Job spec.
+      The API key comes from an existing Secret (API_KEY_SECRET, key api-key).
     tags: "llm,benchmark,guidellm,vllm,llm-d,maas,agent-mode"
     iconClass: icon-python
 message: >-
   Benchmark Job guidellm-agentmode-${RUN_ID} created with ${PARALLELISM} pod(s).
-  Follow progress with: oc logs -f -l run-id=${RUN_ID} -n guidellm-benchmark.
+  Follow progress with: oc logs -f -l run-id=${RUN_ID} -n llm.
   Results land on PVC ${RESULTS_PVC_NAME} as agentmode-${RUN_ID}-p<index>.json/.csv
   and appear in the results viewer dashboard.
 objects:
-# Per-run credentials. Both keys may be empty; the Job treats empty as "not set".
-- apiVersion: v1
-  kind: Secret
-  metadata:
-    name: guidellm-credentials-${RUN_ID}
-    namespace: guidellm-benchmark
-    labels:
-      app: guidellm-benchmark
-      run-id: ${RUN_ID}
-  type: Opaque
-  stringData:
-    API_KEY: "${API_KEY}"
-    HF_TOKEN: "${HF_TOKEN}"
 - apiVersion: batch/v1
   kind: Job
   metadata:
     name: guidellm-agentmode-${RUN_ID}
-    namespace: guidellm-benchmark
+    namespace: llm
     labels:
       app: guidellm-benchmark
       run-id: ${RUN_ID}
@@ -73,15 +58,18 @@ objects:
           - name: API_KEY
             valueFrom:
               secretKeyRef:
-                name: guidellm-credentials-${RUN_ID}
-                key: API_KEY
+                name: ${API_KEY_SECRET}
+                key: api-key
                 optional: true
           - name: HF_TOKEN
             valueFrom:
               secretKeyRef:
-                name: guidellm-credentials-${RUN_ID}
+                name: ${HF_TOKEN_SECRET}
                 key: HF_TOKEN
                 optional: true
+          # Trust the certificate of the gateway route
+          - name: SSL_CERT_FILE
+            value: /etc/cluster-ca/ca-bundle.crt
           # guidellm v0.7.3 CLI (checked against the 0.7.3 source):
           #  - backend params (target/model/verify/timeout/request_format/
           #    api_key) live INSIDE --backend as nested JSON
@@ -296,12 +284,18 @@ objects:
             mountPath: /results
           - name: cache-volume
             mountPath: /cache
+          - name: cluster-ca
+            mountPath: /etc/cluster-ca
+            readOnly: true
         volumes:
         - name: results-volume
           persistentVolumeClaim:
             claimName: ${RESULTS_PVC_NAME}
         - name: cache-volume
           emptyDir: {}
+        - name: cluster-ca
+          configMap:
+            name: odh-trusted-ca-bundle
 parameters:
 # ---------------------------------------------------------------- run control
 - name: RUN_ID
@@ -369,7 +363,7 @@ parameters:
     certificate validation: use it for cluster-internal serving certs and
     self-signed or private-CA gateway routes. true enforces validation and
     needs a certificate chain the image trusts (public CA).
-  value: "false"
+  value: "true"
   required: true
 - name: REQUEST_TIMEOUT
   displayName: Request Timeout (seconds)
@@ -402,22 +396,19 @@ parameters:
   value: "true"
   required: true
 # -------------------------------------------------------------- credentials
-- name: API_KEY
-  displayName: API Key / Bearer Token (optional)
+- name: API_KEY_SECRET
+  displayName: Secret with the API key
   description: >-
-    Optional. Sent as "Authorization: Bearer <key>" when set. Use a MaaS API
-    key or a service-account token for Authorino-protected endpoints. Leave
-    empty for unauthenticated endpoints; no Authorization header is sent.
-    Stored in Secret guidellm-credentials-<run-id>.
-  value: ""
-  required: false
-- name: HF_TOKEN
-  displayName: Hugging Face Token (optional)
+    Secret in this project with the MaaS key under api-key. The Job sends no
+    Authorization header if the Secret doesn't exist.
+  value: poc-qwen-key
+  required: true
+- name: HF_TOKEN_SECRET
+  displayName: Secret with a Hugging Face token (optional)
   description: >-
-    Optional. Only needed when the tokenizer repo is gated
-    repo. Stored in the same per-run Secret.
-  value: ""
-  required: false
+    Only needed when the tokenizer repository is gated. Key: HF_TOKEN.
+  value: hf-token
+  required: true
 # ---------------------------------------------------------------- workload
 - name: GUIDELLM_IMAGE
   displayName: GuideLLM Image

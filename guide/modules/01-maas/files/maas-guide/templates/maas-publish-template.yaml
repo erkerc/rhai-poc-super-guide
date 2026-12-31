@@ -62,7 +62,8 @@ metadata:
       the others report Enforced with reason Overridden while the MaaS
       controller still reports the subscription ready, because it checks
       Accepted rather than Enforced. Give each model its own route unless every
-      model on it shares one subscription. Still true in MaaS 3.4 and 3.5.
+      model on it shares one subscription. This was documented for 3.4 and 3.5;
+      the 3.6 documentation does not repeat it. Check the Enforced condition.
 
       NOT EMITTED HERE: billingRate. The field exists on ModelSubscriptionRef and
       is documented only as "cost per token"; its shape is not published, so
@@ -71,7 +72,7 @@ metadata:
 
       Usage:
         oc process --local -f maas-publish-template.yaml \
-          -p MODEL_NAME=qwen3-8b -p GROUP=platform-engineering \
+          -p MODEL_NAME=qwen3-8-27b-int4 -p GROUP=platform-engineering \
           -p ORGANIZATION_ID=platform-org -p COST_CENTER=cc-4471 \
           | oc apply -f -
     tags: maas,subscription,authpolicy,ratelimit,publish
@@ -169,14 +170,12 @@ parameters:
   - name: MODEL_NAME
     displayName: Backend resource name
     description: The LLMInferenceService (or ExternalModel) name, exactly.
-    value: qwen3-8b
+    value: qwen3-8-27b-int4
     required: true
   - name: MODEL_REF_NAME
     description: >-
-      Name of the MaaSModelRef object. Keeping it distinct from MODEL_NAME —
-      the -ref convention — makes it obvious in policy YAML which name refers
-      to which object.
-    value: qwen3-8b-ref
+      Name of the MaaSModelRef object. This guide uses the name of the model.
+    value: qwen3-8-27b-int4
     required: true
   - name: BACKEND_KIND
     description: "LLMInferenceService for an on-cluster model, ExternalModel for a hosted provider."
@@ -190,17 +189,17 @@ parameters:
     value: llm
     required: true
   - name: MODEL_DISPLAY_NAME
-    value: "Qwen3 8B FP8"
+    value: "Qwen3.8 27B INT4"
     required: true
   - name: MODEL_DESCRIPTION
-    value: "General-purpose chat model, FP8 quantised"
+    value: "General-purpose chat model with tool calling"
     required: true
   - name: GENAI_USE_CASE
     value: "chat"
     required: true
   - name: CONTEXT_WINDOW
-    description: Shown in the catalogue. Keep it honest against --max-model-len.
-    value: "16384"
+    description: Shown in the catalog. Keep it honest against --max-model-len.
+    value: "32768"
     required: true
   - name: MODEL_CAPABILITIES
     description: A JSON array as a string.

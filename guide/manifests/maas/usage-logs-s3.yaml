@@ -1,0 +1,82 @@
+# S3 bucket for MaaS usage logs, and the Secret in the format that Loki expects.
+# Needs OpenShift Data Foundation. With other S3 storage, create the Secret maas-usage-logs-s3 yourself.
+apiVersion: objectbucket.io/v1alpha1
+kind: ObjectBucketClaim
+metadata:
+  name: maas-usage-logs
+  namespace: redhat-ods-monitoring
+spec:
+  generateBucketName: maas-usage-logs
+  storageClassName: openshift-storage.noobaa.io
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: usage-logs-s3-setup
+  namespace: redhat-ods-monitoring
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: usage-logs-s3-setup
+  namespace: redhat-ods-monitoring
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [create]
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [maas-usage-logs-s3]
+    verbs: [get, patch, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: usage-logs-s3-setup
+  namespace: redhat-ods-monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: usage-logs-s3-setup
+subjects:
+  - kind: ServiceAccount
+    name: usage-logs-s3-setup
+    namespace: redhat-ods-monitoring
+---
+# Copies the bucket credentials into maas-usage-logs-s3. It prints no credentials.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: usage-logs-s3-setup
+  namespace: redhat-ods-monitoring
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      serviceAccountName: usage-logs-s3-setup
+      restartPolicy: OnFailure
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: setup
+          image: image-registry.openshift-image-registry.svc:5000/openshift/cli:latest
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          envFrom:
+            - configMapRef: {name: maas-usage-logs}
+            - secretRef: {name: maas-usage-logs}
+          command: [/bin/bash, -ec]
+          args:
+            - |
+              umask 077; cd "$(mktemp -d)"
+              printf %s "$AWS_ACCESS_KEY_ID" > access_key_id
+              printf %s "$AWS_SECRET_ACCESS_KEY" > access_key_secret
+              printf %s "$BUCKET_NAME" > bucketnames
+              printf %s "https://$BUCKET_HOST:$BUCKET_PORT" > endpoint
+              printf %s "${BUCKET_REGION:-us-east-1}" > region
+              printf %s false > insecure
+              printf %s true > s3ForcePathStyle
+              oc create secret generic maas-usage-logs-s3 --from-file=. --dry-run=client -o yaml | oc apply -f - >/dev/null
+              echo "Secret maas-usage-logs-s3 is ready"

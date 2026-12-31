@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render a module written as content.md. See guide/AUTHORING.md for the format.
+"""Render a module written as content.md. See wiki/pages/module-authoring.md for the format.
 
     python3 guide/theme/markdown_module.py guide/modules/09-gpu-sharing
 """
@@ -106,9 +106,8 @@ class Page:
             return "\n" + self.hold((self.dir / m.group(1)).read_text(encoding="utf-8")) + "\n"
 
         def diagram(m: re.Match) -> str:
-            name, title, sub, tip = [x.strip() for x in m.group(1).split("|")]
-            svg = (self.dir / name).read_text(encoding="utf-8")
-            return "\n" + self.hold(pt.arch_diagram(title, svg, title, sub, tip)) + "\n"
+            return "\n" + self.hold(pt.slide(self.dir / m.group(1).strip())) + "\n"
+
         fields = "".join(
             f'<label>{hlib.escape(v["label"])}<input data-var-input="{k}" value="{hlib.escape(v["default"])}" spellcheck="false"></label>'
             for k, v in self.vars.items())
@@ -120,9 +119,16 @@ class Page:
         text = re.sub(r"\{\{(\w+)\}\}", lambda v: f"VAR0{v.group(1)}0VAR" if v.group(1) in self.vars else v.group(0), text)
         html = markdown.markdown(text, extensions=["tables", "sane_lists", "attr_list"])
         html = re.sub(r"<table>.*?</table>", lambda t: f'<div class="tw">{t.group(0)}</div>', html, flags=re.S)
+        html = re.sub(r'<p>(<img [^>]*?src="[^"]*screenshots/[^>]*>)</p>', self.figure, html)
         html = re.sub(r'(<img [^>]*?src=")(?!data:|https?:|_)([^"]+)(")',  # pages work offline: embed local pictures
                       lambda i: i[1] + pt.data_uri_file((self.dir / i[2]).resolve()) + i[3], html)
         return self.fill_vars(html)
+
+    def figure(self, m: re.Match) -> str:
+        """A screenshot on its own line. The Markdown title becomes the caption."""
+        title = re.search(r' title="([^"]*)"', m[1])
+        img = re.sub(r' title="[^"]*"', "", m[1])
+        return f'<figure class="shot">{img}{f"<figcaption>{title[1]}</figcaption>" if title else ""}</figure>'
 
     def body(self, text: str) -> str:
         text = self.details(text)

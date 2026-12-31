@@ -7,11 +7,14 @@ Commands assume that the NVIDIA GPU Operator runs in `nvidia-gpu-operator`. For 
 > [!WARNING] Not run on a cluster yet
 > Commands and manifests come from the NVIDIA and Red Hat documentation in [Sources and gaps](#sources). Nobody has run this module on H100, H200 or B300 nodes. If you do, record the result in `module.json`.
 
+> [!NOTE] One L40S, as in the rest of this guide
+> The L40S has no MIG. Only time-slicing works there, and it gives no memory protection. Qwen from module 02 uses almost all of the 48 GB, so don't share its GPU: a second model on it would fail to start or stop Qwen.
+
 Enter your nodes' real `nvidia.com/gpu.product` values. Step 1 shows how to read them. The code blocks below follow.
 
 <!-- variables -->
 
-<!-- diagram: diagram.svg | From GPU settings to a hardware profile | Select a box | You set a ClusterPolicy value and a node label. The operator does the rest, and OpenShift AI publishes the result. -->
+<!-- diagram: diagram.yaml -->
 
 H100, H200 and B300 support both sharing mechanisms. They solve different problems, and you can stack them: MIG first, then time-slice each MIG instance.
 
@@ -335,7 +338,7 @@ oc get hardwareprofiles -n redhat-ods-applications
 
 ### Tag the serving runtime
 
-Mark which accelerators a runtime suits, so the deployment form flags compatible profiles. Edit your (duplicated) vLLM runtime under **Settings → Model resources and operations → Serving runtimes**:
+Mark which accelerators a runtime suits, so the deployment form flags compatible profiles. Edit your (duplicated) vLLM runtime under **Settings → Model resources and operations → Model deployment settings → Serving runtime templates**:
 
 ```yaml title="ServingRuntime metadata"
 metadata:

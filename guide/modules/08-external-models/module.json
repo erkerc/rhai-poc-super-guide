@@ -2,50 +2,85 @@
   "id": "external-models",
   "order": 8,
   "code": "08",
-  "title": "External Models (OpenAI & Claude)",
-  "shortTitle": "External LLMs",
+  "title": "External Models",
+  "shortTitle": "External Models",
   "category": "Serving",
   "href": "guides/external-models-runbook.html",
   "icon": "ICO_STD_ORCHESTRATION",
   "badgeType": "comp",
-  "status": "External Egress GA (RHOAI 3.6.0)",
+  "status": "Tested with an OpenAI-compatible model",
   "statusClass": "v",
   "duration": "25–35 min",
-  "summary": "Govern OpenAI, Anthropic Claude & cloud LLMs via MaaS (GA in 3.6), Praxis ExtProc, and API passthrough.",
+  "summary": "Publish GPT-6 Luna, Gemini Hydrogen, Claude or a model on another cluster through your MaaS gateway, with your own keys and limits.",
   "capabilities": [
-    "External Egress (GA)",
-    "Praxis & Passthrough",
-    "Dashboard CRUD (TP)",
-    "Claude Code Single-URL"
+    "OpenAI-compatible",
+    "GPT-6 Luna",
+    "Gemini Hydrogen",
+    "Token limits"
   ],
   "prerequisites": [
-    "RHOAI 3.5.4 MaaS",
-    "Provider API Keys",
-    "externalModels UI Flag"
+    "Module 01 MaaS",
+    "A provider key",
+    "Access to port 443"
   ],
   "support": {
     "tp": [
       "Managing external models in the dashboard",
       "External models for non-default tenants",
-      "MaaS Portal",
-      "Embedding models through MaaS",
-      "Inference priority for subscriptions",
-      "Praxis ExtProc"
+      "API passthrough for messages and openai-responses"
     ],
     "dp": [],
     "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes"
   },
   "storageKey": "rh_ai_poc_v1_external-models",
-  "totalSteps": 7,
-  "navLabel": "08 · External Models (OpenAI & Claude)",
+  "totalSteps": 5,
+  "navLabel": "08 · External Models",
   "owner": "unassigned",
-  "source": "build.py",
+  "source": "content.md",
+  "page": {
+    "h1": "One address for every model",
+    "subtitle": "Publish a model that runs somewhere else through your MaaS gateway, with your keys, your limits and your usage data.",
+    "badges": [
+      [
+        "v",
+        "Generally available in 3.6"
+      ],
+      [
+        "",
+        "Tested with GLM 5.3 Flash"
+      ],
+      [
+        "tp",
+        "Pass-through formats"
+      ]
+    ],
+    "products": [
+      [
+        "ICO_RH_AI",
+        "Red Hat OpenShift AI 3.6.0"
+      ],
+      [
+        "ICO_RH_CONNECTIVITY_LINK",
+        "Connectivity Link 1.5.3"
+      ]
+    ],
+    "components": [
+      [
+        "ICO_STD_ORCHESTRATION",
+        "MaaS gateway"
+      ],
+      [
+        "ICO_COMP_PLUGIN",
+        "ExternalProvider, ExternalModel"
+      ]
+    ]
+  },
   "verification": {
     "status": "needs-review",
-    "rhoai": null,
-    "date": null,
-    "by": null,
-    "environment": null,
-    "evidence": "Verified externalproviders.inference.opendatahub.io/v1alpha1 and externalmodels.inference.opendatahub.io/v1alpha1 OpenAPI schemas on live OCP 4.22.22 / RHOAI 3.5.4 cluster; paired with gitops/submodules/08-external-models/."
+    "rhoai": "3.6.0",
+    "date": "2026-12-31",
+    "by": "claude@erkerc",
+    "environment": "One OpenShift 4.22.27 cluster with OpenShift AI 3.6.0",
+    "evidence": "GLM 5.3 Flash on another MaaS gateway was published as an ExternalModel with an API key. Chat and tool calls returned 200, a request without a key 401, a key of this subscription for another model 403, and /v1/responses 400. With an AIGuardrail attached, all requests returned 401 until it was removed. The Secret and policy names on the test cluster differ from the manifest. The objects for GPT-6 Luna and Gemini Hydrogen became ready, but no key was available, so requests returned 503. The API refused the format openai-responses (APIFormatUnsupported). Not run: Anthropic, Azure, coding tools."
   }
 }

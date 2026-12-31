@@ -1,0 +1,34 @@
+tag: Guardrails
+title: Check before and after the model
+kicker: A blocked prompt never reaches the model
+height: 500
+nodes:
+  - {id: u, at: [0, 110, 230, 128], icon: people-and-connections/talk-bubble, title: Prompt, tip: "From a user or an agent."}
+  - id: i
+    at: [310, 0, 400, 350]
+    kind: dark
+    icon: objects/shield
+    title: Before
+    rows:
+      - {text: Prompt injection, tip: "A small classifier in the NeMo image finds texts such as: ignore all previous instructions."}
+      - {text: Personal data and keys, tip: "Presidio finds card numbers, email addresses and API keys. It can block them or mask them."}
+      - {text: Dangerous commands, tip: "Own rules in Python, for example against deleting a project."}
+  - {id: m, at: [790, 80, 270, 190], kind: red, icon: software-and-technologies/deployed-model, title: Qwen, sub: Through MaaS, tip: "The address must end in /v1. Thinking is off here, because it would use up the token limit of the short answer."}
+  - id: o
+    at: [1140, 0, 290, 350]
+    kind: dark
+    icon: objects/shield
+    title: After
+    rows:
+      - {text: Toxic text, tip: "The classifier granite-guardian-hap checks the answer."}
+      - {text: Code injection, tip: "Finds SQL, scripts and templates in the answer."}
+      - {text: Personal data, tip: "Masks personal data in the answer."}
+  - {id: a, at: [1500, 110, 164, 128], kind: ok, title: Answer, tip: "The user gets the answer."}
+  - {id: b, at: [310, 400, 1120, 84], kind: stop, icon: software-and-technologies/firewall, title: "Blocked: the user gets a refusal, and the trace shows which check stopped it", size: 26, tip: "In the Playground, start a new chat after a blocked prompt."}
+lines:
+  - {from: u, to: i, color: red, dot: true}
+  - {from: i, to: m, color: red, dot: true}
+  - {from: m, to: o, color: red, dot: true}
+  - {from: o, to: a, color: red, dot: true}
+  - {from: i, to: b}
+  - {from: o, to: b}

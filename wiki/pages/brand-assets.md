@@ -37,6 +37,8 @@ python3 tools/assets.py find "openshift ai" --kind logo
 - The product logo set is from 2023. It has no logo for Red Hat AI, Red Hat AI Inference or Connectivity Link, and it contains products that are no longer sold. The Red Hat Brand Portal has the current files; check there before you use a logo in public.
 - The name and logos are Red Hat trademarks. The license of this repository doesn't cover them.
 
+Diagrams have their own rules: [[diagram-style]].
+
 ## Colors and fonts
 
 | Use | Value |

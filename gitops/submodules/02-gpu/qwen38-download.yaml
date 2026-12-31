@@ -1,0 +1,53 @@
+# Generated from guide/manifests/qwen38-download.yaml by tools/sync_gitops.py. Edit that file.
+# Downloads the model and its small draft model. No GPU is needed.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: download-qwen38-27b-int4
+  namespace: llm
+  labels:
+    app: hf-model-sync
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app: hf-model-sync
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: hf-downloader
+          image: registry.access.redhat.com/ubi9/python-311:latest
+          env:
+            - name: HF_HOME
+              value: /tmp/hf
+            # For a gated model, add a Secret with a Hugging Face token:
+            # - name: HF_TOKEN
+            #   valueFrom:
+            #     secretKeyRef:
+            #       name: hf-token
+            #       key: token
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              set -euo pipefail
+              pip install --no-cache-dir -q huggingface_hub
+              for model in Qwen3.8-27B-INT4 Qwen3.8-27B-speculator.dspark; do
+                hf download "RedHatAI/${model}" --local-dir "/models/${model}" > /dev/null
+              done
+              du -sh /models/*
+              echo DOWNLOAD_COMPLETE
+          resources:
+            requests:
+              cpu: "1"
+              memory: 4Gi
+            limits:
+              cpu: "4"
+              memory: 8Gi
+          volumeMounts:
+            - name: model-cache
+              mountPath: /models
+      volumes:
+        - name: model-cache
+          persistentVolumeClaim:
+            claimName: qwen3-8-27b-int4-pvc

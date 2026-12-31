@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: nemo-quickstart-config
-  namespace: guardrails-demo
+  namespace: llm
 data:
   config.yaml: |
     rails:
@@ -28,8 +28,18 @@ metadata:
   name: nemo-quickstart
   annotations:
     security.opendatahub.io/enable-auth: 'true'
-  namespace: guardrails-demo
+  namespace: llm
 spec:
+  # Lets the Playground (the gen-ai pod of the dashboard) call this server
+  networkPolicy:
+    additionalIngress:
+      - listeners: [Public]
+        namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: redhat-ods-applications
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: gen-ai
   nemoConfigs:
     - name: nemo-quickstart-config
       configMaps:

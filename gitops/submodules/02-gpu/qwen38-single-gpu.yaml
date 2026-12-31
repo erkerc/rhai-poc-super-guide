@@ -1,0 +1,73 @@
+# Generated from guide/manifests/qwen38-single-gpu.yaml by tools/sync_gitops.py. Edit that file.
+# Qwen3.8 27B INT4 on one L40S. The draft model speeds up decoding.
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: qwen3-8-27b-int4
+  namespace: llm
+  annotations:
+    openshift.io/display-name: Qwen3.8 27B INT4 (L40S 48GB)
+    security.opendatahub.io/enable-auth: "true"
+    opendatahub.io/hardware-profile-name: nvidia-gpu-l40s-48gb
+    opendatahub.io/hardware-profile-namespace: redhat-ods-applications
+spec:
+  replicas: 1
+  # With one GPU, the old pod must stop before the new pod can start.
+  rolloutStrategy:
+    maxSurge: 0
+    maxUnavailable: 1
+  model:
+    uri: pvc://qwen3-8-27b-int4-pvc/Qwen3.8-27B-INT4
+    name: RedHatAI/Qwen3.8-27B-INT4
+  router:
+    route: {}
+    gateway:
+      refs:
+        - name: maas-default-gateway
+          namespace: openshift-ingress
+  # Prefix caching is off on purpose. Qwen3.8 mixes linear and full attention. With caching and this
+  # draft model on, a repeated prompt of more than about 8,000 tokens came back broken. Module 02
+  # compares both options.
+  template:
+    nodeSelector:
+      node.kubernetes.io/instance-type: g6e.2xlarge
+    tolerations:
+      - key: nvidia.com/gpu
+        operator: Exists
+        effect: NoSchedule
+    containers:
+      - name: main
+        env:
+          - name: PYTORCH_CUDA_ALLOC_CONF
+            value: expandable_segments:True
+          - name: VLLM_ADDITIONAL_ARGS
+            value: >-
+              --max-model-len 32768
+              --max-num-seqs 16
+              --gpu-memory-utilization 0.90
+              --no-enable-prefix-caching
+              --enable-auto-tool-choice
+              --tool-call-parser qwen3_xml
+              --reasoning-parser qwen3
+              --speculative-config.method dspark
+              --speculative-config.model /mnt/draft
+              --speculative-config.num_speculative_tokens 7
+        resources:
+          requests:
+            cpu: "2"
+            memory: 16Gi
+            nvidia.com/gpu: "1"
+          limits:
+            cpu: "7"
+            memory: 40Gi
+            nvidia.com/gpu: "1"
+        volumeMounts:
+          - name: draft-model
+            mountPath: /mnt/draft
+            subPath: Qwen3.8-27B-speculator.dspark
+            readOnly: true
+    volumes:
+      - name: draft-model
+        persistentVolumeClaim:
+          claimName: qwen3-8-27b-int4-pvc
+          readOnly: true

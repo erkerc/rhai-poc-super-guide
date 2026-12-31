@@ -1,0 +1,25 @@
+# Replaces spec.replicas in qwen38-ha.yaml. Set one of the two, never both.
+# Needs the Custom Metrics Autoscaler Operator and a KedaController.
+spec:
+  scaling:
+    minReplicas: 1
+    maxReplicas: 2
+    keda:
+      pollingInterval: 15
+      # At least the time that the model needs to load
+      initialCooldownPeriod: 660
+      fallback:
+        failureThreshold: 3
+        replicas: 1
+        behavior: currentReplicasIfHigher
+      triggers:
+        - type: prometheus
+          metadata:
+            serverAddress: https://thanos-querier.openshift-monitoring.svc.cluster.local:9092
+            namespace: llm
+            query: sum(vllm:num_requests_running{namespace="llm",pod=~"qwen3-8-27b-int4-kserve-.*"})
+            threshold: "10"
+            authModes: bearer
+          # OpenShift AI creates this object
+          authenticationRef:
+            name: inference-prometheus-auth

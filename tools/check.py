@@ -15,6 +15,7 @@ from bs4 import BeautifulSoup
 
 import assets
 import policy
+import sync_gitops
 import wiki
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -87,7 +88,7 @@ def links() -> list[str]:
 
 
 def manifests() -> list[str]:
-    errors = []
+    errors = sync_gitops.check()
     for base in (GUIDE / "manifests", ROOT / "gitops"):
         for path in [*base.rglob("*.yaml"), *base.rglob("*.yml")]:
             try:
@@ -119,6 +120,13 @@ def content() -> list[str]:
     return errors
 
 
+def diagrams() -> list[str]:
+    """Diagrams come from YAML, so that all of them look like our slides."""
+    files = [p for d in ("modules", "hub", "templates") for p in (GUIDE / d).rglob("*") if p.suffix in {".py", ".html", ".md", ".svg", ".js"}]
+    return [f"{p.relative_to(ROOT)}: draws an SVG by hand. Use a YAML diagram, see wiki/pages/diagram-style.md"
+            for p in files if "<svg" in p.read_text(encoding="utf-8")]
+
+
 def agents() -> list[str]:
     errors = [f"{f}: does not configure {DOCS_MCP}" for f in MCP_FILES if DOCS_MCP not in (ROOT / f).read_text(encoding="utf-8")]
     for f in MCP_FILES:
@@ -133,7 +141,7 @@ def agents() -> list[str]:
 def main() -> int:
     failed = 0
     for label, check in (("modules", modules), ("site links", links), ("manifests", manifests), ("wiki", wiki.lint), ("assets", assets.lint),
-                         ("content rules", content), ("agent setup", agents)):
+                         ("content rules", content), ("diagrams", diagrams), ("agent setup", agents)):
         problems = check()
         print(f"{'FAIL' if problems else 'ok  '} {label}")
         for p in problems:

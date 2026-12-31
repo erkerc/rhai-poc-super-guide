@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: qwen3-8-27b-nvfp4-pvc
+  name: qwen3-8-27b-int4-pvc
   namespace: llm
 spec:
   accessModes:

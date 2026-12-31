@@ -2,38 +2,78 @@
   "id": "gitops",
   "order": 0.5,
   "code": "G0",
-  "title": "GitOps & Kustomize Automation Guide",
+  "title": "GitOps",
   "shortTitle": "GitOps Repo",
   "category": "Foundation",
   "href": "guides/gitops-kustomize-runbook.html",
   "icon": "ICO_COMP_PLUGIN",
   "badgeType": "comp",
-  "status": "RHOAI 3.6.0 (3 overlays · 8 modules)",
+  "status": "Same YAML as the modules",
   "statusClass": "v",
   "duration": "15–30 min",
-  "summary": "RHOAI 3.6 DSC v3 Kustomize overlays, versions.env, all 8 PoC submodules, and Argo CD sync waves.",
+  "summary": "Install the platform and every PoC part from Git, with the same YAML as the other modules.",
   "capabilities": [
-    "Kustomize Overlays",
-    "All 8 Submodules",
-    "Idempotent Scripts",
-    "Argo CD Sync Waves"
+    "Kustomize",
+    "Install script",
+    "Argo CD"
   ],
   "prerequisites": [
     "OpenShift 4.22",
-    "oc & kustomize",
-    "gitops/"
+    "oc"
   ],
   "storageKey": "rh_ai_poc_v1_gitops",
-  "totalSteps": 13,
-  "navLabel": "G0 · GitOps & Kustomize Repo Guide",
+  "totalSteps": 5,
+  "navLabel": "G0 · GitOps",
   "owner": "unassigned",
-  "source": "build.py",
+  "source": "content.md",
+  "page": {
+    "h1": "The same PoC, from Git",
+    "subtitle": "Install the platform with one script and add each part as a Kustomize package.",
+    "badges": [
+      [
+        "v",
+        "OpenShift AI 3.6.0"
+      ],
+      [
+        "",
+        "Instead of modules 00–08"
+      ]
+    ],
+    "products": [
+      [
+        "ICO_RH_AI",
+        "Red Hat OpenShift AI 3.6.0"
+      ],
+      [
+        "ICO_RH_OPENSHIFT",
+        "OpenShift 4.22"
+      ],
+      [
+        "ICO_RH_CONNECTIVITY_LINK",
+        "Connectivity Link 1.5.3"
+      ]
+    ],
+    "components": [
+      [
+        "ICO_COMP_PLUGIN",
+        "Kustomize"
+      ],
+      [
+        "ICO_STD_AUTOMATION",
+        "OpenShift GitOps (optional)"
+      ]
+    ]
+  },
+  "support": {
+    "tp": [],
+    "dp": []
+  },
   "verification": {
     "status": "needs-review",
-    "rhoai": null,
-    "date": null,
-    "by": null,
-    "environment": null,
-    "evidence": "All 11 Kustomize packages pass kustomize build; apply-idempotent.sh + verify-deps.sh passed 0 FAIL / 0 WARN on OCP 4.22.22; all 8 submodules validated."
+    "rhoai": "3.6.0",
+    "date": "2026-12-31",
+    "by": "claude@erkerc",
+    "environment": "Kustomize 5.4.3. The objects ran on one OpenShift 4.22.27 cluster through the modules",
+    "evidence": "All 3 overlays and 9 packages build with Kustomize 5.4.3. The packages are copies of the manifests that modules 00 to 08 used on the cluster. The scripts and Argo CD weren't run from start to end for 3.6."
   }
 }

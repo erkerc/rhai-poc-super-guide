@@ -1,49 +1,60 @@
-## Run the saved mortgage agent {#saved-mortgage-agent}
+## Use MCP tools in the Playground {#playground-mcp}
 
-1. In the [llm Playground](https://demo-route-5.apps.example.com/gen-ai-studio/playground/llm), open **Settings → Load agent → Fed Aura Mortgage Review**.
-2. Under **Model**, confirm **Qwen3.8-27B-NVFP4** and the **qwen3-8-27b-poc** subscription. Under **MCP**, check **llm-mortgage**. The header should show **2 tools enabled**.
-3. Send the prompt below. Read the scoring recommendation, the compliance conditions and the final decision owner in Qwen’s reply.
+Do modules 00 to 03 first. In the dashboard, open **Gen AI studio → Playground** and choose the project **llm**.
+
+1. The first time, select **Create playground** and add Qwen.
+2. Under **Model**, choose Qwen3.8 27B and the subscription `qwen3-8-27b-poc`.
+3. Under **MCP**, choose **OpenShift-MCP-Server**. You do not need a token.
+4. Send the prompt below.
 
 ~~~text Playground prompt
-Review synthetic mortgage application #3730 for Maria. /no_think
+List the pods in the project llm. Which ones are not running?
 ~~~
 
-## Choose an MCP server {#playground-mcp}
+## Run the mortgage agent {#mortgage-3730}
 
-Under **Settings → MCP**, check the server you want. For entries with a lock, select **Authorize → Save**, then check the server row.
+First [start the agent server](agent-setup.html). Then deploy the tools and register them at the MCP gateway.
 
-| Server | Use it for | Credential |
-| --- | --- | --- |
-| **llm-mortgage** | Loan scoring and compliance | Automatic gateway credential |
-| **llm-openshift** | List pods in `llm` | Automatic |
-| **llm-openshift-user** | Native OpenShift tools, including writes | Your own OpenShift token and permissions |
-| **llm-status** | Call `poc_status` | Short-lived PoC gateway token |
-
-For **llm-status**, issue the token in a terminal. For **llm-openshift-user**, use the token from your own `oc` login. Enter credentials in **Access token**.
-
-~~~bash Status server only
-oc -n my-agent-project create token poc-client \
-  --audience=poc-mcp-gateway --duration=15m
+~~~bash
+DEMO=manifests/mortgage-3730
+oc apply -k "$DEMO"
+oc -n mcp-server wait \
+  mcpserverregistration/mortgage-tools-gateway-binding \
+  --for=condition=Ready --timeout=10m
+oc apply --server-side --field-manager=mortgage-demo \
+  -f "$DEMO/catalog.yaml"
 ~~~
 
-## Save the agent on a new project setup {#mortgage-3730}
+Keep the port-forward running in the first terminal. Open the second terminal in `guide`.
 
-If the tools are missing, [set up the agent environment](agent-setup.html) first.
+~~~bash Terminal 1
+oc -n llm port-forward svc/agent-ogx-server-service 18321:8321
+~~~
 
-1. In project **llm**, choose **Qwen3.8-27B-NVFP4** and the **qwen3-8-27b-poc** subscription.
-2. On **Prompt**, load **fed-aura-mortgage-review** version 1, or save the instructions below as that prompt.
-3. Enable only **mortgage_loan_scoring** and **mortgage_compliance** on **llm-mortgage**. Set temperature to **0**.
-4. Select **Save as new agent**, enter **Fed Aura Mortgage Review**, then **Save**.
+~~~bash Terminal 2
+python3 manifests/mortgage-3730/run_demo.py
+~~~
+
+Qwen calls two tools and writes a short handoff for Maria: $380,000, score 100 of 100, two open document checks. The script also prints both request IDs from the gateway log.
+
+## Try the same agent in the Playground {#saved-mortgage-agent}
+
+Under **MCP**, choose **Mortgage-Tools**. Paste the instructions under **Prompt** and send the question.
 
 ~~~text Agent instructions
-For each synthetic application, call mortgage_loan_scoring and
-mortgage_compliance once each with the supplied application ID.
-Give Maria the loan amount, score, risk tier, compliance recommendation,
-outstanding document conditions and final decision owner. /no_think
+Call the loan scoring tool and the compliance tool once each with the
+application ID. Give Maria the loan amount, score, risk tier,
+recommendation, open document checks and the decision owner.
 ~~~
 
-## Important highlights {#highlights}
+~~~text Playground prompt
+Review synthetic mortgage application 3730 for Maria.
+~~~
 
-- The mortgage credential rotates inside the project router. Both tools stay behind the MCP gateway.
-- For `llm-openshift-user`, select only the tools your task needs. The caller’s OpenShift permissions and the image’s default destructive-operation filter apply.
-- For a guardrails exercise, [send two inputs to NeMo](agent-setup.html#guardrails).
+Saving an agent is a Developer Preview feature.
+
+## Good to know {#highlights}
+
+- The Playground calls the MCP servers directly. The agent server uses the MCP gateway, so only its calls are in the audit log.
+- For prompts and answers, [set up guardrails](agent-setup.html#guardrails).
+- A guardrail in the MaaS gateway stops external models in 3.6.0. Read [the warning in step 06](agent-management-runbook.html#s6) first.

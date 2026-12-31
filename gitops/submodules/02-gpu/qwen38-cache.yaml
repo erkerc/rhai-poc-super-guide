@@ -1,0 +1,13 @@
+# Generated from guide/manifests/qwen38-cache.yaml by tools/sync_gitops.py. Edit that file.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: qwen3-8-27b-int4-pvc
+  namespace: llm
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: ocs-storagecluster-cephfs
+  resources:
+    requests:
+      storage: 50Gi
