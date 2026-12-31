@@ -1,0 +1,27 @@
+tag: Navigator demo
+title: From a sentence to a running model
+kicker: The assistant may create models in one project. It can't change, delete or give access.
+height: 500
+nodes:
+  - {id: cl, at: [0, 0, 340, 128], icon: hardware/laptop, title: Coding agent, sub: On your laptop, tip: "Claude Code, Codex, Antigravity or OpenCode, through a tunnel to the cluster."}
+  - {id: pl, at: [0, 160, 340, 128], icon: software-and-technologies/ai-experience, title: Playground, sub: In the dashboard, tip: "Qwen from module 02 calls the tools."}
+  - id: n
+    at: [460, 0, 480, 388]
+    kind: dark
+    icon: objects/compass
+    title: Navigator
+    size: 34
+    rows:
+      - {icon: objects/calculator, text: Size the model and GPUs, tip: "The planner uses tested benchmarks and a price list. Its numbers are estimates."}
+      - {icon: media-and-documents/clipboard-checklist, text: "Is MaaS ready?", tip: "Four checks before anything is created."}
+      - {icon: software-and-technologies/cloud-deploy, text: Create the model, tip: "Only in llm, and only after you say yes."}
+  - {id: ca, at: [1080, 0, 584, 112], icon: software-and-technologies/ai-model-validated, title: Model catalog, sub: "Benchmarks: speed, quality, GPU", tip: "Validated benchmarks from the model catalog of the cluster."}
+  - {id: mo, at: [1080, 138, 584, 112], kind: red, icon: software-and-technologies/deployed-model, title: New model in llm, sub: "Deployed and listed, still closed", tip: "An LLMInferenceService and a MaaSModelRef. It stays Pending until someone gives access."}
+  - {id: gl, at: [1080, 276, 584, 112], icon: software-and-technologies/cloud, title: Shared large model, sub: GLM from another team, tip: "The external model from module 08, with a key and a token limit for the group."}
+  - {id: ad, at: [460, 420, 480, 76], kind: ghost, icon: people-and-connections/sys-admin, icon_size: 44, title: An administrator gives access, size: 25, tip: "With a MaaSSubscription and a MaaSAuthPolicy. Navigator has no right to create them."}
+lines:
+  - {from: cl, to: n, color: red, dot: true}
+  - {from: pl, to: n, color: red, dot: true}
+  - {from: n, to: ca}
+  - {from: n, to: mo, color: red, dot: true}
+  - {path: [[940, 458], [1010, 458], [1010, 332], [1080, 332]]}

@@ -4,7 +4,7 @@
 
 A workbench is a private JupyterLab or VS Code in the browser, running as a pod in your project. It keeps its files on a volume and already knows how to reach MLflow. [Module 05](mlflow-runbook.html#step-4) created `poc-workbench` in `llm`. This module explains what is in it, and what to change for your own team.
 
-<!-- diagram: diagram.svg | A workbench in llm | Select a box | The dashboard gateway checks your OpenShift sign-in before the request reaches the pod. -->
+<!-- diagram: diagram.yaml -->
 
 | Image in 3.6 | Use it for | Status |
 | --- | --- | --- |

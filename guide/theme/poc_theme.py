@@ -7,7 +7,7 @@ Page style shared by every module:
 - Embedded Red Hat Display / Text / Mono variable fonts (zero external CDNs)
 - Inline base64 PNG official logos & icons (SKU black-square vs component white-square)
 - Minimal text by default: collapsed <details class="fold"> with 1-click Copy on summary bar
-- Zero nested <details>, XML-valid interactive SVGs with hover/click inspector bars
+- Zero nested <details>, and diagrams that look like our slides (theme/diagram.py)
 - Official Red Hat Fortune 500 closing footer
 """
 from __future__ import annotations
@@ -22,6 +22,8 @@ import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from bs4 import BeautifulSoup, Tag
+
+from diagram import Diagram
 
 GUIDE_DIR = Path(__file__).resolve().parents[1]
 SITE_DIR = Path(os.environ.get("GUIDE_SITE_DIR", GUIDE_DIR.parent / "site"))
@@ -90,13 +92,23 @@ SHARED_CSS = font_css() + (GUIDE_DIR / "theme/deck.css").read_text(encoding="utf
 RELEASE_NOTES = "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes"
 
 
+# The two lines of light on the product tile, as on the title slide. They follow the lines in the picture.
+_TILE_LINES = (
+    "M1040 528H868A48 48 0 0 0 868 624H1040",
+    "M1048 666H1024A84 84 0 0 0 1024 835H1498A78 78 0 0 0 1576 757",
+)
+
+
 def banner_html(code: str, title: str, subtitle: str, extra: str = "") -> str:
     """Compact Red Hat AI banner: dark, with the product tile on the right."""
     eye = f'<span class="bn-code">{hlib.escape(code)}</span>' if code else ""
+    art = data_uri("illustrations/red-hat-ai-dark.webp", "image/webp")
+    runs = "".join(f'<path class="bn-run" d="{d}"/>' for d in _TILE_LINES)
     return (
         f'<header class="banner"><div class="bn-text"><p class="bn-eye">Red Hat AI{eye}</p>'
         f'<h1>{hlib.escape(title)}</h1><p class="bn-sub">{hlib.escape(subtitle)}</p>{extra}</div>'
-        f'<img class="bn-art" src="{data_uri("illustrations/red-hat-ai-dark.webp", "image/webp")}" alt=""></header>'
+        f'<svg class="bn-art" xmlns="http://www.w3.org/2000/svg" viewBox="699 0 1221 925" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
+        f'<image href="{art}" x="699" y="0" width="1221" height="925"/>{runs}</svg></header>'
     )
 
 
@@ -147,57 +159,6 @@ def mark_support(doc: str) -> str:
             part = _SUPPORT_WORDS.sub(lambda m: support_pill(m.lastgroup, short=len(m[0]) <= 4), part)
         out.append(part)
     return "".join(out)
-
-
-# Diagram recolor: old palette -> session-deck palette. Labels and structure are untouched.
-_SVG_SHAPE = {
-    "#151515": "#1b0d33", "#262626": "#2e2050", "#0a0a0a": "#1b0d33", "#3a3a3a": "#2e2050",
-    "#0066cc": "#5e40be", "#e8f2fc": "#ece8f6", "#f2f7fc": "#f5f3fa", "#f4f9f3": "#f3f8f0",
-    "#f2f2f2": "#f3f2f5", "#f7f7f7": "#f3f2f5", "#f8f8f8": "#f3f2f5", "#d5d5d5": "#dedbe6", "#b8b8b8": "#b9b2d6",
-    "#fff5f5": "#fef5f5", "#fcebeb": "#fdecec", "#edf7e9": "#eaf4e6", "#fef0eb": "#fdf1e3",
-    "#f0561d": "#a35200", "#4d4d4f": "#5f6368", "#666666": "#5f6368", "#525252": "#5f6368",
-    "#8a8a8a": "#9a8fc9", "#8a8d90": "#9a8fc9", "#0097a7": "#37a3a3",
-}
-_SVG_TEXT = {
-    "#151515": "#1b0d33", "#4d4d4f": "#3c3f42", "#666666": "#5f6368", "#a60000": "#c9190b", "#0066cc": "#4a2fa3",
-    "#b83d10": "#8a4500", "#f0561d": "#8a4500", "#c7c7c7": "#cfc8e3", "#d5d5d5": "#e3def0", "#f56e6e": "#ff9a9a",
-    "#f48157": "#f5b77a", "#8bc163": "#a3d977", "#0097a7": "#147878", "#006064": "#147878",
-}
-
-
-# Labels that a connector used to run through: drawn last, on a white halo
-_SVG_CROSSED = ("file_search / pgvector", "DISCOVERY FILTERING", "PHASE B ·")
-
-
-def lift_label(svg: str) -> str:
-    for label in _SVG_CROSSED:
-        m = re.search(r"<text\b[^>]*>" + re.escape(label) + r"[^<]*</text>", svg)
-        if m:
-            halo = m.group(0).replace("<text", '<text paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round"', 1)
-            svg = svg.replace(m.group(0), "", 1).replace("</svg>", halo + "</svg>")
-    return svg
-
-
-def deck_svg(svg: str) -> str:
-    """Repaint one inline SVG with the deck palette and softer corners."""
-    def tag(m: re.Match) -> str:
-        t = m.group(0)
-        table = _SVG_TEXT if re.match(r"<(text|tspan)\b", t) else _SVG_SHAPE
-        t = re.sub(
-            r'\b(fill|stroke)="(#[0-9a-fA-F]{6})"',
-            lambda c: f'{c.group(1)}="{table.get(c.group(2).lower(), c.group(2))}"', t,
-        )
-        if t.startswith("<rect"):
-            def soften(c: re.Match) -> str:
-                r = float(c.group(1))
-                return f'rx="{ {True: 6, False: 9}[r <= 4] if r <= 6 else (14 if r <= 8 else c.group(1)) }"'
-            t = re.sub(r'\brx="([\d.]+)"', soften, t)
-        return t
-    return lift_label(re.sub(r"<[a-zA-Z][^>]*>", tag, svg))
-
-
-def deck_svgs(html: str) -> str:
-    return re.sub(r"<svg\b.*?</svg>", lambda m: deck_svg(m.group(0)), html, flags=re.S)
 
 
 SHARED_JS = r"""
@@ -328,26 +289,6 @@ SHARED_JS = r"""
   });
 
 
-  // Keep diagram labels inside their boxes, whatever font the browser ends up using
-  function fitDiagramText(){
-    document.querySelectorAll(".arch-svg-wrap svg").forEach(svg => {
-      const boxes = Array.from(svg.querySelectorAll("rect")).map(r => r.getBBox());
-      svg.querySelectorAll("text").forEach(t => {
-        t.style.fontSize = "";
-        const x = parseFloat(t.getAttribute("x")), y = parseFloat(t.getAttribute("y")) - 3;
-        const box = boxes.filter(b => x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height)
-          .sort((p, q) => p.width * p.height - q.width * q.height)[0];
-        if (!box) return;
-        const b = t.getBBox();
-        const over = Math.max(b.x + b.width - (box.x + box.width - 6), box.x + 6 - b.x);
-        if (over <= 0) return;
-        const room = b.width - over * (t.getAttribute("text-anchor") === "middle" ? 2 : 1);
-        t.style.fontSize = Math.max(parseFloat(getComputedStyle(t).fontSize) * room / b.width, 7) + "px";
-      });
-    });
-  }
-  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(fitDiagramText);
-
   // Mark the current step in the rail
   const railLinks = Array.from(document.querySelectorAll('.rail a[href^="#"]'));
   const targets = railLinks.map(a => document.getElementById(a.getAttribute("href").slice(1))).filter(Boolean);
@@ -379,8 +320,7 @@ SHARED_JS = r"""
         '<span class="ai-d">' + (n.dataset.tip || "") + '</span>';
     }
     nodes.forEach(n => {
-      n.addEventListener("mouseenter", () => show(n));
-      n.addEventListener("click", () => show(n));
+      ["mouseenter", "click", "focus"].forEach(e => n.addEventListener(e, () => show(n)));
     });
   });
 
@@ -730,17 +670,10 @@ def inline_code(label: str, code_text: str, lang_hint: str = "CLI / YAML") -> st
     )
 
 
-def arch_diagram(title: str, svg_markup: str, default_title: str, default_sub: str, default_tip: str) -> str:
-    return (
-        f'<div class="arch-card">\n'
-        f'  <div class="arch-head"><h4>{hlib.escape(title)}</h4>'
-        f'<span class="arch-hint">Click or hover a node</span></div>\n'
-        f'  <div class="arch-svg-wrap">{svg_markup}</div>\n'
-        f'  <div class="arch-inspector"><span class="ai-t">{hlib.escape(default_title)}</span>'
-        f'<span class="ai-s">{hlib.escape(default_sub)}</span>'
-        f'<span class="ai-d">{hlib.escape(default_tip)}</span></div>\n'
-        f'</div>'
-    )
+def slide(path: Path) -> str:
+    """A diagram in the style of our slides, drawn from a YAML file. Rules: wiki/pages/diagram-style.md"""
+    logo = data_uri("logos/red-hat-logo-black-64h.png", "image/png")
+    return Diagram(path, GUIDE_DIR.parent / "wiki/assets/icons", data_uri_file).html(logo)
 
 
 def _make_fold_tag(soup: BeautifulSoup, title: str, kind: str, hint: str, nodes: list[Tag]) -> Tag:
@@ -773,7 +706,6 @@ def _compact_sections(sections_html: str) -> str:
 
     Rules (guaranteeing zero nested <details> and zero open-by-default <details>):
     - Drop duplicate .map-grid blocks (left rail already navigates every step).
-    - Shorten verbose .arch-hint text.
     - Convert standalone open .code blocks (outside #opPicker and outside <details>)
       into collapsed details.fold.code-fold drawers with 1-click Copy in the summary bar.
     - Collapse troubleshooting filter bars + #tTable into one <details class="fold warn">.
@@ -795,10 +727,6 @@ def _compact_sections(sections_html: str) -> str:
     # 1. Remove redundant .map-grid (left rail already lists all steps)
     for mg in soup.select(".map-grid"):
         mg.decompose()
-
-    # 2. Shorten verbose diagram hint text
-    for hint in soup.select(".arch-hint"):
-        hint.string = "Click or hover a node"
 
     # 3. Convert standalone open .code blocks into collapsed code-fold drawers
     for code_div in list(soup.select("div.code")):
@@ -978,7 +906,7 @@ def render_subguide(
         for sid, num, lbl in rail_items
     )
 
-    sections_html = deck_svgs(_compact_sections(sections_html) if compact else sections_html)
+    sections_html = _compact_sections(sections_html) if compact else sections_html
 
     registry = load_registry()
     module = next(m for m in registry["modules"] if m["id"] == module_id)

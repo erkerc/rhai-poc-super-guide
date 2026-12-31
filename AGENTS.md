@@ -136,6 +136,8 @@ make check                      # must pass before you ask for a review
 
 Search with `python3 tools/assets.py find <word>`. Use the files as they are; never redraw or recolor a logo. The rules are in [brand assets](wiki/pages/brand-assets.md).
 
+Diagrams look like our slides. Write a YAML file, and the build draws it: [diagram style](wiki/pages/diagram-style.md). Never draw an SVG by hand. After a step with tool calls, show the trace.
+
 ## Writing
 
 Write for a solution architect who is preparing a demo. Use US spelling, short sentences and direct instructions. Skip marketing words. Every number needs a source.

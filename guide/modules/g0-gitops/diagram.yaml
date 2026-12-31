@@ -1,0 +1,27 @@
+tag: GitOps
+title: One source, one command for each part
+kicker: The packages are copies of the files that the modules test
+height: 520
+nodes:
+  - {id: v, at: [0, 0, 340, 128], num: 1, title: Choose, sub: versions.env and an overlay, tip: "versions.env sets channels and options. Overlays: minimal, with GPU, or your own."}
+  - {id: s, at: [430, 0, 340, 128], num: 2, title: Install, sub: apply-idempotent.sh, small: 21, tip: "Installs the operators in four waves. It skips what is there already."}
+  - {id: c, at: [860, 0, 340, 128], kind: dark, num: 3, title: Check, sub: verify-deps.sh, tip: "Stops when an operator isn't ready."}
+  - {id: p, at: [1290, 0, 374, 128], kind: red, num: 4, title: Add the parts, sub: oc or Argo CD, tip: "One package after the other. Secrets must exist first; none is in Git."}
+  - id: k
+    at: [0, 196, 1664, 200]
+    kind: card
+    title: Packages in gitops/submodules
+    cols: 5
+    rows:
+      - {text: 00 Projects, tip: "Projects and the small databases."}
+      - {text: 01 MaaS, tip: "Gateway, database and policies."}
+      - {text: 02 Qwen, tip: "Download and serving on one L40S."}
+      - {text: 03 MCP and 04 Agents, tip: "MCP servers, the gateway, OGX and guardrails."}
+      - {text: "05 to 08", tip: "MLflow and registry, EvalHub, workbench, external models."}
+  - {id: g, at: [0, 432, 1664, 80], kind: lav, icon: software-and-technologies/code, title: "guide/manifests is the source. make gitops copies the files, and make check compares them.", size: 26, tip: "Edit a file in guide/manifests, never the copy."}
+lines:
+  - {from: v, to: s, color: red, dot: true}
+  - {from: s, to: c, color: red, dot: true}
+  - {from: c, to: p, color: red, dot: true}
+  - {from: p, to: k}
+  - {from: g, to: k, side: bt}

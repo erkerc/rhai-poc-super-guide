@@ -14,7 +14,7 @@ Enter your nodes' real `nvidia.com/gpu.product` values. Step 1 shows how to read
 
 <!-- variables -->
 
-<!-- diagram: diagram.svg | From GPU settings to a hardware profile | Select a box | You set a ClusterPolicy value and a node label. The operator does the rest, and OpenShift AI publishes the result. -->
+<!-- diagram: diagram.yaml -->
 
 H100, H200 and B300 support both sharing mechanisms. They solve different problems, and you can stack them: MIG first, then time-slice each MIG instance.
 

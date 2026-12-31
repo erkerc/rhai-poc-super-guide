@@ -4,7 +4,7 @@
 
 MLflow records what you tried: runs, metrics, files, traces and prompts. Model Registry records what you decided to keep. Both work in the `llm` project: MLflow gives every OpenShift project its own workspace, and the registry lets the service accounts of `llm` in.
 
-<!-- diagram: diagram.svg | MLflow and Model Registry | Select a box | Every request carries an OpenShift token. MLflow and the registry check it against the project. -->
+<!-- diagram: diagram.yaml -->
 
 | Component | Version in 3.6.0 | Where it runs |
 | --- | --- | --- |

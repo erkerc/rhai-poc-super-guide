@@ -1,0 +1,28 @@
+tag: GPU
+title: More than one replica
+kicker: The llm-d scheduler sends each request to the replica that can answer it first
+height: 560
+nodes:
+  - {id: c, at: [0, 126, 300, 128], icon: software-and-technologies/app, title: Requests, sub: With a MaaS key, tip: "Clients use the same address and model name for one replica and for ten."}
+  - {id: g, at: [390, 126, 300, 128], icon: products/red-hat-connectivity-link, title: Gateway, sub: "Key and limit", tip: "maas-default-gateway checks the key and the token limit, then asks the scheduler."}
+  - id: s
+    at: [790, 0, 420, 380]
+    kind: dark
+    icon: software-and-technologies/orchestration
+    title: llm-d scheduler
+    rows:
+      - {icon: hardware/ddr-memory, text: "Who has this prompt in the cache?", tip: "A replica that already read the same beginning of the prompt answers much faster. This needs prefix caching in vLLM."}
+      - {icon: objects/hourglass, text: "Who has the shortest queue?", tip: "The scheduler reads the queue and the cache use of each replica."}
+  - {id: r1, at: [1310, 0, 354, 112], kind: red, icon: hardware/gpu, title: Replica 1, sub: vLLM on one L40S, tip: "Qwen3.8 27B INT4."}
+  - {id: r2, at: [1310, 134, 354, 112], kind: red, icon: hardware/gpu, title: Replica 2, sub: vLLM on one L40S, tip: "The same model from the same volume. With two replicas, an update doesn't stop the service."}
+  - {id: pd, at: [1310, 268, 354, 112], kind: ghost, title: Prefill and decode, sub: Split over RDMA, tip: "For large models: some pods read the prompt, others write the answer. It needs a fast network between the GPUs. We didn't run it."}
+  - {id: v, at: [790, 420, 874, 84], kind: card, icon: hardware/storage, title: One CephFS volume with the model for all replicas, tip: "The model is downloaded once and mounted read-only."}
+lines:
+  - {from: c, to: g, color: red, dot: true}
+  - {from: g, to: s, color: red, dot: true}
+  - {from: s, to: r1, color: red, dot: true}
+  - {from: s, to: r2, color: red, dot: true}
+  - {from: s, to: pd}
+chips:
+  - ga: Distributed inference with llm-d
+  - "no": Prefill and decode

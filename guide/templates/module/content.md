@@ -6,7 +6,7 @@ One short paragraph. Say what works at the end and how long it takes.
 
 <!-- variables -->
 
-<!-- diagram: diagram.svg | What runs where | Select a box | One sentence that explains the picture. -->
+<!-- diagram: diagram.yaml -->
 
 > [!WARNING] Not run on a cluster yet
 > Remove this note when `module.json` says `verified`.

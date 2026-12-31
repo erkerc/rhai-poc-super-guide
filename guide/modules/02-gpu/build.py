@@ -14,6 +14,8 @@ sys.path.insert(0, str(GUIDE_DIR / "theme"))
 
 import poc_theme as pt  # noqa: E402
 
+HERE = Path(__file__).resolve().parent
+
 OUT_PATH = pt.SITE_DIR / "guides/gpu-management-runbook.html"
 
 
@@ -43,245 +45,6 @@ def sec_head(ico_placeholder: str, kicker: str, title: str, step_id: str | None 
         f'{check}'
         f'</div>'
     )
-
-
-# ---------------------------------------------------------------------------
-# Interactive SVG Diagram 1: GPU Platform Stack on OpenShift AI 3.6
-# ---------------------------------------------------------------------------
-SVG_PLATFORM_STACK = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 340" role="img" aria-label="GPU Platform Stack on OpenShift AI 3.6">
-  <defs>
-    <marker id="arr-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 1 L9 5 L0 9 z" fill="#4d4d4f"/>
-    </marker>
-    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 1 L9 5 L0 9 z" fill="#ee0000"/>
-    </marker>
-  </defs>
-
-  <!-- Subtle column lane headers -->
-  <text x="104" y="14" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#666666">1 · GPU INFRASTRUCTURE</text>
-  <text x="330" y="14" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#666666">2 · SCHEDULING &amp; QUOTA</text>
-  <text x="566" y="14" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#666666">3 · AI WORKLOADS</text>
-  <text x="804" y="14" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#666666">4 · SHARED MODEL CACHE</text>
-
-  <!-- Connectors -->
-  <line x1="104" y1="112" x2="104" y2="136" stroke="#4d4d4f" stroke-width="1.6" marker-end="url(#arr-dark)"/>
-  <line x1="192" y1="68" x2="230" y2="68" stroke="#ee0000" stroke-width="1.8" marker-end="url(#arr-red)"/>
-  <line x1="192" y1="184" x2="230" y2="184" stroke="#4d4d4f" stroke-width="1.6" marker-end="url(#arr-dark)"/>
-  <line x1="330" y1="112" x2="330" y2="136" stroke="#8a8a8a" stroke-width="1.4" stroke-dasharray="4 3"/>
-  <line x1="428" y1="68" x2="466" y2="68" stroke="#ee0000" stroke-width="1.8" marker-end="url(#arr-red)"/>
-  <line x1="428" y1="184" x2="466" y2="184" stroke="#4d4d4f" stroke-width="1.6" marker-end="url(#arr-dark)"/>
-  <line x1="804" y1="138" x2="804" y2="114" stroke="#0066cc" stroke-width="1.6" marker-end="url(#arr-dark)"/>
-  <line x1="704" y1="68" x2="666" y2="68" stroke="#ee0000" stroke-width="1.8" marker-end="url(#arr-red)"/>
-
-  <!-- Telemetry downward connectors -->
-  <line x1="104" y1="228" x2="104" y2="262" stroke="#4d4d4f" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-dark)"/>
-  <line x1="566" y1="228" x2="566" y2="262" stroke="#4d4d4f" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-dark)"/>
-  <line x1="292" y1="293" x2="322" y2="293" stroke="#4d4d4f" stroke-width="1.6" marker-end="url(#arr-dark)"/>
-  <line x1="600" y1="293" x2="630" y2="293" stroke="#ee0000" stroke-width="1.8" marker-end="url(#arr-red)"/>
-
-  <!-- Node 1A: NFD + GPU Operator -->
-  <g class="arch-node" data-title="NFD + NVIDIA GPU Operator" data-sub="ClusterPolicy · KMM · CDI · GFD" data-tip="Discovers PCI GPU hardware via NodeFeatureDiscovery, installs drivers via KMM/Driver DaemonSet, and exposes allocatable nvidia.com/gpu devices plus nvidia.com/gpu.product labels.">
-    <rect x="16" y="24" width="176" height="88" rx="6" fill="#ffffff" stroke="#151515" stroke-width="1.6"/>
-    <rect x="16" y="24" width="176" height="22" rx="6" fill="#151515"/>
-    <text x="104" y="39" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">NFD + GPU Operator</text>
-    <text x="104" y="66" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">ClusterPolicy (v1)</text>
-    <text x="104" y="86" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="10" fill="#4d4d4f">nvidia.com/gpu · CDI</text>
-    <text x="104" y="102" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#666666">Dedicated / Time-Slice / MIG</text>
-  </g>
-
-  <!-- Node 1B: Isolated GPU Nodes -->
-  <g class="arch-node" data-title="Isolated GPU Worker Nodes" data-sub="Tainted MachineSet · g6e / H100" data-tip="GPU nodes carry nvidia.com/gpu=present:NoSchedule taints (applied live and persisted on the MachineSet) so CPU-only system and user pods cannot land on GPU capacity.">
-    <rect x="16" y="140" width="176" height="88" rx="6" fill="#ffffff" stroke="#4d4d4f" stroke-width="1.4"/>
-    <rect x="16" y="140" width="176" height="22" rx="6" fill="#4d4d4f"/>
-    <text x="104" y="155" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">Isolated GPU Nodes</text>
-    <text x="104" y="182" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">L40S 48GB / H100</text>
-    <text x="104" y="201" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="10" fill="#4d4d4f">NoSchedule Taint</text>
-    <text x="104" y="217" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#666666">MachineSet Persistent</text>
-  </g>
-
-  <!-- Node 2A: HardwareProfiles -->
-  <g class="arch-node" data-title="HardwareProfiles (OpenShift AI 3.6 GA)" data-sub="infrastructure.opendatahub.io/v1" data-tip="Replaces deprecated AcceleratorProfile. Defines CPU, Memory, and nvidia.com/gpu bounds plus either direct Node scheduling (nodeSelector + toleration) or Kueue LocalQueue routing.">
-    <rect x="232" y="24" width="196" height="88" rx="6" fill="#fff5f5" stroke="#ee0000" stroke-width="1.8"/>
-    <rect x="232" y="24" width="196" height="22" rx="6" fill="#ee0000"/>
-    <text x="330" y="39" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">HardwareProfiles (v1)</text>
-    <text x="330" y="66" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">nvidia-gpu-l40s-48gb</text>
-    <text x="330" y="86" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="10" fill="#a60000">g6e.2xlarge · 1 GPU</text>
-    <text x="330" y="102" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">Toleration: Exists</text>
-  </g>
-
-  <!-- Node 2B: RHBoK Kueue -->
-  <g class="arch-node" data-title="Red Hat build of Kueue (RHBoK)" data-sub="DSC Unmanaged · autoCreateQueues: false" data-tip="Enforces multi-tenant GPU quotas via ResourceFlavor -> ClusterQueue -> LocalQueue. Workbench ClusterQueues must be non-preemptive; namespaces opt in via kueue.openshift.io/managed=true.">
-    <rect x="232" y="140" width="196" height="88" rx="6" fill="#ffffff" stroke="#0066cc" stroke-width="1.5"/>
-    <rect x="232" y="140" width="196" height="22" rx="6" fill="#0066cc"/>
-    <text x="330" y="155" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">RHBoK / Kueue Queues</text>
-    <text x="330" y="182" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">Flavor -&gt; CQ -&gt; LQ</text>
-    <text x="330" y="201" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="10" fill="#0066cc">Fair Share &amp; Quotas</text>
-    <text x="330" y="217" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">Non-Preemptive WB</text>
-  </g>
-
-  <!-- Node 3A: vLLM / llm-d Serving -->
-  <g class="arch-node" data-title="vLLM &amp; llm-d Model Serving" data-sub="LLMInferenceService (KServe)" data-tip="Serves quantized LLMs (FP8 / INT4) using vLLM containers with prefix-cache-aware Endpoint Picker routing. Mounts weights directly from RWX CephFS for instant restarts and multi-replica scale-out.">
-    <rect x="468" y="24" width="196" height="88" rx="6" fill="#ffffff" stroke="#151515" stroke-width="1.6"/>
-    <rect x="468" y="24" width="196" height="22" rx="6" fill="#151515"/>
-    <text x="566" y="39" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">vLLM &amp; llm-d Serving</text>
-    <text x="566" y="66" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">LLMInferenceService</text>
-    <text x="566" y="86" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="10" fill="#4d4d4f">vLLM + EPP Scheduler</text>
-    <text x="566" y="102" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#666666">Single or P/D Disagg</text>
-  </g>
-
-  <!-- Node 3B: Workbenches & Jobs -->
-  <g class="arch-node" data-title="GPU Workbenches &amp; Batch Jobs" data-sub="Notebook · BatchJob · RayJob" data-tip="Interactive Jupyter/VS Code workbenches and queued batch training/eval jobs consume HardwareProfiles and Kueue LocalQueues while inheriting GPU node tolerations automatically.">
-    <rect x="468" y="140" width="196" height="88" rx="6" fill="#ffffff" stroke="#4d4d4f" stroke-width="1.4"/>
-    <rect x="468" y="140" width="196" height="22" rx="6" fill="#4d4d4f"/>
-    <text x="566" y="155" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">Workbenches &amp; Jobs</text>
-    <text x="566" y="182" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">Notebooks &amp; Training</text>
-    <text x="566" y="201" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="10" fill="#4d4d4f">kueue.x-k8s.io/queue</text>
-    <text x="566" y="217" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#666666">Gateway Path Routed</text>
-  </g>
-
-  <!-- Node 4A: RWX CephFS Model Cache -->
-  <g class="arch-node" data-title="RWX CephFS Model Cache PVC" data-sub="ocs-storagecluster-cephfs · ReadWriteMany" data-tip="Shared ReadWriteMany PVC stores pre-downloaded HuggingFace safetensors once. Multiple vLLM replicas mount pvc://qwen3-8-27b-int4-pvc concurrently with zero redundant downloads.">
-    <rect x="704" y="24" width="200" height="88" rx="6" fill="#edf7e9" stroke="#3e8635" stroke-width="1.6"/>
-    <rect x="704" y="24" width="200" height="22" rx="6" fill="#3e8635"/>
-    <text x="804" y="39" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">RWX CephFS Cache</text>
-    <text x="804" y="66" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">qwen3-8-27b-int4-pvc</text>
-    <text x="804" y="86" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="10" fill="#2e6b24">pvc:// Zero-Redownload</text>
-    <text x="804" y="102" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">Multi-Replica Mount</text>
-  </g>
-
-  <!-- Node 4B: HF Pre-Download Job -->
-  <g class="arch-node" data-title="UBI9 HuggingFace Pre-Download Job" data-sub="ubi9/python-311 · snapshot_download" data-tip="One-shot Kubernetes Job pulls quantized checkpoints (e.g., RedHatAI/Qwen3.8-27B-INT4) into the RWX CephFS PVC ahead of serving rollout, decoupling network egress from GPU startup.">
-    <rect x="704" y="140" width="200" height="88" rx="6" fill="#ffffff" stroke="#3e8635" stroke-width="1.4"/>
-    <rect x="704" y="140" width="200" height="22" rx="6" fill="#4d4d4f"/>
-    <text x="804" y="155" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">Model Staging Job</text>
-    <text x="804" y="182" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">Qwen3.8-27B-INT4</text>
-    <text x="804" y="201" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="10" fill="#4d4d4f">UBI9 Python + hf_hub</text>
-    <text x="804" y="217" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#666666">CPU-Only Init Fetch</text>
-  </g>
-
-  <!-- Bottom Observability Row -->
-  <g class="arch-node" data-title="NVIDIA DCGM Exporter" data-sub="nvidia-gpu-operator DaemonSet" data-tip="Exports per-GPU SM utilization, framebuffer VRAM usage, temperature, power, and XID/ECC error counters on :9400/metrics for OpenShift User Workload Monitoring.">
-    <rect x="16" y="264" width="276" height="60" rx="6" fill="#f2f2f2" stroke="#4d4d4f" stroke-width="1.4"/>
-    <text x="154" y="287" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">DCGM Exporter DaemonSet</text>
-    <text x="154" y="307" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="10" fill="#4d4d4f">DCGM_FI_DEV_GPU_UTIL · FB_USED</text>
-  </g>
-
-  <g class="arch-node" data-title="OpenShift Monitoring &amp; Prometheus" data-sub="PodMonitor · Alertmanager" data-tip="Scrapes DCGM GPU metrics, vLLM KV-cache utilization (vllm:kv_cache_usage_perc), and Kueue queue depth metrics into unified PromQL dashboards and alerts.">
-    <rect x="324" y="264" width="276" height="60" rx="6" fill="#f2f2f2" stroke="#4d4d4f" stroke-width="1.4"/>
-    <text x="462" y="287" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">Prometheus &amp; PodMonitors</text>
-    <text x="462" y="307" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="10" fill="#4d4d4f">vLLM KV Cache · Queue Depth</text>
-  </g>
-
-  <g class="arch-node" data-title="OpenShift AI 3.6 GPUaaS &amp; Observability UI" data-sub="OdhDashboardConfig gpuaas: true" data-tip="Built-in OpenShift AI 3.6 GPUaaS Infrastructure &amp; Observe/Monitor dashboards surface fleet capacity, per-project GPU allocation, and serving latency SLAs.">
-    <rect x="632" y="264" width="272" height="60" rx="6" fill="#151515" stroke="#ee0000" stroke-width="1.6"/>
-    <text x="768" y="287" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#ffffff">GPUaaS Infrastructure UI</text>
-    <text x="768" y="307" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="10" fill="#f56e6e">Fleet Capacity · SLA Telemetry</text>
-  </g>
-</svg>"""
-
-
-# ---------------------------------------------------------------------------
-# Interactive SVG Diagram 2: Multi-Node / High-Throughput llm-d Serving Path
-# ---------------------------------------------------------------------------
-SVG_LLMD_PATH = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 350" role="img" aria-label="llm-d Multi-Node and Disaggregated Serving Path">
-  <defs>
-    <marker id="arr2-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 1 L9 5 L0 9 z" fill="#4d4d4f"/>
-    </marker>
-    <marker id="arr2-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 1 L9 5 L0 9 z" fill="#ee0000"/>
-    </marker>
-    <marker id="arr2-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 1 L9 5 L0 9 z" fill="#3e8635"/>
-    </marker>
-  </defs>
-
-  <!-- Main Request Path Arrows -->
-  <line x1="162" y1="138" x2="194" y2="138" stroke="#4d4d4f" stroke-width="1.8" marker-end="url(#arr2-dark)"/>
-  <line x1="364" y1="138" x2="396" y2="138" stroke="#ee0000" stroke-width="2.0" marker-end="url(#arr2-red)"/>
-
-  <!-- EPP Split to Prefill and Decode -->
-  <polyline points="592,102 614,102 614,72 634,72" fill="none" stroke="#ee0000" stroke-width="1.8" marker-end="url(#arr2-red)"/>
-  <polyline points="592,174 614,174 614,208 634,208" fill="none" stroke="#0066cc" stroke-width="1.8" marker-end="url(#arr2-dark)"/>
-
-  <!-- RDMA NIXL KV Transfer between Prefill and Decode -->
-  <line x1="770" y1="122" x2="770" y2="154" stroke="#ee0000" stroke-width="2.2" marker-end="url(#arr2-red)"/>
-  <rect x="658" y="128" width="224" height="20" rx="10" fill="#fcebeb" stroke="#ee0000" stroke-width="1"/>
-  <text x="770" y="141" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" font-weight="700" fill="#a60000">NIXL KV Transfer (RDMA / RoCE v2)</text>
-
-  <!-- Storage mount arrow up into Workers -->
-  <line x1="770" y1="286" x2="770" y2="262" stroke="#3e8635" stroke-width="1.8" marker-end="url(#arr2-green)"/>
-  <line x1="200" y1="286" x2="200" y2="196" stroke="#8a8a8a" stroke-width="1.3" stroke-dasharray="4 3"/>
-
-  <!-- Box 1: Client / MaaS -->
-  <g class="arch-node" data-title="Client / MaaS Consumer" data-sub="OpenAI-Compatible API" data-tip="Applications, agents, or MaaS tier consumers send /v1/chat/completions requests with Bearer tokens and optional InferenceObjective priority metadata.">
-    <rect x="16" y="84" width="146" height="108" rx="6" fill="#ffffff" stroke="#4d4d4f" stroke-width="1.5"/>
-    <rect x="16" y="84" width="146" height="22" rx="6" fill="#4d4d4f"/>
-    <text x="89" y="99" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">Client / MaaS</text>
-    <text x="89" y="130" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">Inference Request</text>
-    <text x="89" y="150" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="10" fill="#4d4d4f">/v1/chat/completions</text>
-    <text x="89" y="170" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#666666">Bearer Auth + SLA</text>
-  </g>
-
-  <!-- Box 2: Inference Gateway -->
-  <g class="arch-node" data-title="OpenShift Inference Gateway" data-sub="Gateway API · openshift-ai-inference" data-tip="Kubernetes Gateway (Envoy proxy) in openshift-ingress terminates TLS, applies Kuadrant/Authorino AuthPolicy and RateLimitPolicy, and delegates backend selection to the EPP.">
-    <rect x="196" y="84" width="168" height="108" rx="6" fill="#ffffff" stroke="#151515" stroke-width="1.6"/>
-    <rect x="196" y="84" width="168" height="22" rx="6" fill="#151515"/>
-    <text x="280" y="99" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">Inference Gateway</text>
-    <text x="280" y="130" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">Envoy + HTTPRoute</text>
-    <text x="280" y="150" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="10" fill="#4d4d4f">openshift-ingress</text>
-    <text x="280" y="170" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#666666">Kuadrant Auth / RL</text>
-  </g>
-
-  <!-- Box 3: llm-d EPP Scheduler -->
-  <g class="arch-node" data-title="llm-d Endpoint Picker (EPP)" data-sub="EndpointPickerConfig (llm-d.ai/v1)" data-tip="Two-layer orchestrator: (1) Flow Control enforces priority queues and saturation shedding; (2) Scheduling keeps replicas that hold the cached prompt start, then picks the one with the fewest tokens in progress.">
-    <rect x="398" y="54" width="194" height="168" rx="6" fill="#151515" stroke="#ee0000" stroke-width="2"/>
-    <rect x="398" y="54" width="194" height="24" rx="6" fill="#ee0000"/>
-    <text x="495" y="70" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="11" font-weight="700" fill="#ffffff">llm-d Endpoint Picker</text>
-    <text x="495" y="102" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12.5" font-weight="700" fill="#ffffff">Flow Control Layer</text>
-    <text x="495" y="120" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#c7c7c7">Priority · Saturation</text>
-    <line x1="416" y1="134" x2="574" y2="134" stroke="#3a3a3a" stroke-width="1"/>
-    <text x="495" y="156" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12.5" font-weight="700" fill="#ffffff">Cache-Aware Routing</text>
-    <text x="495" y="176" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#f56e6e">cached prefix filter</text>
-    <text x="495" y="194" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#c7c7c7">token load scorer</text>
-    <text x="495" y="210" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#c7c7c7">prefill / decode filters</text>
-  </g>
-
-  <!-- Box 4A: Prefill Workers -->
-  <g class="arch-node" data-title="Prefill vLLM Workers (Compute-Bound)" data-sub="spec.prefill · Isolated GPU Nodes" data-tip="Dedicated pods process long prompt contexts (RAG / agent histories) without stalling active token generation. The scheduler uses prefill-filter, prefix-cache-affinity-filter and token-load-scorer.">
-    <rect x="636" y="20" width="268" height="102" rx="6" fill="#fff5f5" stroke="#ee0000" stroke-width="1.6"/>
-    <rect x="636" y="20" width="268" height="22" rx="6" fill="#ee0000"/>
-    <text x="770" y="35" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">Prefill vLLM Workers</text>
-    <text x="770" y="64" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">Prompt Processing (TTFT)</text>
-    <text x="770" y="84" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="10" fill="#a60000">Compute-Bound · minReplicas: 2+</text>
-    <text x="770" y="104" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">Tainted GPU Nodes · NixlConnector</text>
-  </g>
-
-  <!-- Box 4B: Decode Workers -->
-  <g class="arch-node" data-title="Decode vLLM Workers (Memory-Bound)" data-sub="spec.resources · Isolated GPU Nodes" data-tip="Generates output tokens smoothly (low ITL / TPOT) using transferred KV caches. The scheduler uses decode-filter and active-request-scorer.">
-    <rect x="636" y="156" width="268" height="104" rx="6" fill="#e8f2fc" stroke="#0066cc" stroke-width="1.6"/>
-    <rect x="636" y="156" width="268" height="22" rx="6" fill="#0066cc"/>
-    <text x="770" y="171" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">Decode vLLM Workers</text>
-    <text x="770" y="200" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">Token Generation (ITL / TPOT)</text>
-    <text x="770" y="220" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="10" fill="#0066cc">Memory-Bound · active-req scorer</text>
-    <text x="770" y="240" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">Tainted GPU Nodes · High HBM BW</text>
-  </g>
-
-  <!-- Bottom Box 5A: Control Plane Admission -->
-  <g class="arch-node" data-title="LeaderWorkerSet &amp; Kueue Control Plane" data-sub="Multi-Node (&gt;8 GPUs) · Quota Admission" data-tip="LeaderWorkerSet Operator is required only when a single model server spans more than 8 accelerators across nodes (multi-node TP/PP/DP or WideEP). Kueue governs cluster-wide GPU quotas.">
-    <rect x="16" y="286" width="348" height="50" rx="6" fill="#f2f2f2" stroke="#4d4d4f" stroke-width="1.4"/>
-    <text x="190" y="307" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="11.5" font-weight="700" fill="#151515">LeaderWorkerSet &amp; Kueue Control</text>
-    <text x="190" y="325" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">Multi-Node (&gt;8 GPUs) · Quota Gate</text>
-  </g>
-
-  <!-- Bottom Box 5B: Shared RWX Weights -->
-  <g class="arch-node" data-title="Shared RWX CephFS Model Storage" data-sub="pvc://qwen3-8-27b-int4-pvc · ReadWriteMany" data-tip="All prefill and decode vLLM pods mount the same ReadWriteMany CephFS volume simultaneously, eliminating gigabyte re-downloads on replica scale-out or pod eviction.">
-    <rect x="398" y="286" width="506" height="50" rx="6" fill="#edf7e9" stroke="#3e8635" stroke-width="1.6"/>
-    <text x="651" y="307" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="11.5" font-weight="700" fill="#2e6b24">Shared RWX CephFS Model Cache (pvc://qwen3-8-27b-int4-pvc)</text>
-    <text x="651" y="325" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">Concurrent Read-Only Weight Mount Across All Prefill &amp; Decode Replicas</text>
-  </g>
-</svg>"""
 
 
 # ---------------------------------------------------------------------------
@@ -596,6 +359,21 @@ spec:
               memory: 4Gi
               nvidia.com/gpu: "1" """
 
+CMD_TWO_REPLICAS = """oc get nodes -l nvidia.com/gpu.present=true          # two nodes, each with a free GPU
+oc diff -f manifests/qwen38-ha.yaml
+oc apply -f manifests/qwen38-ha.yaml
+oc -n llm get pods -l app.kubernetes.io/name=qwen3-8-27b-int4 -o wide -w"""
+
+TWO_REPLICAS_NOTE = """<p>Add a second GPU node, then replace the service with the version for two replicas. The model name, the subscription and the keys stay the same. The old pod answers until a new one is ready.</p>
+<div class="tw"><table><thead><tr><th>Through MaaS, 400 output tokens, no draft model</th><th>One replica</th><th>Two replicas</th></tr></thead><tbody>
+<tr><td>1 request</td><td>43 tokens/s</td><td>43 tokens/s</td></tr>
+<tr><td>16 parallel</td><td>519 tokens/s</td><td>516 tokens/s</td></tr>
+<tr><td>32 parallel, unrelated prompts</td><td>–</td><td><strong>990 tokens/s</strong>, 16 requests on each GPU</td></tr>
+<tr><td>32 parallel, prompts with the same start</td><td>–</td><td>554 tokens/s, most requests on one GPU</td></tr>
+</tbody></table></div>
+<div class="mini-note info"><h5>When the second GPU helps</h5>
+It adds room, not speed for one user. Each replica takes 16 requests at a time, so one is enough for 16 parallel requests. The scheduler also prefers the replica that knows the start of a prompt. That saves time for agents with a long system prompt, but a load test that repeats one sentence shows little gain. One run each on December 31, 2026.</div>"""
+
 YAML_LLMD_EPP = (GUIDE_DIR / "manifests/qwen38-ha.yaml").read_text().rstrip()
 
 YAML_LLMD_PD = (GUIDE_DIR / "manifests/llmd-prefill-decode.yaml").read_text().rstrip()
@@ -686,13 +464,7 @@ def build_sections() -> str:
     <a class="map-tile" href="#step8"><span class="mn">08</span><span>DCGM &amp; GPUaaS Telemetry</span></a>
   </div>
 
-  {pt.arch_diagram(
-      "Architecture 01 · End-to-End GPU Platform Stack (OpenShift AI 3.6)",
-      SVG_PLATFORM_STACK,
-      "End-to-End GPU Stack",
-      "OpenShift AI 3.6 · OCP 4.22",
-      "Hover or click any component box above to inspect CRDs, namespaces, and OpenShift AI 3.6 integration points.",
-  )}
+  {pt.slide(HERE / 'stack.yaml')}
 </section>
 """)
 
@@ -899,17 +671,14 @@ The topology selector in the dashboard is a Technology Preview. Set <code>llmdTe
   {sec_head("__ICO_STD_ORCHESTRATION__", "Step 07 · Distributed Serving", "Scale Beyond 1 GPU with Distributed Inference (llm-d)", "s7")}
   <p class="lede">Route requests to vLLM replicas through the inference gateway and endpoint picker.</p>
 
-  {pt.arch_diagram(
-      "Architecture 02 · llm-d Intelligent EPP Routing &amp; Prefill/Decode Disaggregation",
-      SVG_LLMD_PATH,
-      "llm-d Request &amp; KV-Cache Path",
-      "Gateway API · EPP · NIXL over RDMA",
-      "Hover or click any box to inspect Gateway routing, EPP Flow Control / KV-Cache scorers, and P/D disaggregation.",
-  )}
+  {pt.slide(HERE / 'llm-d.yaml')}
 
   {pt.inline_code("Verify LLMInferenceService &amp; Endpoint Picker (EPP) scheduler logs", CMD_LLMD_VERIFY)}
   {pt.fold_note("llm-d Deployment Topology Decision Matrix &amp; Feature Flags (OpenShift AI 3.6)", llmd_topology_notes, kind="info", hint="Expand topology matrix")}
   {pt.fold_code("Topology config for Qwen4-35B-A3B-NVFP4 (Blackwell 96GB)", YAML_LLMD_QWEN4_CONFIG, "YAML · Other cluster")}
+  {pt.inline_code("Use a second GPU: go to two replicas", CMD_TWO_REPLICAS)}
+  {pt.fold_note("One or two GPUs: what we measured", TWO_REPLICAS_NOTE, kind="info", hint="43 to 990 tokens/s")}
+  {pt.shot("infrastructure-two-gpus", "Infrastructure page: two of two accelerators in use", "<strong>Observe &amp;amp; monitor → Infrastructure</strong> with one replica on each GPU.")}
   {pt.fold_code("Two replicas with the default 3.6 routing", YAML_LLMD_EPP, "YAML")}
   {pt.fold_code("Autoscaling with KEDA: part to merge into the service", YAML_KEDA, "YAML · Part")}
   {pt.fold_code("Separate prefill and decode pods (needs RDMA)", YAML_LLMD_PD, "YAML")}
@@ -1181,7 +950,7 @@ def main() -> None:
             "<li><strong>Platform:</strong> OpenShift 4.22 and OpenShift AI 3.6.0.</li>"
             "<li><strong>GPU node:</strong> one AWS <code>g6e.2xlarge</code> with an NVIDIA L40S 48 GB.</li>"
             "<li><strong>Storage:</strong> ODF CephFS, storage class <code>ocs-storagecluster-cephfs</code>.</li>"
-            "<li><strong>Not run:</strong> two replicas, KEDA, Kueue, prefill and decode, and MIG. They need more GPUs or other GPU types.</li>"
+            "<li><strong>Not run:</strong> KEDA, Kueue, prefill and decode, and MIG. They need more GPUs or other GPU types.</li>"
             "</ul>"
         ),
         kind="ok",

@@ -10,7 +10,7 @@ The demo uses what the earlier modules built: Qwen from module 02 drives the cha
 | --- | --- | --- | --- |
 | 1 Ask | 2 min | A sentence becomes a workload: 45 active users, 0.45 requests/s peak | `get_use_case_defaults` `get_expected_rps` |
 | 2 Choose | 4 min | 1 GPU or 8, with latency, quality and cost. Then a full plan to review | `recommend_model` `plan_deployment` |
-| 3 Deploy | 4 min | A docs check that changes the setup, a yes, and a published model | `rhokp search` `check_maas_readiness` `deploy_maas_model` `get_maas_model` |
+| 3 Deploy | 4 min | A docs check that changes the setup, a yes, and a published model | `search` `check_maas_readiness` `deploy_maas_model` `get_maas_model` |
 | 4 Use | 3 min | A group, a token limit, and a coding tool writing code | MaaS dashboard, OpenCode |
 
 **Suggested order:** run acts 1 to 3 in the playground. Then show act 1 for a few seconds in a coding agent, to prove that the client doesn't matter. Finish act 4 in a coding tool.
@@ -20,7 +20,7 @@ The demo uses what the earlier modules built: Qwen from module 02 drives the cha
 
 ## What runs where {#arch kicker="Overview" icon="ICO_STD_ARCHITECT" nav="What runs where" num="–"}
 
-<!-- diagram: diagram.svg | What runs where | Select a box | Clients reach one MCP server. It may create models in one project, and it cannot change them, delete them or grant access. -->
+<!-- diagram: diagram.yaml -->
 
 ## Your values {#values kicker="Overview" icon="ICO_STD_GEAR" nav="Your values" num="–"}
 
@@ -38,8 +38,8 @@ oc whoami && oc whoami --show-server
 oc get datasciencecluster default-dsc -o jsonpath='{.spec.components.aigateway.modelsAsAService.managementState}{"\n"}'
 oc get gateway maas-default-gateway -n openshift-ingress
 oc get deploy maas-api -n redhat-ai-gateway-infra
-# Optional: Red Hat docs MCP server in the cluster, for the docs check in act 3
-oc get mcpservers rhokp -n mcp-server
+# Red Hat documentation server for the docs check in act 3 (module 03, step 11)
+oc get mcpserver redhat-docs -n mcp-server
 # The models that the demo reuses
 oc -n llm get llminferenceservice qwen3-8-27b-int4
 oc -n llm get externalmodel glm-5-3-flash
@@ -166,7 +166,7 @@ curl -sS "$MAAS_URL/v1/chat/completions" -H "Authorization: Bearer $MAAS_API_KEY
 
 ## Set up the playground {#p6 step kicker="Prepare · day before" icon="ICO_STD_AI_EXP" nav="Playground" num="P6"}
 
-Add these entries to the playground's MCP server list. The list is shared by the whole cluster; this adds keys and leaves the others alone. **Navigator** shows up in every project, but its network policy only lets the playground in `llm` use it.
+Add Navigator to the playground's MCP server list. The list is shared by the whole cluster; this adds one key and leaves the others alone. **Red-Hat-Docs** comes from module 03, step 11. **Navigator** shows up in every project, but its network policy only lets the playground in `llm` use it.
 
 ```bash
 cat > /tmp/mcp-patch.yaml <<'EOF'
@@ -174,15 +174,11 @@ data:
   Navigator: |
     {"url":"http://navigator.mcp-server.svc.cluster.local:8000/mcp","transport":"streamable-http",
      "description":"Navigator demo: planner and MaaS tools, creates models in llm only"}
-  Red-Hat-Docs: |
-    {"url":"http://rhokp.mcp-server.svc.cluster.local:8080/mcp","transport":"streamable-http",
-     "description":"Red Hat Offline Knowledge Portal search"}
 EOF
-# Leave out Red-Hat-Docs if rhokp does not run in the cluster
 oc patch configmap gen-ai-aa-mcp-servers -n redhat-ods-applications --type merge --patch-file /tmp/mcp-patch.yaml
 ```
 
-1.  Open **Gen AI studio**, select the project **llm**, and open the playground with Qwen.
+1.  Open **Gen AI studio**, select the project **llm**, and open the playground, and choose Qwen.
 2.  On the MCP panel, select **Navigator** and **Red-Hat-Docs**. Click the active-tools badge and keep only these:<br>`get_use_case_defaults` `get_expected_rps` `recommend_model` `plan_deployment` `check_maas_readiness` `deploy_maas_model` `get_maas_model` `search`
 3.  Paste the Navigator prompt below into the system instructions and save it.
 
@@ -390,6 +386,14 @@ We're building a private coding assistant for 300 developers at a bank. It write
 
 ![Playground: Qwen recommends the balanced option and names what you give up](../../../wiki/assets/screenshots/rhoai-3.6/navigator-choose.jpg "The answer of Qwen in the Playground.")
 
+The trace shows how the answer came about: one tool call to `recommend_model`, with the use case, the number of users and the GPU type that Qwen filled in.
+
+![Trace of the answer: tool list, model call, recommend_model, model call](../../../wiki/assets/screenshots/rhoai-3.6/navigator-trace.jpg "Trace of the second question, under Observe & monitor → Agent traces.")
+
+Select the session ID in the trace, then **View session**, to see the whole conversation.
+
+![Session with two turns](../../../wiki/assets/screenshots/rhoai-3.6/navigator-session.jpg "Acts 1 and 2 as one session.")
+
 Planner estimates from `rhoai-mcp` on December 29, 2026, with the model catalog of an OpenShift AI 3.6.0 cluster. Your catalog may differ. Cost is $4.50 per GPU-hour × 730 hours, from the planner's own price list. The scale behind the quality score isn't documented in the output.
 
 <details><summary>If someone asks: why Gemma, and not Qwen3.8 27B?</summary>
@@ -551,7 +555,7 @@ Checked on OpenShift AI 3.6.0 clusters on December 29, 30 and 31, 2026. On Decem
 | Call without a key | **Pass.** 401 |
 | The group and its token limit | **Not run.** They need a real user in the group |
 | Reset | **Pass** on December 30. Not repeated on the new cluster |
-| Docs search with `rhokp` | **Pass** on December 30. `rhokp` isn't on the new cluster |
+| Docs search with `Red-Hat-Docs` | **Pass** in the Playground. Laptop clients through the tunnel: not run on the new cluster |
 | Laptop tunnel and all laptop clients | **Not run.** Written from their documentation. The `rhoai-mcp` project lists Claude Code, Claude Desktop and Codex as verified clients |
 
 ## Sources {#sources kicker="Evidence" icon="ICO_STD_QUESTION" nav="Sources" num="–"}

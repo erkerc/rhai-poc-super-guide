@@ -1,0 +1,17 @@
+tag: GPU
+title: From the graphics card to a running model
+kicker: Each layer uses the one below it
+height: 620
+nodes:
+  - {id: l1, at: [0, 0, 1280, 130], kind: red, icon: software-and-technologies/deployed-model, title: Run, side: 300,
+     tags: [{text: Qwen on vLLM, span: 2, tip: "An LLMInferenceService starts vLLM pods. The llm-d scheduler spreads requests when you have more than one."}, {text: Workbenches, tip: "Notebooks can use a GPU too. Here they run on CPU, so Qwen keeps the card."}, {text: Training, tip: "Training jobs wait in a Kueue queue. We didn't run them here."}]}
+  - {id: l2, at: [0, 146, 1280, 130], kind: dark, icon: objects/control-panel, title: Choose, side: 300,
+     tags: [{text: Hardware profile, span: 2, tip: "A named choice in the dashboard: CPU, memory, one L40S, and the toleration for the GPU nodes."}, {text: Kueue quota, span: 2, tip: "Optional. Red Hat build of Kueue shares GPUs between teams."}]}
+  - {id: l3, at: [0, 292, 1280, 130], kind: lav, icon: components/operator, title: Enable, side: 300,
+     tags: [{text: NFD, tip: "Node Feature Discovery finds the GPU and labels the node."}, {text: GPU Operator, span: 2, tip: "Installs the driver, the container toolkit and the device plugin. Then the node offers nvidia.com/gpu."}, {text: DCGM, tip: "Exports GPU metrics to the dashboards."}]}
+  - {id: l4, at: [0, 438, 1280, 130], kind: card, icon: products/red-hat-openshift, title: OpenShift, side: 300,
+     tags: [{text: GPU nodes with an L40S, span: 2, tip: "g6e.2xlarge on AWS: one L40S with 48 GB. A taint keeps other pods away."}, {text: Taint and labels, span: 2, tip: "Set them in the MachineSet, so that new nodes get them too."}]}
+  - {id: st, at: [1320, 0, 344, 276], icon: hardware/storage, title: CephFS volume, sub: "The model is downloaded once. All replicas read it.",
+     tip: "ReadWriteMany storage from OpenShift Data Foundation. A Job downloads Qwen, then every replica mounts the volume read-only."}
+  - {id: ob, at: [1320, 292, 344, 276], icon: components/cluster-observability, title: Dashboards, sub: "GPU load, queue length and tokens per second",
+     tip: "Observe & monitor, Infrastructure and Metrics."}

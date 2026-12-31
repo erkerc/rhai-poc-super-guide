@@ -1,0 +1,24 @@
+tag: GPU sharing
+title: From one card to several users
+kicker: You set two values. The GPU Operator does the rest.
+height: 450
+nodes:
+  - {at: [0, 0, 1010, 180], kind: card, flat: true, title: ""}
+  - {at: [0, 204, 1010, 180], kind: lav, flat: true, title: ""}
+  - {id: a1, at: [220, 32, 330, 116], num: 1, title: Choose a profile, sub: Policy and node label, tip: "spec.mig.strategy in the ClusterPolicy and the label nvidia.com/mig.config on the node."}
+  - {id: a2, at: [650, 32, 330, 116], num: 2, title: Cut the card, sub: Own memory for each, tip: "The MIG Manager splits the GPU into isolated parts. Works on H100, H200 and B300, not on the L40S."}
+  - {id: b1, at: [220, 236, 330, 116], num: 1, title: Choose a number, sub: ConfigMap and label, tip: "spec.devicePlugin.config in the ClusterPolicy and the label nvidia.com/device-plugin.config."}
+  - {id: b2, at: [650, 236, 330, 116], num: 2, title: Take turns, sub: Shared memory, tip: "The device plugin offers the same GPU several times. One user can use up the memory of all."}
+  - {id: n, at: [1110, 102, 240, 180], kind: dark, title: The node offers more GPUs, size: 26, tip: "nvidia.com/gpu or names such as nvidia.com/mig-3g.71gb."}
+  - {id: h, at: [1430, 102, 234, 180], kind: red, title: Hardware profile, size: 26, sub: Pick it in the dashboard, tip: "The resource name and a node selector, or a Kueue queue."}
+lines:
+  - {from: a1, to: a2}
+  - {from: b1, to: b2}
+  - {from: a2, to: n, color: red, dot: true}
+  - {from: b2, to: n, color: red, dot: true}
+  - {from: n, to: h, color: red, dot: true}
+labels:
+  - {at: [28, 98], text: MIG, size: 30}
+  - {at: [28, 302], text: Time-slicing, size: 26}
+chips:
+  - "no": This module comes from documentation

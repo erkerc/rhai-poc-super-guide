@@ -45,6 +45,19 @@ Inferred, not confirmed by the vLLM team: the cache restores a wrong state. A hy
 
 One run each, inside the vLLM pod, without MaaS. Repeat it with your own prompts.
 
+## With two replicas
+
+`guide/manifests/qwen38-ha.yaml` uses caching without the draft model, because the llm-d scheduler prefers the replica that already holds the start of a prompt. Measured through MaaS on two L40S, 400 output tokens, one run each:
+
+| Load | One replica | Two replicas |
+| --- | --- | --- |
+| 16 parallel | 519 tokens/s | 516 tokens/s |
+| 32 parallel, unrelated prompts | not measured | 990 tokens/s, 16 requests on each replica |
+| 32 parallel, prompts with the same start | not measured | 554 tokens/s, most requests on one replica |
+| 48 parallel, prompts with the same start | not measured | 788 tokens/s |
+
+Load tests that repeat one prompt therefore hide the second GPU. Use unrelated prompts to measure capacity, and your real prompts to measure what users get.
+
 ## See also
 
 - [[configuring-speculative-decoding-and-multimodal-inferencing]]

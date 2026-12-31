@@ -8,12 +8,13 @@
   "href": "guides/mcp-management-runbook.html",
   "icon": "ICO_RH_CONNECTIVITY_LINK",
   "badgeType": "sku",
-  "status": "Three servers behind one gateway",
+  "status": "Tools and search behind one gateway",
   "statusClass": "v",
   "duration": "40–55 min",
   "summary": "Deploy MCP servers in one project, put them behind a gateway and check every tool call.",
   "capabilities": [
     "MCP servers and catalog",
+    "Red Hat documentation and web search",
     "MCP gateway and audit log",
     "Tool lists per client",
     "Guardrails for tool calls"
@@ -29,17 +30,23 @@
       "MCP Registry discovery in the playground"
     ],
     "dp": [
-      "Saved playground agents"
+      "Saved playground agents",
+      "MCP server of the Offline Knowledge Portal"
     ],
-    "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes"
+    "source": [
+      "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes",
+      "https://docs.redhat.com/en/documentation/red_hat_offline_knowledge_portal/1/integrate-rhokp_mcp_server_overview"
+    ]
   },
   "storageKey": "rh_ai_poc_v1_mcp",
-  "totalSteps": 10,
+  "totalSteps": 11,
   "clusterFiles": [
     "00-projects.yaml",
     "08-mcp-gateway.yaml",
     "07-mcp-server.yaml",
-    "13-mcp-guardrails.yaml"
+    "13-mcp-guardrails.yaml",
+    "17-search-mcp.yaml",
+    "17-search-mcp-catalog.yaml"
   ],
   "clusterCommands": "# Run from the guide folder, after modules 00, 01 and 02\noc apply -f manifests/08-mcp-gateway.yaml\noc -n mcp-system wait mcpgatewayextension/mcp-gateway-one --for=condition=Ready --timeout=5m\n\noc apply --server-side -f manifests/07-mcp-server.yaml\noc -n mcp-server wait mcpserverregistration --all --for=condition=Ready --timeout=10m\noc -n mcp-server get mcpserver,mcpserverregistration\n\n# Guardrails for every tool call\noc apply -f manifests/13-mcp-guardrails.yaml\noc -n mcp-system rollout status deploy/nemo-mcp-guardrails --timeout=5m\noc -n mcp-system annotate mcpgatewayextension mcp-gateway-one mcp.kuadrant.io/guardrails-ref=mcp-guardrails --overwrite\n\n# Terminal 1\noc -n gateway-system port-forward svc/mcp-gateway-openshift-default 18993:8001\n# Terminal 2\nexport POC_MCP_TOKEN=$(oc -n llm create token poc-client --audience=poc-mcp-gateway --duration=10m)\npython3 scripts/check_mcp.py\nunset POC_MCP_TOKEN\n\n# Every tool call, with user, tool and server\noc -n mcp-system logs deploy/mcp-gateway --since=10m | grep audit=true\n",
   "consoleLinks": {
@@ -56,11 +63,12 @@
     "date": "2026-12-31",
     "by": "claude@erkerc",
     "environment": "New OpenShift 4.22.27 cluster on AWS, Connectivity Link 1.5.3",
-    "evidence": "An agent deployed the servers in mcp-server. All registrations became ready. The gateway refused requests without a token and with a wrong audience (HTTP 401). A client in llm listed 71 tools, saw only poc_status through the virtual server and called tools on three servers. NeMo Guardrails blocked a prompt injection in a tool argument (HTTP 403). The calls ran from a pod, not with check_mcp.py. The MCP catalog, the deployments page and all servers in the Playground were checked in a browser. A person has to run the page before it is verified.",
+    "evidence": "An agent deployed the servers in mcp-server. All registrations became ready. The gateway refused requests without a token and with a wrong audience (HTTP 401). A client in llm listed 71 tools, saw only poc_status through the virtual server and called tools on three servers. NeMo Guardrails blocked a prompt injection in a tool argument (HTTP 403). The calls ran from a pod, not with check_mcp.py. The MCP catalog, the deployments page and all servers in the Playground were checked in a browser. Step 11: the operator verified all three search servers, and Qwen used Red Hat documentation and web search in the Playground. DuckDuckGo read pages, but its search returned nothing from this cluster. A person has to run the page before it is verified.",
     "knownGaps": [
       "Identity provider, roles per tool, signed tool lists, traces and JSON access logs (steps 06 to 08) were not run",
       "External MCP servers were not registered",
-      "The deploy button in the MCP catalog was not used"
+      "The deploy button in the MCP catalog was not used",
+      "Search services other than Parallel, and the access key for Knowledgebase articles, were not used"
     ]
   }
 }

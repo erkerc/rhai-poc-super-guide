@@ -1,0 +1,28 @@
+tag: MLflow and registry
+title: One place for runs, traces and versions
+kicker: Every request carries an OpenShift token. The project decides what you see.
+height: 520
+nodes:
+  - {id: wb, at: [0, 0, 340, 112], icon: hardware/laptop, title: Workbench, sub: Runs and traces, tip: "The workbench gets the MLflow address and rights by itself."}
+  - {id: ev, at: [0, 136, 340, 112], icon: media-and-documents/clipboard-checklist, title: EvalHub, sub: Test results, tip: "One run for each job and one for each benchmark. See module 06."}
+  - {id: pg, at: [0, 272, 340, 112], icon: software-and-technologies/ai-experience, title: Playground, sub: Traces and prompts, tip: "Traces arrive through a collector. It needs the role binding playground-traces-mlflow."}
+  - id: gw
+    at: [450, 0, 400, 384]
+    kind: dark
+    icon: software-and-technologies/gateway
+    title: Dashboard gateway
+    rows:
+      - {icon: people-and-connections/employee-badge, text: "Who are you?", tip: "The OpenShift token of a user or a service account."}
+      - {icon: media-and-documents/folder, text: "Which project?", tip: "A project is an MLflow workspace. The role edit in the project is enough to write."}
+  - {id: ml, at: [970, 0, 694, 180], kind: red, icon: software-and-technologies/data-connections, title: MLflow 3.17, sub: "Experiments, traces and prompts for each project", size: 32, tip: "One server for the cluster. Metadata goes to SQLite on a volume here. Use PostgreSQL for more than one replica."}
+  - {id: rg, at: [970, 204, 694, 180], icon: software-and-technologies/model-registry, title: Model Registry, sub: "Versions, with a link to the run that tested them", size: 32, tip: "poc-registry with PostgreSQL. Use its route: the internal address is closed for other projects."}
+  - {id: s3, at: [970, 420, 335, 90], kind: card, icon: hardware/storage, title: S3 bucket, tip: "Files of the runs, for example answer.txt."}
+  - {id: dep, at: [1329, 420, 335, 90], kind: card, icon: software-and-technologies/cloud-deploy, title: Deploy, tip: "You can deploy a registered version from the dashboard. We didn't run it."}
+lines:
+  - {from: wb, to: gw, color: red, dot: true}
+  - {from: ev, to: gw}
+  - {from: pg, to: gw}
+  - {from: gw, to: ml, color: red, dot: true}
+  - {from: gw, to: rg, color: red, dot: true}
+  - {path: [[1137, 384], [1137, 420]]}
+  - {path: [[1496, 384], [1496, 420]]}

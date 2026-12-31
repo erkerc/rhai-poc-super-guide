@@ -1,0 +1,33 @@
+tag: Evaluation
+title: How EvalHub runs a job
+kicker: The job runs in your project. The benchmark code never sees a key.
+height: 520
+nodes:
+  - {id: u, at: [0, 130, 300, 128], icon: media-and-documents/clipboard-checklist, title: You or CI, sub: "API, SDK, dashboard", tip: "Send a job with a model, benchmarks and limits. The release gate stops a pipeline when a job doesn't pass."}
+  - id: h
+    at: [390, 0, 440, 388]
+    kind: dark
+    icon: diagrams-and-graphs/game-plan
+    title: EvalHub
+    size: 34
+    rows:
+      - {icon: people-and-connections/employee-badge, text: "May you test here?", tip: "The project needs the label for EvalHub tenants, and you need rights in it."}
+      - {icon: software-and-technologies/catalog, text: Pick the provider, tip: "GuideLLM for speed; LM Evaluation Harness, LightEval and Inspect AI for quality; Garak for attacks."}
+      - {icon: software-and-technologies/save, text: Remember the result, tip: "PostgreSQL keeps the list of runs after a restart."}
+  - id: j
+    at: [930, 0, 330, 388]
+    kind: card
+    title: Job in llm
+    rows:
+      - {icon: software-and-technologies/container, text: Benchmark, tip: "Asks the questions and scores the answers. It has no credentials."}
+      - {icon: software-and-technologies/password, text: Helper with the keys, tip: "A second container adds the MaaS key and the token for MLflow."}
+  - {id: m, at: [1360, 0, 304, 182], kind: red, icon: software-and-technologies/deployed-model, title: Qwen, sub: Through MaaS, tip: "The same gateway, key and limit as for every other client."}
+  - {id: r, at: [1360, 206, 304, 182], icon: software-and-technologies/data-connections, title: MLflow, sub: Scores and reports, tip: "The experiment super-guide-evalhub."}
+lines:
+  - {from: u, to: h, color: red, dot: true}
+  - {from: h, to: j, color: red, dot: true}
+  - {from: j, to: m, color: red, dot: true}
+  - {from: j, to: r}
+chips:
+  - ga: EvalHub
+  - tp: Evaluations in the dashboard

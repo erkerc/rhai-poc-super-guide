@@ -26,6 +26,7 @@ def main() -> None:
     page = (MODULE_DIR / "page.html").read_text(encoding="utf-8")
     page = re.sub(r"%%MANIFEST:([\w./-]+)%%", manifest_code, page)
     page = re.sub(r"%%SHOT:([^|%]+)\|([^|%]+)\|([^%]*)%%", lambda m: pt.shot(m[1], m[2], m[3]), page)
+    page = re.sub(r"%%DIAGRAM:([\w-]+)%%", lambda m: pt.slide(MODULE_DIR / f"{m[1]}.yaml"), page)
     css = pt.SHARED_CSS + (pt.GUIDE_DIR / "theme/maas.css").read_text(encoding="utf-8")
     page = page.replace("<!-- build:styles -->", f"<style>\n{css}</style>")
     module = next(m for m in pt.load_registry()["modules"] if m["id"] == "maas")

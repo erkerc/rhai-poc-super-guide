@@ -10,7 +10,7 @@ sources:
   - https://docs.redhat.com/en/documentation/red_hat_offline_knowledge_portal/1/install-proc_launching_rhokp (fetched 2026-12-07 via redhat-docs MCP)
   - https://docs.redhat.com/en/documentation/red_hat_offline_knowledge_portal/1/install-customize_your_red_hat_offline_knowledge_portal_deployment (fetched 2026-12-07 via redhat-docs MCP)
   - https://docs.redhat.com/en/documentation/red_hat_offline_knowledge_portal/1/install-launch_the_red_hat_offline_knowledge_portal_without_an_access_key (fetched 2026-12-07 via redhat-docs MCP)
-verified: 2026-12-07
+verified: 2026-12-31
 confidence: documented
 ---
 
@@ -51,7 +51,7 @@ From `install-customize_your_red_hat_offline_knowledge_portal_deployment` (fetch
 
 | Variable | Values | Purpose |
 |---|---|---|
-| `ACCESS_KEY` | Personal access key from `https://access.redhat.com/offline/access/` (requires a Red Hat Satellite subscription to generate, though Satellite itself need not be installed) | Unlocks encrypted Knowledgebase solutions, articles, and the search index. Without it, the container still launches (after a 10-second warning countdown) with docs, lifecycle pages, CVEs, and Security Data API only. |
+| `ACCESS_KEY` | Personal access key from `https://access.redhat.com/offline/access/` (requires a Red Hat Satellite subscription to generate, though Satellite itself need not be installed) | Unlocks encrypted Knowledgebase solutions, articles, and the search index. Without it, the container still launches (after a 10-second warning countdown) with docs, lifecycle pages, CVEs, and Security Data API only. **Observed 2026-12-31:** the current image also searches without a key; its log says that only solutions and articles need one. |
 | `ONLINE_VIEW` | `true` / `false` | Displays an "Online View" link to `access.redhat.com` / `docs.redhat.com`. |
 | `SOLR_MEM` | JVM heap size (e.g., `4g`; default `1g`) | Sets `-Xms` and `-Xmx` for the Solr JVM. |
 | `UNCLASSIFIED_BANNER` | `true` / `false` | Displays a green `UNCLASSIFIED` banner (government environments). |
@@ -135,6 +135,7 @@ Additionally, 427 Knowledgebase solutions (`documentKind=solution`) match OpenSh
 
 ## Related pages
 
+- [[search-tools-for-agents]] — the portal behind a bridge for the 3.6 Playground, and web search
 - [[mcp-in-rhoai-overview]] — distinguishes RHOAI/RHCL MCP infrastructure from individual MCP servers
 - [[registering-external-mcp-servers]] — how to front an external Streamable HTTP MCP server such as RHOKP behind [[mcp-gateway]]
 - [[maas-disconnected-and-proxy-install]] — disconnected deployment considerations in OpenShift AI environments

@@ -4,7 +4,7 @@
 
 EvalHub runs evaluations as jobs in your project and stores the results in MLflow. You ask two questions about a model: are the answers good and safe, and is it fast enough? One API covers both.
 
-<!-- diagram: diagram.svg | How EvalHub runs a job | Select a box | The job runs in the llm project. A sidecar holds the credentials, so the benchmark code never sees them. -->
+<!-- diagram: diagram.yaml -->
 
 | Provider | What it tests | Benchmarks in 3.6.0 |
 | --- | --- | --- |

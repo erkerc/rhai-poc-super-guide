@@ -4,16 +4,17 @@
 
 Your users get one address and one key for every model, also for models that run somewhere else. The MaaS gateway checks the key and the token limit, then replaces the user's key with the provider's key. Users never see the provider's key.
 
-<!-- diagram: diagram.svg | From the user to the provider | Select a box | The user's key ends at the gateway. The provider's key starts there. -->
+<!-- diagram: diagram.yaml -->
 
 Routing to external models is generally available in 3.6. These parts are Technology Preview: managing them in the dashboard, passing requests through without translation, and external models for a second tenant.
 
 | Provider | API format | In 3.6.0 |
 | --- | --- | --- |
 | Any OpenAI-compatible endpoint | `openai-chat` | **We tested this one**, with GLM 5.3 Flash on another MaaS gateway |
-| OpenAI | `openai-chat`, `openai-responses` | Documented |
-| Anthropic | `messages` | Documented |
-| Google Gemini with an AI Studio key | `openai-chat` | Works like an OpenAI-compatible endpoint |
+| OpenAI, for example GPT-6 Luna | `openai-chat` | File below |
+| OpenAI, Responses API | `openai-responses` | **Refused in our test**, although it is documented. See troubleshooting |
+| Google Gemini with an AI Studio key, for example Gemini Hydrogen | `openai-chat` | Google offers an OpenAI-compatible address. File below |
+| Anthropic | `messages` | Documented. File below |
 | Azure OpenAI | `openai-chat` | Documented |
 | Google Vertex AI with OAuth2, AWS Bedrock with SigV4 | – | **Broken.** 3.6.0 accepts only API keys. If you need these sign-in types, stay on 3.5 |
 
@@ -34,22 +35,33 @@ oc -n models-as-a-service wait maastenantconfig/default-tenant --for=condition=R
 
 ## Store the provider key {#key step kicker="Prepare" icon="ICO_STD_CHECKLIST" nav="Store the key" num="02"}
 
-Type the key at the prompt. This way it isn't in your shell history or in a file.
+Type the key at the prompt. This way it isn't in your shell history or in a file. Set the name of the Secret first: `external-model-key`, `openai-api-key`, `gemini-api-key` or `anthropic-api-key`.
 
 ```bash
-read -rs -p "Provider API key: " EXTERNAL_KEY; echo
-oc -n llm create secret generic external-model-key \
+SECRET=external-model-key
+printf 'Provider API key: '; read -rs EXTERNAL_KEY; echo
+[ -n "$EXTERNAL_KEY" ] || echo "The key is empty. Run the line above again."
+oc -n llm create secret generic "$SECRET" \
   --from-literal=api-key="$EXTERNAL_KEY" --dry-run=client -o yaml |
   oc label --local -f - inference.llm-d.ai/ipp-managed=true -o yaml |
   oc apply -f -
 unset EXTERNAL_KEY
 ```
 
+Check that the Secret isn't empty. This prints the length, not the key:
+
+```bash
+oc -n llm get secret "$SECRET" -o jsonpath='{.data.api-key}' | base64 -d | wc -c
+```
+
 The key must be under `api-key`, and the label is required. Without it, requests fail with `500` and `credentials not found`.
 
 ## Publish the model {#publish step kicker="Publish" icon="ICO_COMP_ORCHESTRATOR" nav="Publish the model" num="03"}
 
-One file creates the provider, the model, the MaaS entry, the subscription and the access policy.
+One file creates the provider, the model, the MaaS entry, the subscription and the access policy. Choose your provider.
+
+<!-- tabs -->
+#### Tab: Another endpoint
 
 ```bash
 export POC_EXTERNAL_HOST=models.example.com       # host only: no https://, no /v1
@@ -61,53 +73,78 @@ oc -n llm wait externalprovider/remote-maas externalmodel/glm-5-3-flash \
 oc -n llm get maasmodelref glm-5-3-flash
 ```
 
-```yaml title="openai-compatible.yaml.in" file="../../manifests/external-models/openai-compatible.yaml.in"
+```yaml title="openai-compatible.yaml.in" file="../../manifests/external-models/openai-compatible.yaml.in" fold
 ```
 
-`targetModel` is the name at the provider. `metadata.name` is the name that your users see. The model stays `Pending` until both a subscription and an access policy name it.
+#### Tab: OpenAI GPT-6 Luna
 
-<details><summary>OpenAI, Anthropic and Gemini</summary>
-
-Create a Secret as in step 2, with the name from the file, then set the model name that you want to use. We checked these files against the 3.6.0 API, but didn't run them.
+You need the Secret `openai-api-key`.
 
 ```bash
-export OPENAI_MODEL=<model name>
-envsubst '$OPENAI_MODEL' < manifests/external-models/openai.yaml.in | oc apply -f -
+oc apply -f manifests/external-models/openai.yaml
+oc -n llm wait externalprovider/openai externalmodel/gpt-6-luna \
+  --for=jsonpath='{.status.phase}'=Ready --timeout=3m
+```
+
+```yaml title="openai.yaml" file="../../manifests/external-models/openai.yaml" fold
+```
+
+#### Tab: Gemini Hydrogen
+
+You need the Secret `gemini-api-key` with a key from Google AI Studio.
+
+```bash
+oc apply -f manifests/external-models/gemini.yaml
+oc -n llm wait externalprovider/gemini externalmodel/google-gemini-4-hydrogen \
+  --for=jsonpath='{.status.phase}'=Ready --timeout=3m
+```
+
+Hydrogen always thinks before it answers. Send `"reasoning_effort": "low"` for short answers.
+
+```yaml title="gemini.yaml" file="../../manifests/external-models/gemini.yaml" fold
+```
+
+#### Tab: Anthropic
+
+You need the Secret `anthropic-api-key`. This model passes `/v1/messages` through (Technology Preview).
+
+```bash
 export ANTHROPIC_MODEL=<model name>
 envsubst '$ANTHROPIC_MODEL' < manifests/external-models/anthropic.yaml.in | oc apply -f -
-export GEMINI_MODEL=<model name>
-envsubst '$GEMINI_MODEL' < manifests/external-models/gemini.yaml.in | oc apply -f -
 ```
 
-```yaml title="anthropic.yaml.in" file="../../manifests/external-models/anthropic.yaml.in"
+```yaml title="anthropic.yaml.in" file="../../manifests/external-models/anthropic.yaml.in" fold
 ```
 
-</details>
+<!-- /tabs -->
+
+`targetModel` is the name at the provider. `metadata.name` is the name that your users see. To use another model of the same provider, change both. The Playground opens with the first name in the alphabet. The model stays `Pending` until both a subscription and an access policy name it.
 
 ## Test it {#test step kicker="Use" icon="ICO_STD_AI_EXP" nav="Test it" num="04"}
 
-Create a key for the subscription, call the model, and check that a request without a key is refused.
+Create a key for the subscription, call the model, and check that a request without a key is refused. Use the pair for your provider: `external-models-tier` and `glm-5-3-flash`, `external-openai` and `gpt-6-luna`, or `external-gemini` and `google-gemini-4-hydrogen`.
 
 ```bash
+SUBSCRIPTION=external-models-tier MODEL=glm-5-3-flash
 HOST=$(oc -n openshift-ingress get route maas-gateway-route -o jsonpath='{.spec.host}')
 KEY=$(curl -fsS "https://$HOST/maas-api/v1/api-keys" \
   -H "Authorization: Bearer $(oc whoami -t)" -H "Content-Type: application/json" \
-  -d '{"name":"external-test","subscription":"external-models-tier","expiresIn":"2h"}' | jq -r .key)
+  -d "{\"name\":\"external-test\",\"subscription\":\"$SUBSCRIPTION\",\"expiresIn\":\"2h\"}" | jq -r .key)
 
 curl -fsS "https://$HOST/v1/chat/completions" \
   -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
-  -d '{"model":"glm-5-3-flash","max_tokens":400,
-       "messages":[{"role":"user","content":"Say hello in five words."}]}' |
+  -d "{\"model\":\"$MODEL\",\"max_completion_tokens\":1000,
+       \"messages\":[{\"role\":\"user\",\"content\":\"Say hello in five words.\"}]}" |
   jq '{model, answer: .choices[0].message.content, usage}'
 
 curl -s -o /dev/null -w '%{http_code}\n' "https://$HOST/v1/chat/completions" \
-  -H "Content-Type: application/json" -d '{"model":"glm-5-3-flash","messages":[]}'
+  -H "Content-Type: application/json" -d "{\"model\":\"$MODEL\",\"messages\":[]}"
 unset KEY
 ```
 
 You get an answer and then `401`. In our test, GLM answered in 1.2 seconds, and tool calls worked. The same key can't call Qwen, because Qwen isn't in this subscription: that returns `403`.
 
-GLM thinks before it answers. If the answer is empty, raise `max_tokens`.
+These models think before they answer, and thinking uses tokens too. If the answer is empty, raise `max_completion_tokens`.
 
 The model also appears in **Gen AI studio → AI asset endpoints** and in the Playground. Its status is under **AI hub → Models → Deployments → External models**.
 
@@ -124,7 +161,7 @@ export OPENAI_API_KEY="<MaaS key>"
 ```
 
 > [!TP] Claude Code and Codex through the gateway
-> Tools that use `/v1/messages` or `/v1/responses` need a model with the format `messages` or `openai-responses`. For Claude Code, set `ANTHROPIC_BASE_URL="https://$HOST"` and `ANTHROPIC_API_KEY` to the MaaS key. The gateway accepts the header `x-api-key` only while at least one external model uses the format `messages`. We didn't run this.
+> Tools that use `/v1/messages` or `/v1/responses` need a model with the format `messages` or `openai-responses`. 3.6.0 refused `openai-responses` in our test. For Claude Code, set `ANTHROPIC_BASE_URL="https://$HOST"` and `ANTHROPIC_API_KEY` to the MaaS key. The gateway accepts the header `x-api-key` only while at least one external model uses the format `messages`. We didn't run this.
 
 > [!WARNING] Token limits don't count for `/v1/messages` and `/v1/responses`
 > In 3.6, MaaS counts tokens only for `/v1/chat/completions`. For the other two, set a spending limit at the provider.
@@ -148,6 +185,8 @@ With an `openai-chat` model, `/v1/messages` returned `200` in our test, but in t
 | `401` for every external request on a new cluster | API translation is off | Step 1 |
 | `401` from the provider | The provider's key is wrong or old | Replace the Secret |
 | `MaaSModelRef` stays `Pending` | The subscription or the access policy is missing | Both must name the model |
+| `ExternalModel` with `openai-responses` is `Failed`: `APIFormatUnsupported` | The gateway component of 3.6.0 has no route for this format | Use `openai-chat`. OGX offers the Responses API on top of it (module 04) |
+| `503` for one provider only | The Secret is empty, or the provider can't be reached | Check the length of the key as in step 2 |
 | `400`, `max_tokens` not supported | Newer OpenAI models want another field | Send `max_completion_tokens` |
 | `ExternalProvider` with `oauth2` or `sigv4` is `Failed` | Known issue in 3.6.0 | Use an API key |
 | Long streams stop after about 45 seconds | Known issue with older Connectivity Link versions | Use 1.5.1 or later |
@@ -165,6 +204,6 @@ oc -n llm delete secret external-model-key
 
 ## What was tested {#tested kicker="Reference" icon="ICO_STD_CHECKLIST" nav="What was tested" num="–"}
 
-On December 30 and 31, 2026, we ran steps 1 to 4 with one OpenAI-compatible provider on OpenShift AI 3.6.0. The Secret and the resource names on our cluster differ slightly from this page. Not run: OpenAI, Anthropic, Gemini and Azure, and coding tools.
+On December 30 and 31, 2026, we ran steps 1 to 4 with one OpenAI-compatible provider on OpenShift AI 3.6.0. The Secret and the resource names on our cluster differ slightly from this page. For GPT-6 Luna and Gemini Hydrogen, all objects became ready, but we had no key yet, so no request reached the providers. Not run: Anthropic, Azure and coding tools.
 
 Sources: [Route traffic to external providers](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-route_inference_traffic_to_external_model_providers) · [API formats](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_external_model_reference) · [Release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes)

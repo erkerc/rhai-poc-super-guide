@@ -1,0 +1,30 @@
+tag: Models as a Service
+title: It takes two objects to open a model
+kicker: A subscription gives tokens. An access policy gives permission. A user needs both.
+height: 470
+nodes:
+  - {id: ref, at: [0, 0, 400, 112], icon: software-and-technologies/registered-model, title: MaaSModelRef, sub: The model, tip: "Lives next to the model, in llm. The dashboard creates it for you. With YAML you create it yourself."}
+  - {id: sub, at: [0, 136, 400, 112], icon: software-and-technologies/subscription, title: MaaSSubscription, sub: How many tokens, tip: "Token limits for each model, the priority and a cost center. Use 24h, not 1d."}
+  - {id: pol, at: [0, 272, 400, 112], icon: software-and-technologies/single-sign-on, title: MaaSAuthPolicy, sub: Which groups, tip: "Lets OpenShift groups or users use the listed models."}
+  - id: ctl
+    at: [520, 0, 480, 384]
+    kind: dark
+    title: maas-controller
+    icon: objects/gear
+    size: 32
+    rows:
+      - {text: AuthPolicy, tip: "Checks the key at the gateway. The controller owns it, so don't edit it."}
+      - {text: TokenRateLimitPolicy, tip: "One for each model, built from all subscriptions that name it. Change the subscription, not this object."}
+      - {text: HTTPRoute, tip: "Connects the model to maas-default-gateway."}
+  - {id: ok, at: [1200, 0, 464, 112], kind: ok, icon: software-and-technologies/completed-product, title: "Both: 200", sub: The model answers, tip: "The MaaSModelRef is Ready until the token limit is reached."}
+  - {id: q, at: [1200, 136, 464, 112], kind: stop, title: "Only the policy: 429", sub: Permission without tokens, tip: "The caller gets in, but the default limit is zero tokens."}
+  - {id: f, at: [1200, 272, 464, 112], kind: stop, title: "Only the subscription: 403", sub: Tokens without permission, tip: "Authorino refuses the request."}
+lines:
+  - {from: ref, to: ctl}
+  - {from: sub, to: ctl}
+  - {from: pol, to: ctl}
+  - {from: ctl, to: ok, color: red, dot: true}
+  - {from: ctl, to: q}
+  - {from: ctl, to: f}
+chips:
+  - ga: Subscriptions and access policies
