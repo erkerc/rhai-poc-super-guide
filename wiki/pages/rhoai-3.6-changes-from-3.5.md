@@ -34,8 +34,18 @@ Follows [[rhoai-3.5-changes-from-3.4]] and supersedes [[rhoai-3.6-early-access]]
 - **Models-as-a-Service:** External model egress **GA**; **MaaS Guardrails GA** (`AIGuardrail` `aigateway.opendatahub.io/v1alpha1` + `NemoGuardrails` `aiGatewayMode: true`, `exposeRoute: false`, built-in offline CPU profiles `default-pii`, `default-injection`, `default-safety`, `default-all`); **Loki-based showback GA** (replaces legacy Prometheus dashboard); **Praxis ExtProc** (TP/auto-enabled replacing IPP); Dashboard external-model CRUD (TP); non-default tenant external models via `gatewayRefs` + `tenantRef` (TP); MaaS Portal SSO (TP); Embedding models `endpointType` (TP); Subscription `inferencePriority` (TP); Multi-cluster model access (TP).
 - **Serving & GPU:** 11 built-in `ClusterServingRuntime`s (`v3-6-0-csr-kserve-*`, live-verified on 3.6.0); `LocalModelNamespaceCache.spec.pvcRef` shared RWX cache (GA); KEDA autoscaling replacing WVA; llm-d 1.0 (Hierarchical KV Cache Tiering, InfiniBand P/D Disaggregation, OpenAI `/v1/batches`, Tool-Calling Observability, KServe Audit Logs, Tempo MaaS→EPP→vLLM tracing); Kueue Cluster Queue Utilization tab (GA) & DRA MIG `HardwareProfile.spec.dra.resourceClaimTemplateName` (TP); Intel Gaudi deprecated (planned removal 3.7).
 - **MCP & Agents:** **MCP Lifecycle Operator GA**; **Feast MCP Server GA**; **Gen AI Studio GA**; **AutoRAG GA** (Milvus/PGVector, MaaS models, OCR, audio transcription); **AutoML GA**; Red Hat–built **OpenShell (TP)**; callable Playground agents via Agent Sandbox Operator (`genAiAgentDeployment`, DP).
-- **MLflow & EvalHub:** MLflow `3.17.0` (live-verified) with dedicated **Observe & monitor → Agent observability** nav, streaming/workspace-isolated artifacts, **Skill Registry (TP)**, **Data Registry (TP)**; EvalHub **LightEval** & **AISI Inspect AI** (GA), HF Hub & Git datasets (GA), K8s lifecycle events & `metrics_schema` (GA), **Python-native TrustyAI + PostgreSQL** (GA).
+- **MLflow & EvalHub:** MLflow `3.17.0` (live-verified) with dedicated **Observe & monitor → Agent traces** nav (the release notes call it agent observability), streaming/workspace-isolated artifacts, **Skill Registry (TP)**, **Data Registry (TP)**; EvalHub **LightEval** & **AISI Inspect AI** (GA), HF Hub & Git datasets (GA), K8s lifecycle events & `metrics_schema` (GA), **Python-native TrustyAI + PostgreSQL** (GA).
 - **Workbenches:** New minimal multi-arch images (`jupyter-universal-notebook`, `code-server-minimal-notebook`), **GitHub Copilot in `code-server` v4.122.1 (GA)**, ARM64 (`aarch64`) support (GA), **Connection Verification GA**, 3.6–3.8 deprecation timeline (5 legacy images in Stage 1 Notice), and **Workbenches 2.0 (DP)**.
+
+## Dashboard menus in 3.6.0
+
+Read from the dashboard on 2026-12-31. The guide uses these names.
+
+- **AI hub:** Agents (Developer Preview), Models (Catalog, Registry, Deployments with Internal and External models), MCP servers (Catalog, Registry, Deployments)
+- **Gen AI studio:** AutoRAG, Playground, AI asset endpoints, API keys, Prompts
+- **Develop & train:** Pipelines, Experiments, Jobs, AutoML, Evaluations (Technology Preview)
+- **Observe & monitor:** Metrics, Infrastructure, Agent traces
+- **Settings:** Cluster settings, Environment setup, Model resources and operations, MCP resources, User management, MaaS governance
 
 ## Critical 3.6.0 known issues & workarounds
 

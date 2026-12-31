@@ -104,6 +104,6 @@
     "date": "2026-12-31",
     "by": "claude@erkerc",
     "environment": "Two OpenShift AI 3.6.0 clusters without H100 GPUs",
-    "evidence": "Navigator ran in mcp-server with create-only rights in llm. The planner numbers matched the page. Qwen ran acts 1 and 2 through OGX with the right tools. The readiness check passed and the stand-in model was Ready in about two minutes. See 'What was tested' in content.md. Not run: the group with its token limit, the playground page, laptop clients."
+    "evidence": "Navigator ran in mcp-server with create-only rights in llm. The planner numbers matched the page. Qwen ran acts 1 and 2 through OGX with the right tools. The readiness check passed and the stand-in model was Ready in about two minutes. See 'What was tested' in content.md. Acts 1 and 2 also ran in the Playground with the same numbers. Not run: the group with its token limit, laptop clients."
   }
 }

@@ -55,3 +55,4 @@ mechanism as [[customizing-model-serving-runtime-parameters]]).
 - ServingRuntime and InferenceService (KServe CRDs)
 - [[accelerator-serving-runtimes]]
 - [[customizing-model-serving-runtime-parameters]]
+- [[prefix-caching-with-hybrid-models]]

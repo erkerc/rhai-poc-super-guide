@@ -146,7 +146,7 @@ Verified against live OpenShift `4.22.22` / RHOAI `3.5.4` CRDs (`externalprovide
   - Vertex AI Claude (`provider: vertex`, `auth.type: oauth2`, `apiFormat: messages` or legacy `vertex-messages`) — gateway automatically injects `anthropic_version` into body and strips `anthropic-beta` / `anthropic-version` headers plus unsupported fields (`context_management`, `betas`, `mcp_servers`, `service_tier`, `container`, `stream_options`).
 - **Single-URL Body-Based Routing:** Pre-auth `ext_proc` extracts `model` from the request body into `X-Gateway-Model-Name`, letting Claude Code (`ANTHROPIC_BASE_URL`) and OpenAI Codex (`OPENAI_BASE_URL`) switch models against one MaaS gateway URL.
 - **Documented Limitations:** External models are supported on the **default tenant only**; MaaS subscription token rate limits apply only to `openai-chat` (`messages` / `openai-responses` rely on provider-level limits); NeMo Guardrails response guards inspect OpenAI `choices[]` only; payloads `>16 KB` require OpenShift Service Mesh `>= 3.3.1`.
-- **Dashboard UI:** Setting `OdhDashboardConfig` `spec.dashboardConfig.externalModels: true` (Tech Preview) displays **AI hub → Models → External models** with expandable provider details (`Provider URL`, `Path`, `Authentication`, `Credential secret`, `API format`, `Target model ID`, `Weight`).
+- **Dashboard UI:** Setting `OdhDashboardConfig` `spec.dashboardConfig.externalModels: true` (Tech Preview) displays **AI hub → Models → Deployments → External models** with expandable provider details (`Provider URL`, `Path`, `Authentication`, `Credential secret`, `API format`, `Target model ID`, `Weight`).
 
 ## RHOAI 3.6 GA Google Gemini Patterns (documented 2026-12-21)
 

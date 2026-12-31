@@ -63,6 +63,13 @@ def data_uri_file(path: Path) -> str:
     return f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode("ascii")
 
 
+def shot(name: str, alt: str, caption: str = "") -> str:
+    """A dashboard screenshot from wiki/assets/screenshots/rhoai-3.6, built into the page."""
+    src = data_uri_file(GUIDE_DIR.parent / "wiki/assets/screenshots/rhoai-3.6" / f"{name}.jpg")
+    cap = f"<figcaption>{caption}</figcaption>" if caption else ""
+    return f'<figure class="shot"><img src="{src}" alt="{hlib.escape(alt)}" loading="lazy">{cap}</figure>'
+
+
 def font_css() -> str:
     """Embed the Red Hat variable fonts (SIL OFL 1.1) so pages stay offline and on brand."""
     faces = [
@@ -907,6 +914,7 @@ def _compact_sections(sections_html: str) -> str:
             cls = set(ch.get("class") or [])
             is_boundary = (
                 ch.name in ("details", "script", "style", "h2")
+                or "shot" in cls
                 or "sec-head" in cls
                 or "sec-kicker" in cls
                 or "arch-card" in cls

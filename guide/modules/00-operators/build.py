@@ -1014,6 +1014,21 @@ ClusterPolicy ready on one L40S GPU node</code></pre>
 <p>JobSet and Kueue were not installed in this run.</p>"""
 
 
+CMD_CATALOG = """# Only when the status shows DataImageInitializationFailed
+NS=rhoai-model-registries
+oc -n $NS get catalog.aihub.opendatahub.io catalog -o yaml   # the status names both release images
+
+# Set both data images by hand once. Use the sha256 digests from the status.
+oc -n $NS patch catalog.aihub.opendatahub.io catalog --type=merge -p '{"spec":{
+  "catalogDataImageStream":"sha256:<catalog digest>",
+  "benchmarkDataImageStream":"sha256:<benchmark digest>"}}'
+oc -n $NS rollout status deploy/model-catalog --timeout=5m
+
+# Then remove the fields, so that upgrades set the images again
+oc -n $NS patch catalog.aihub.opendatahub.io catalog --type=merge \\
+  -p '{"spec":{"catalogDataImageStream":null,"benchmarkDataImageStream":null}}'"""
+
+
 def build_sections() -> str:
     parts: list[str] = []
 
@@ -1137,6 +1152,8 @@ def build_sections() -> str:
         + pt.fold_code("YAML 4E: DataScienceCluster v3", YAML_DSC, "YAML · Importable")
         + pt.fold_code("YAML 4F: OdhDashboardConfig UI Features (RHOAI 3.6 defaults — edit booleans to override)", YAML_DASHBOARD_CONFIG, "YAML · Importable")
         + pt.fold_code("Check the observability dashboards", CMD_DASHBOARDS, "Bash / oc")
+        + pt.shot("cluster-metrics", "Observability metrics, Cluster tab",
+                  "<strong>Observe &amp; monitor → Metrics</strong> when monitoring works. The LLM tabs fill after modules 01 and 02.")
         + pt.fold_code("YAML 4G: Projects for the other modules", YAML_PROJECTS, "YAML · Importable")
         + pt.fold_note(
             "One main project",
@@ -1210,9 +1227,12 @@ def build_sections() -> str:
         + '<tr data-cat="rhoai"><td>EvalHub fails with <code>mlflow_required_for_experiment</code></td><td>RHOAIENG-67534: EvalHub created before MLflow CR</td><td>Create <code>MLflow/mlflow</code> before <code>EvalHub/evalhub</code> and set <code>MLFLOW_TRACKING_URI</code>.</td></tr>'
         + '<tr data-cat="rhoai"><td><code>ValidatingAdmissionPolicy authorize-cr-writes.observability.openshift.io denied request</code></td><td>Cluster Observability Operator 1.5.8 requires explicit write permission</td><td>Apply YAML 4C. The message names any other permission that is missing.</td></tr>'
         + '<tr data-cat="rhoai"><td>DSCI reports <code>mTLS is enabled with useCertManager but cert-manager is not available</code></td><td>The OpenTelemetry operator started before OpenShift AI granted it access to cert-manager</td><td>Delete the operator pods in <code>openshift-opentelemetry-operator</code>. OLM reverts a rollout restart.</td></tr>'
-        + '<tr data-cat="rhoai"><td><strong>Observe &amp; monitor → Dashboard</strong> says that no dashboards were found</td><td>The dashboard operator had no permission to create them, or Perses was not ready when they were created</td><td>Apply YAML 4C, then run the block <strong>Check the observability dashboards</strong> in step 06.</td></tr>'
+        + '<tr data-cat="rhoai"><td><strong>Observe &amp; monitor → Metrics</strong> says that no dashboards were found</td><td>The dashboard operator had no permission to create them, or Perses was not ready when they were created</td><td>Apply YAML 4C, then run the block <strong>Check the observability dashboards</strong> in step 06.</td></tr>'
         + '<tr data-cat="gpu"><td><strong>GPU utilization</strong> is empty or shows an error</td><td>GPU Operator 26.7 renamed its metrics. OpenShift AI 3.6 collects the old names</td><td>Apply YAML 3C-1 and set <code>dcgmExporter.config.name</code> in the ClusterPolicy. Data appears after about a minute.</td></tr>'
+        + '<tr data-cat="gpu"><td><strong>LLM Utilization → GPU utilization</strong> shows <code>Bad Request</code> when you open the page</td><td>In 3.6.0 the first query can start before the project list is loaded</td><td>Select <strong>Refresh</strong> at the top right.</td></tr>'
+        + '<tr data-cat="rhoai"><td>The model, MCP and agent catalogs show an error after the cluster was stopped and started</td><td><code>Catalog/catalog</code> reports <code>DataImageInitializationFailed</code> and keeps <code>model-catalog</code> at 0 replicas</td><td>Run <strong>Restart the catalog</strong> below.</td></tr>'
         + '</tbody></table>'
+        + pt.fold_code("Restart the catalog", CMD_CATALOG, "Bash / oc")
         + '</section>'
     )
 

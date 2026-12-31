@@ -56,7 +56,7 @@
     "date": "2026-12-31",
     "by": "claude@erkerc",
     "environment": "New OpenShift 4.22.27 cluster on AWS, Connectivity Link 1.5.3",
-    "evidence": "An agent deployed the servers in mcp-server. All registrations became ready. The gateway refused requests without a token and with a wrong audience (HTTP 401). A client in llm listed 71 tools, saw only poc_status through the virtual server and called tools on three servers. NeMo Guardrails blocked a prompt injection in a tool argument (HTTP 403). The calls ran from a pod, not with check_mcp.py. A person has to run the page before it is verified.",
+    "evidence": "An agent deployed the servers in mcp-server. All registrations became ready. The gateway refused requests without a token and with a wrong audience (HTTP 401). A client in llm listed 71 tools, saw only poc_status through the virtual server and called tools on three servers. NeMo Guardrails blocked a prompt injection in a tool argument (HTTP 403). The calls ran from a pod, not with check_mcp.py. The MCP catalog, the deployments page and all servers in the Playground were checked in a browser. A person has to run the page before it is verified.",
     "knownGaps": [
       "Identity provider, roles per tool, signed tool lists, traces and JSON access logs (steps 06 to 08) were not run",
       "External MCP servers were not registered",

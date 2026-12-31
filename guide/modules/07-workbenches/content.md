@@ -28,6 +28,10 @@ oc -n llm wait pod/poc-workbench-0 --for=condition=Ready --timeout=10m
 
 Open **Projects → llm → Workbenches** and select **Open** next to **PoC workbench**. You sign in with your OpenShift account. A request without a sign-in is sent to the login page.
 
+![PoC workbench, Ready, with the image version 3.6 Latest](../../../wiki/assets/screenshots/rhoai-3.6/workbench.jpg "The workbench in the project llm.")
+
+![JupyterLab launcher with the three example scripts](../../../wiki/assets/screenshots/rhoai-3.6/jupyterlab.jpg "JupyterLab with the example scripts from module 05.")
+
 To create one in the dashboard, use **Create workbench**. Pick an image, a hardware profile and storage. Choose a CPU profile here, because Qwen uses the only GPU.
 
 ```yaml title="15-workbench.yaml.in" file="../../manifests/15-workbench.yaml.in" fold
@@ -77,7 +81,7 @@ oc -n llm wait pod/poc-workbench-0 --for=delete --timeout=2m
 oc -n llm annotate notebook poc-workbench kubeflow-resource-stopped-
 ```
 
-To stop idle workbenches automatically, set a time limit under **Settings → Cluster settings → Stop idle workbenches**. We didn't change this setting.
+To stop idle workbenches automatically, set a time limit under **Settings → Cluster settings → General settings → Idle workbench timeout**. We didn't change this setting.
 
 ## Build your own image {#custom-img step kicker="Operate" icon="ICO_COMP_PLUGIN" nav="Your own image" num="05"}
 
@@ -96,7 +100,7 @@ RUN pip install --no-cache-dir -r /tmp/requirements.txt && rm /tmp/requirements.
 USER 1001
 ```
 
-Build it, push it to your registry, and import it under **Settings → Workbench images**. Don't put files in `/opt/app-root/src`: the volume hides them. Red Hat supports the import, not the content of your image. We didn't build an image in this test.
+Build it, push it to your registry, and import it under **Settings → Environment setup → Workbench images**. Don't put files in `/opt/app-root/src`: the volume hides them. Red Hat supports the import, not the content of your image. We didn't build an image in this test.
 
 ## Certificates {#certs kicker="Reference" icon="ICO_STD_CHECKLIST" nav="Certificates" num="–"}
 
@@ -130,10 +134,11 @@ The code-server images can run GitHub Copilot since 3.6. The extensions aren't i
 | `CERTIFICATE_VERIFY_FAILED` | The workbench is older than the certificate change | Stop and start |
 | No `MLFLOW_TRACKING_URI` | The annotation is missing, or the gateway wasn't ready | Check `opendatahub.io/mlflow-instance`, then stop and start |
 | `No space left on device` | Deleted files go to a hidden trash folder | Empty `/opt/app-root/src/.local/share/Trash` |
+| The dashboard marks the image as **Deprecated** | The object has no build commit | Add the annotation `notebooks.opendatahub.io/last-image-version-git-commit-selection`, as in `15-workbench.yaml.in` |
 | Your own image restarts all the time | It must answer on `${NB_PREFIX}/api` | `curl -I http://localhost:8888${NB_PREFIX}/api` in the pod |
 
 ## What was tested {#tested kicker="Reference" icon="ICO_STD_CHECKLIST" nav="What was tested" num="–"}
 
-On December 31, 2026, we created the workbench in `llm`, ran the scripts from modules 05 and 06 in it, stopped it and started it again. JupyterLab answered inside the pod, and the gateway sent a request without a sign-in to the OpenShift login. We didn't open JupyterLab in a browser.
+On December 31, 2026, we created the workbench in `llm`, ran the scripts from modules 05 and 06 in it, stopped it and started it again. JupyterLab answered inside the pod, and the gateway sent a request without a sign-in to the OpenShift login. We opened JupyterLab in a browser.
 
 Sources: [Create a workbench](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-create_a_workbench) · [Manage and troubleshoot workbenches](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_and_troubleshoot_workbenches) · [Release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes)

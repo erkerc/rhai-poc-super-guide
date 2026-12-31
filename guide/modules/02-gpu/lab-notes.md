@@ -58,6 +58,7 @@ Then create an API key and send a request, as in [module 01](../maas-guide/maas-
 ## Good to know {#highlights}
 
 - Use `qwen3_xml` as the tool-call parser and `qwen3` as the reasoning parser.
+- Prefix caching is off on purpose. With caching and the draft model, a repeated prompt of more than about 8,000 tokens came back broken. Agents repeat their prompt in every step, so they hit this first. Send a long prompt twice after each change of the vLLM options. The [wiki page](../../../wiki/pages/prefix-caching-with-hybrid-models.md) compares both options.
 - The draft model is optional. Without it, remove the three `--speculative-config` options, the volume and the volume mount.
 - `rolloutStrategy` stops the old pod before the new one starts. With one GPU, Qwen is offline during a change.
 - The [example with two replicas](../manifests/qwen38-ha.yaml) needs two free L40S GPUs. We did not run it.

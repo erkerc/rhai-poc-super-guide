@@ -336,3 +336,6 @@ tr:last-child td{border-bottom:0}
   pre{white-space:pre-wrap;word-break:break-word}
   .phase-band,.sec-head{break-after:avoid}
 }
+figure.shot{margin:18px 0;padding:0}
+figure.shot img{display:block;width:100%;max-width:900px;height:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
+figure.shot figcaption{margin-top:8px;font-size:14px;line-height:1.45;color:var(--muted);max-width:900px}

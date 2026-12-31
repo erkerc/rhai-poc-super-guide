@@ -555,6 +555,8 @@ oc -n mcp-server patch mcpserver poc-status \\
             body_html=(
                 pt.fold_note("Dashboard Catalog Deployment Steps &amp; ServiceAccount Wiring", s2_ui, kind="info", hint="4 UI steps")
                 + pt.fold_code("Deploy and check the servers", s2_code, "Bash")
+                + pt.shot("mcp-deployments", "Four MCP servers with the status Available",
+                          "<strong>AI hub → MCP servers → Deployments</strong>. Choose the project <code>mcp-server</code>.")
                 + pt.fold_code("Example: MCP server for OpenShift, read-only", s2_servers, "YAML")
                 + pt.fold_note("Replicas, dashboard edits and write tools", s2_notes, kind="warn", hint="Important limits")
             ),
@@ -1285,6 +1287,8 @@ oc get mcpservers --all-namespaces"""
         ("observability", "No OTel traces or missing JSON audit log fields", "<code>NetworkPolicy</code> blocks OTLP port <code>4318</code>, or default Ingress controller reconciled away <code>MeshConfig</code>.", "Allow <code>mcp-gateway</code> → collector egress on <code>4318</code>; use OpenShift Service Mesh for <code>envoyFileAccessLog</code> and inject <code>x-auth-identity</code> on both listeners."),
         ("gateway", "MCP gateway tool calls return <code>HTTP 504</code> while registration &amp; discovery succeed", "The generated NetworkPolicy lets in the broker namespace, but not the gateway pods in <code>gateway-system</code>.", "List all callers in <code>spec.network.ingressFrom</code>, as in <code>07-mcp-server.yaml</code>. The list replaces the generated one."),
         ("catalog", "Dashboard blocks <strong>Deploy</strong> on OpenShift MCP server", "The dashboard needs a ready MCP gateway with guardrails first. <code>oc apply</code> has no such check.", "Turn on guardrails: <a href='#guardrails'>see below</a>."),
+        ("catalog", "<strong>Deployments</strong> is empty, but the servers run", "The page shows another project.", "Choose the project <code>mcp-server</code>."),
+        ("registration", "The Playground doesn't list a server that works through the gateway", "The 3.6 Playground opens a <code>GET</code> stream on <code>/mcp</code> and leaves out servers that answer 405.", "Answer <code>GET /mcp</code> with an open <code>text/event-stream</code>, as <code>server.py</code> in <code>07-mcp-server.yaml</code> does."),
         ("gateway", "<code>mcp-gateway-controller</code> OOM-restarts delay reconciliation", "Known issue in 3.6 with Connectivity Link 1.5.", "Wait. The controller finishes the work after the restart."),
     ]
 

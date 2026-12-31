@@ -42,7 +42,7 @@
     "date": "2026-12-31",
     "by": "claude@erkerc",
     "environment": "New OpenShift 4.22.27 cluster on AWS, one L40S, ODF",
-    "evidence": "An agent installed everything on a new cluster in this order. DSCInitialization, DataScienceCluster, all operators and all observability dashboards are ready. A person has to run the page before it is verified.",
+    "evidence": "An agent installed everything on a new cluster in this order. DSCInitialization, DataScienceCluster, all operators and all observability dashboards are ready. The dashboard pages were opened in a browser. The model catalog did not start after a cluster stop and needed the fix under Troubleshooting. A person has to run the page before it is verified.",
     "knownGaps": [
       "Upgrade from 3.5 and the optional Kueue and JobSet operators were not run"
     ]

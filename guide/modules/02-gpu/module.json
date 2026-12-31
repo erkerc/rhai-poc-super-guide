@@ -59,7 +59,7 @@
     "date": "2026-12-31",
     "by": "claude@erkerc",
     "environment": "New OpenShift 4.22.27 cluster on AWS, one L40S, ODF",
-    "evidence": "An agent downloaded Qwen3.8-27B-INT4 with its draft model to CephFS and served it on one L40S. Chat, reasoning and tool calls passed through MaaS at about 129 tokens per second for one request. The rollout strategy reached the Deployment without a restart. A person has to run the page before it is verified.",
+    "evidence": "An agent downloaded Qwen3.8-27B-INT4 with its draft model to CephFS and served it on one L40S. Chat, reasoning and tool calls passed through MaaS at about 129 tokens per second for one request. With prefix caching and the draft model, repeated prompts of more than about 8,000 tokens came back broken; with caching off, 15 of 15 runs up to 25,000 tokens were correct. The rollout strategy reached the Deployment without a restart. A person has to run the page before it is verified.",
     "knownGaps": [
       "Two replicas, KEDA, prefill and decode, Kueue, the shared model cache and DRA were checked against the API or the documentation only",
       "The Qwen4 and RTX PRO 6000 examples were not run on this cluster"

@@ -47,10 +47,10 @@ No password is in Git. Create these Secrets yourself, or let your secret manager
 | Secret | Project | When | How |
 | --- | --- | --- | --- |
 | `postgres-creds`, `maas-db-config` | `redhat-ai-gateway-infra` | Before package 01 | Commands in [module 01](../maas-guide/maas-poc-runbook.html) |
-| `poc-registry-db-credentials`, `poc-ogx-db-credentials`, `poc-qwen-key` | `rhoai-model-registries`, `llm` | After package 02 | `python3 ../guide/scripts/prepare_poc_credentials.py` |
+| `poc-registry-db-credentials`, `poc-ogx-db-credentials`, `poc-evalhub-db-credentials`, `poc-qwen-key` | `rhoai-model-registries`, `llm`, `evalhub` | After package 02 | `python3 ../guide/scripts/prepare_poc_credentials.py` |
 | `external-model-key` | `llm` | Before package 08 | Command in [module 08](external-models-runbook.html) |
 
-The two small databases in package 00 wait until their Secrets exist. That is normal.
+The three small databases in package 00 wait until their Secrets exist. That is normal.
 
 ## Apply the packages {#step5 step kicker="Install" icon="ICO_STD_AUTOMATION" nav="Apply packages" num="04"}
 
