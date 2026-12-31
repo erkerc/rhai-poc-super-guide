@@ -1,0 +1,33 @@
+tag: Agents
+title: What an agent needs
+kicker: OGX runs the agent loop. Models and tools stay behind their gateways.
+height: 600
+nodes:
+  - {id: play, at: [0, 0, 340, 120], icon: software-and-technologies/ai-experience, title: Playground, sub: Try prompts and tools, tip: "Gen AI studio in the dashboard. It has its own small OGX server in llm."}
+  - {id: app, at: [0, 146, 340, 120], icon: software-and-technologies/robot, title: Your agent, sub: Any framework, tip: "It calls /v1/responses, as with the OpenAI SDK."}
+  - {id: box, at: [0, 292, 340, 120], icon: software-and-technologies/container-secured, title: Sandbox, sub: Only listed targets, tip: "A pod for agent code. Its network policy allows one MCP server and nothing else."}
+  - id: ogx
+    at: [470, 0, 500, 412]
+    kind: dark
+    icon: software-and-technologies/app-on-server
+    title: OGX server
+    size: 34
+    rows:
+      - {icon: diagrams-and-graphs/lifecycle, text: Ask and call tools until done, tip: "The Responses API repeats: model, tool, model, until the answer is ready."}
+      - {icon: media-and-documents/paper-stack-lined, text: Search in your documents, tip: "file_search uses the vector store. We didn't run the document example here."}
+      - {icon: software-and-technologies/save, text: Remember the conversation, tip: "PostgreSQL keeps conversations and files after a restart."}
+  - {id: maas, at: [1110, 0, 554, 120], kind: red, icon: software-and-technologies/deployed-model, title: "MaaS gateway: Qwen", sub: Key and token limit, tip: "The agent uses the full model name and a MaaS key from a Secret."}
+  - {id: mcp, at: [1110, 146, 554, 120], icon: software-and-technologies/skills, title: "MCP gateway: tools", sub: Only the tools of this agent, tip: "See module 03."}
+  - {id: vec, at: [1110, 292, 554, 120], icon: software-and-technologies/data, title: "pgvector: documents", sub: PostgreSQL in llm, tip: "The vector store for RAG."}
+  - {id: rail, at: [0, 446, 820, 90], kind: lav, icon: objects/shield, title: "NeMo Guardrails check what goes in and out", tip: "In the application or on the MCP gateway. In 3.6.0, a guardrail on the MaaS gateway breaks external models."}
+  - {id: tr, at: [844, 446, 820, 90], kind: lav, icon: objects/magnifying-glass, title: "MLflow keeps a trace of every step", tip: "Model calls, tool calls, tokens and time. See module 05."}
+lines:
+  - {from: play, to: ogx, color: red, dot: true}
+  - {from: app, to: ogx, color: red, dot: true}
+  - {from: box, to: ogx}
+  - {from: ogx, to: maas, color: red, dot: true}
+  - {from: ogx, to: mcp, color: red, dot: true}
+  - {from: ogx, to: vec}
+chips:
+  - ga: OGX, Playground, NeMo Guardrails
+  - tp: OpenShell

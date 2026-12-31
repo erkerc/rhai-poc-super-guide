@@ -1,0 +1,17 @@
+tag: MCP
+title: What happens in one tool call
+kicker: The gateway decides for each tool, not only for each user
+height: 430
+nodes:
+  - {id: a, at: [0, 0, 292, 190], num: 1, title: Sign in, sub: Token is checked on the listener mcp, tip: "Authorino checks the token and its audience. Without a token, the answer is 401."}
+  - {id: b, at: [343, 0, 292, 190], num: 2, title: Read, sub: "Which server and tool?", tip: "The router reads the request and adds the names of the server and the tool as headers."}
+  - {id: c, at: [686, 0, 292, 190], kind: dark, num: 3, title: Decide, sub: "May this caller use this tool?", tip: "The AuthPolicy on the listener mcps decides on each call. Hiding a tool from the list isn't enough."}
+  - {id: d, at: [1029, 0, 292, 190], num: 4, title: Forward, sub: Prefix off and tool key on, tip: "poc_status becomes status. If the server needs a key, the gateway adds it from a Secret."}
+  - {id: e, at: [1372, 0, 292, 190], kind: red, num: 5, title: Run, sub: The MCP server answers, tip: "The answer goes back through the gateway."}
+  - {id: l, at: [0, 240, 806, 120], kind: lav, icon: objects/filter-funnel, title: The list of tools is filtered too, sub: "A virtual server shows a client only a few tools", tip: "The client names the MCPVirtualServer in the header X-Mcp-Virtualserver."}
+  - {id: r, at: [858, 240, 806, 120], kind: lav, icon: media-and-documents/report, title: Every call is recorded, sub: "User, tool, server and request ID in the gateway log", tip: "Traces with OpenTelemetry are optional. We didn't run them."}
+lines:
+  - {from: a, to: b, color: red, dot: true}
+  - {from: b, to: c, color: red, dot: true}
+  - {from: c, to: d, color: red, dot: true}
+  - {from: d, to: e, color: red, dot: true}

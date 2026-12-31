@@ -1,0 +1,31 @@
+tag: Platform
+title: Install in four waves
+kicker: Every wave needs the one before it
+height: 620
+nodes:
+  - {id: w1, at: [0, 0, 380, 480], kind: card, num: 1, title: Foundation, rows: [
+      {text: cert-manager, tip: "Issues the certificates for the gateways and the operators. Version 1.21."},
+      {text: GatewayClass, tip: "openshift-default must exist before Connectivity Link starts. Otherwise its policies stay off."},
+      {text: LeaderWorkerSet, tip: "llm-d uses it for models that need more than one node."},
+      {text: Monitoring operators, tip: "Cluster Observability, Loki and OpenTelemetry. The dashboards and usage logs need all three."}]}
+  - {id: w2, at: [428, 0, 380, 480], kind: card, num: 2, title: Traffic and GPUs, rows: [
+      {text: Connectivity Link, tip: "Channel stable-1.5, version 1.5.1 or later. Then create the Kuadrant object."},
+      {text: Authorino with TLS, tip: "The gateway checks every key through Authorino."},
+      {text: NFD and GPU Operator, tip: "Only with GPUs. Node Feature Discovery first, then the NVIDIA GPU Operator 26.7."},
+      {text: Kueue and JobSet, tip: "Optional: quotas and training jobs. We didn't run them."}]}
+  - {id: w3, at: [856, 0, 380, 480], kind: red, num: 3, title: OpenShift AI 3.6, rows: [
+      {text: Operator, tip: "rhods-operator from channel stable-3.6."},
+      {text: Monitoring settings, tip: "DSCInitialization with metrics and usage logs, and the extra permissions for the observability operator."},
+      {text: DataScienceCluster v3, tip: "Turns on the components that the modules need."},
+      {text: Dashboard settings, tip: "OdhDashboardConfig shows the pages for MaaS, the Playground and MCP."}]}
+  - {id: w4, at: [1284, 0, 380, 480], kind: dark, num: 4, title: Check, rows: [
+      {text: All operators ready, tip: "Every ClusterServiceVersion says Succeeded."},
+      {text: Dashboards exist, tip: "Observe & monitor, Metrics shows the tabs."},
+      {text: Storage class, tip: "ocs-storagecluster-cephfs exists. The model volume needs ReadWriteMany."},
+      {text: GPU visible, tip: "The node offers nvidia.com/gpu."}]}
+lines:
+  - {from: w1, to: w2}
+  - {from: w2, to: w3}
+  - {from: w3, to: w4}
+chips:
+  - "no": Upgrade from 3.5, Kueue, JobSet

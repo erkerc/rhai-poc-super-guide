@@ -18,6 +18,8 @@ sys.path.insert(0, str(GUIDE_DIR / "theme"))
 
 import poc_theme as pt  # noqa: E402
 
+HERE = Path(__file__).resolve().parent
+
 GITOPS = GUIDE_DIR.parent / "gitops/operators"
 
 
@@ -56,193 +58,6 @@ def sec_head(ico_placeholder: str, kicker: str, title: str, step_id: str | None 
         f'</div>'
     )
 
-
-# ---------------------------------------------------------------------------
-# SVG Diagram 1: 4-Wave Operator Dependency Graph
-# ---------------------------------------------------------------------------
-SVG_DEP_DAG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 350" role="img" aria-label="4-Wave OpenShift AI 3.6 Operator Dependency Graph">
-  <defs>
-    <marker id="arr-d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 1 L9 5 L0 9 z" fill="#4d4d4f"/>
-    </marker>
-    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 1 L9 5 L0 9 z" fill="#ee0000"/>
-    </marker>
-  </defs>
-
-  <text x="115" y="16" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#666666">WAVE 1 · FOUNDATION</text>
-  <text x="345" y="16" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#666666">WAVE 2 · DEPENDENT</text>
-  <text x="575" y="16" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#a60000">WAVE 3 · RHOAI CORE</text>
-  <text x="805" y="16" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#2e6b24">WAVE 4 · OPERANDS</text>
-
-  <!-- Connectors -->
-  <line x1="214" y1="62" x2="246" y2="62" stroke="#ee0000" stroke-width="1.8" marker-end="url(#arr-r)"/>
-  <line x1="214" y1="138" x2="246" y2="138" stroke="#4d4d4f" stroke-width="1.5" marker-end="url(#arr-d)"/>
-  <line x1="214" y1="214" x2="246" y2="214" stroke="#0066cc" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-d)"/>
-  <line x1="444" y1="78" x2="476" y2="128" stroke="#ee0000" stroke-width="1.8" marker-end="url(#arr-r)"/>
-  <line x1="444" y1="148" x2="476" y2="148" stroke="#ee0000" stroke-width="1.8" marker-end="url(#arr-r)"/>
-  <line x1="444" y1="214" x2="476" y2="168" stroke="#0066cc" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-d)"/>
-  <line x1="674" y1="148" x2="706" y2="90" stroke="#ee0000" stroke-width="1.8" marker-end="url(#arr-r)"/>
-  <line x1="674" y1="148" x2="706" y2="165" stroke="#ee0000" stroke-width="1.8" marker-end="url(#arr-r)"/>
-  <line x1="674" y1="148" x2="706" y2="242" stroke="#3e8635" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-d)"/>
-
-  <!-- Wave 1 boxes -->
-  <g class="arch-node" data-title="GatewayClass + cert-manager (Wave 1)" data-sub="openshift-default · cert-manager-operator" data-tip="Create GatewayClass/openshift-default BEFORE RHCL so OCP Ingress Operator deploys istiod + Gateway CRDs before Kuadrant starts. cert-manager provides TLS for KServe, RHCL, and Kueue.">
-    <rect x="16" y="28" width="198" height="66" rx="6" fill="#ffffff" stroke="#151515" stroke-width="1.5"/>
-    <rect x="16" y="28" width="198" height="20" rx="6" fill="#151515"/>
-    <text x="115" y="42" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#ffffff">GatewayClass &amp; cert-manager</text>
-    <text x="115" y="65" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="11.5" font-weight="700" fill="#151515">openshift-default · v1.21</text>
-    <text x="115" y="83" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">Create before RHCL</text>
-  </g>
-
-  <g class="arch-node" data-title="LWS + COO + Loki + OTel (Wave 1)" data-sub="Serving &amp; Telemetry Operators" data-tip="LWS (OwnNamespace! stable-v1.1) powers llm-d; COO (stable v1.5.8) powers Perses dashboards; Loki (redhat-operators stable-6.7) + OTel (v0.158) power MaaS usage logging.">
-    <rect x="16" y="106" width="198" height="66" rx="6" fill="#ffffff" stroke="#151515" stroke-width="1.5"/>
-    <rect x="16" y="106" width="198" height="20" rx="6" fill="#4d4d4f"/>
-    <text x="115" y="120" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#ffffff">LWS · COO · Loki · OTel</text>
-    <text x="115" y="143" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="11.5" font-weight="700" fill="#151515">Serving &amp; Observability</text>
-    <text x="115" y="161" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">LWS=OwnNS · Loki=rh-ops</text>
-  </g>
-
-  <g class="arch-node" data-title="Optional Wave 1: NFD, JobSet, Kueue" data-sub="Selectable Operators" data-tip="NFD (OwnNamespace) discovers PCI GPU devices for NVIDIA GPU Operator. JobSet (OwnNamespace) enables RHOAI Trainer v2. Kueue (stable-v1.5) enables GPU quotas. ServiceMesh 3 is optional on OCP 4.22.">
-    <rect x="16" y="184" width="198" height="72" rx="6" fill="#ffffff" stroke="#0066cc" stroke-width="1.5" stroke-dasharray="5 3"/>
-    <rect x="16" y="184" width="198" height="20" rx="6" fill="#0066cc"/>
-    <text x="115" y="198" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#ffffff">Optional: NFD · JobSet · Kueue</text>
-    <text x="115" y="221" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="11.5" font-weight="700" fill="#151515">Selectable Operators</text>
-    <text x="115" y="241" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">NFD &amp; JobSet = OwnNS</text>
-  </g>
-
-  <!-- Wave 2 boxes -->
-  <g class="arch-node" data-title="Red Hat Connectivity Link (RHCL 1.5)" data-sub="kuadrant-system · 5 Bundled Controllers" data-tip="Installs RHCL + Authorino + Limitador + DNS + MCP Gateway controllers plus kuadrant-console-plugin. Patch Subscription to 1 CPU / 1Gi RAM to prevent controller liveness OOM.">
-    <rect x="248" y="28" width="196" height="80" rx="6" fill="#ffffff" stroke="#ee0000" stroke-width="1.6"/>
-    <rect x="248" y="28" width="196" height="20" rx="6" fill="#ee0000"/>
-    <text x="346" y="42" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#ffffff">Connectivity Link (RHCL)</text>
-    <text x="346" y="65" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="11.5" font-weight="700" fill="#151515">stable-1.5 (v1.5.0)</text>
-    <text x="346" y="82" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">Kuadrant + Console Plugin</text>
-    <text x="346" y="98" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#a60000">1 CPU / 1Gi limit patch</text>
-  </g>
-
-  <g class="arch-node" data-title="ODF CephFS RWX Storage" data-sub="ocs-storagecluster-cephfs" data-tip="ODF StorageCluster provides ocs-storagecluster-cephfs (ReadWriteMany) for shared LLM weights and team workbenches, plus NooBaa S3 for Loki and MLflow.">
-    <rect x="248" y="120" width="196" height="56" rx="6" fill="#f7f7f7" stroke="#4d4d4f" stroke-width="1.4"/>
-    <text x="346" y="142" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="11.5" font-weight="700" fill="#151515">ODF CephFS RWX</text>
-    <text x="346" y="160" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">ocs-storagecluster-cephfs</text>
-  </g>
-
-  <g class="arch-node" data-title="NVIDIA GPU Operator (Optional)" data-sub="nvidia-gpu-operator · certified-operators" data-tip="Depends on NFD + NodeFeatureDiscovery CR. Uses OwnNamespace OperatorGroup and privileged PSA labels. v26.7.3 ClusterPolicy requires spec.daemonsets.">
-    <rect x="248" y="188" width="196" height="68" rx="6" fill="#ffffff" stroke="#0066cc" stroke-width="1.5" stroke-dasharray="5 3"/>
-    <rect x="248" y="188" width="196" height="20" rx="6" fill="#0066cc"/>
-    <text x="346" y="202" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10" font-weight="700" fill="#ffffff">Optional: NVIDIA GPU Op</text>
-    <text x="346" y="224" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="11.5" font-weight="700" fill="#151515">v26.7 (v26.7.3) · OwnNS</text>
-    <text x="346" y="242" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">Depends on NFD · ClusterPolicy</text>
-  </g>
-
-  <!-- Wave 3 box -->
-  <g class="arch-node" data-title="Red Hat OpenShift AI 3.6.0 (rhods-operator)" data-sub="redhat-ods-operator · AllNamespaces" data-tip="CRITICAL: Channel 'stable' still points to RHOAI 2.25.x. Pick stable-3.6 for this guide.">
-    <rect x="478" y="88" width="196" height="120" rx="6" fill="#151515" stroke="#ee0000" stroke-width="2"/>
-    <rect x="478" y="88" width="196" height="24" rx="6" fill="#ee0000"/>
-    <text x="576" y="104" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">Red Hat OpenShift AI</text>
-    <text x="576" y="134" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="13" font-weight="700" fill="#ffffff">rhods-operator</text>
-    <text x="576" y="154" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="10" fill="#f56e6e">stable-3.6 (3.6.0)</text>
-    <text x="576" y="174" text-anchor="middle" font-family="Red Hat Text, sans-serif" font-size="9.5" fill="#c7c7c7">DSCI (v2) + DSC (v3) +</text>
-    <text x="576" y="190" text-anchor="middle" font-family="Red Hat Text, sans-serif" font-size="9.5" fill="#c7c7c7">OdhDashboardConfig</text>
-  </g>
-
-  <!-- Wave 4 boxes -->
-  <g class="arch-node" data-title="Serving &amp; Gateway Operands" data-sub="Kuadrant · LWS · KServe · MaaS" data-tip="Reconciles Kuadrant/kuadrant, LeaderWorkerSetOperator/cluster, and DSC components: kserve, aigateway, modelsAsAService, mcplifecycleoperator.">
-    <rect x="708" y="42" width="196" height="66" rx="6" fill="#ffffff" stroke="#3e8635" stroke-width="1.5"/>
-    <text x="806" y="65" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="11.5" font-weight="700" fill="#151515">MaaS · KServe · MCP</text>
-    <text x="806" y="83" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#2e6b24">Kuadrant · LWS · llm-d</text>
-    <text x="806" y="99" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">Modules 01, 02, 03</text>
-  </g>
-
-  <g class="arch-node" data-title="MLOps, Safety &amp; Dashboard UI" data-sub="MLflow · ModelRegistry · TrustyAI · OGX" data-tip="DSC Managed components: mlflowoperator (3.14), modelregistry (v0.3.10), trustyai (EvalHub v0.3 + NeMo), ogx (v1beta1), workbenches, and 28 OdhDashboardConfig UI flags.">
-    <rect x="708" y="128" width="196" height="66" rx="6" fill="#ffffff" stroke="#3e8635" stroke-width="1.5"/>
-    <text x="806" y="151" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="11.5" font-weight="700" fill="#151515">Agents · MLflow · Eval</text>
-    <text x="806" y="169" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#2e6b24">OGX · TrustyAI · Dashboard</text>
-    <text x="806" y="185" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">Modules 04, 05, 06, 07</text>
-  </g>
-
-  <g class="arch-node" data-title="Optional GPU &amp; Training Operands" data-sub="NFD · ClusterPolicy · JobSet · Kueue" data-tip="Reconciles NodeFeatureDiscovery, ClusterPolicy/gpu-cluster-policy, JobSetOperator/cluster, and Kueue/cluster when enabled.">
-    <rect x="708" y="214" width="196" height="66" rx="6" fill="#ffffff" stroke="#0066cc" stroke-width="1.4" stroke-dasharray="5 3"/>
-    <text x="806" y="237" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="11.5" font-weight="700" fill="#151515">GPU · JobSet · Kueue</text>
-    <text x="806" y="255" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#0066cc">NFD · ClusterPolicy · L40S</text>
-    <text x="806" y="271" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">Optional Accelerators</text>
-  </g>
-
-  <!-- Bottom Verify Bar -->
-  <g class="arch-node" data-title="Step 07: Direct oc Dependency Verification" data-sub="CSV Succeeded · CRD Established · Operand Ready" data-tip="Direct copy-pasteable oc commands verify every operator CSV, CRD, RHCL controller Deployment, Kuadrant, DSC, OdhDashboardConfig, ConsolePlugin, CephFS RWX, and GPU node.">
-    <rect x="16" y="294" width="888" height="44" rx="6" fill="#f2f2f2" stroke="#151515" stroke-width="1.4"/>
-    <text x="460" y="314" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">Direct oc Dependency Verification Gate (Step 07)</text>
-    <text x="460" y="330" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">OCP 4.22 · CSV Succeeded · CRDs · RHCL 5 Controllers · DSCI/DSC Ready · Dashboard Flags · CephFS RWX · nvidia.com/gpu</text>
-  </g>
-</svg>"""
-
-# ---------------------------------------------------------------------------
-# SVG Diagram 2: Idempotent Check-or-Patch Decision Flow (CLI / Console YAML)
-# ---------------------------------------------------------------------------
-SVG_IDEMPOTENT = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 260" role="img" aria-label="Idempotent Check-or-Patch Decision Flow using direct oc and Console YAML">
-  <defs>
-    <marker id="arr-i1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 1 L9 5 L0 9 z" fill="#4d4d4f"/>
-    </marker>
-    <marker id="arr-i2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 1 L9 5 L0 9 z" fill="#ee0000"/>
-    </marker>
-  </defs>
-
-  <!-- Connectors -->
-  <line x1="206" y1="126" x2="248" y2="126" stroke="#ee0000" stroke-width="1.8" marker-end="url(#arr-i2)"/>
-  <line x1="448" y1="126" x2="490" y2="126" stroke="#ee0000" stroke-width="1.8" marker-end="url(#arr-i2)"/>
-  <line x1="654" y1="98" x2="692" y2="54" stroke="#3e8635" stroke-width="1.6" marker-end="url(#arr-i1)"/>
-  <line x1="654" y1="126" x2="692" y2="126" stroke="#f0561d" stroke-width="1.6" marker-end="url(#arr-i1)"/>
-  <line x1="654" y1="154" x2="692" y2="200" stroke="#ee0000" stroke-width="1.6" marker-end="url(#arr-i2)"/>
-
-  <!-- Stage 1 -->
-  <g class="arch-node" data-title="1. Inspect Existing Subscriptions" data-sub="oc get subscription -A" data-tip="Query all namespaces by spec.name BEFORE creating any OperatorGroup or Subscription so you never duplicate pre-installed operators such as cert-manager or ODF.">
-    <rect x="16" y="76" width="190" height="100" rx="6" fill="#ffffff" stroke="#151515" stroke-width="1.6"/>
-    <rect x="16" y="76" width="190" height="22" rx="6" fill="#151515"/>
-    <text x="111" y="91" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">1 · Check Cluster First</text>
-    <text x="111" y="118" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">oc get sub,og,cr -A</text>
-    <text x="111" y="138" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">Match by spec.name</text>
-    <text x="111" y="156" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#666666">Inspect channel &amp; source</text>
-  </g>
-
-  <!-- Stage 2 -->
-  <g class="arch-node" data-title="2. Pick Channel &amp; Execution Mode" data-sub="CLI (oc) or Console (+ Import YAML)" data-tip="Select operator channels in Step 02, then either copy the oc command to your terminal or paste the standalone YAML block directly into OpenShift Console (+ Import YAML).">
-    <rect x="250" y="76" width="198" height="100" rx="6" fill="#ffffff" stroke="#ee0000" stroke-width="1.6"/>
-    <rect x="250" y="76" width="198" height="22" rx="6" fill="#ee0000"/>
-    <text x="349" y="91" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">2 · Copy CLI or Import YAML</text>
-    <text x="349" y="118" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#151515">Direct oc / Console UI</text>
-    <text x="349" y="138" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#4d4d4f">Zero wrapper scripts</text>
-    <text x="349" y="156" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#666666">Self-contained YAML</text>
-  </g>
-
-  <!-- Stage 3 -->
-  <g class="arch-node" data-title="3. Already Present?" data-sub="Idempotent Decision" data-tip="Avoids destructive overwrites and OLM MultipleOperatorGroup errors by checking before creating.">
-    <rect x="492" y="76" width="162" height="100" rx="6" fill="#151515" stroke="#ee0000" stroke-width="1.8"/>
-    <text x="573" y="108" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="10.5" font-weight="700" fill="#f56e6e">3 · IDEMPOTENT</text>
-    <text x="573" y="130" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12.5" font-weight="700" fill="#ffffff">Exists Already?</text>
-    <text x="573" y="152" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#c7c7c7">Skip · Patch · Create</text>
-  </g>
-
-  <!-- Outcomes -->
-  <g class="arch-node" data-title="Skip: Already Matching" data-sub="No changes applied" data-tip="When Subscription or CR already exists with matching channel/source/config (e.g., pre-installed cert-manager), leave untouched.">
-    <rect x="694" y="24" width="210" height="58" rx="6" fill="#edf7e9" stroke="#3e8635" stroke-width="1.5"/>
-    <text x="799" y="48" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#2e6b24">[SKIP] Already Compliant</text>
-    <text x="799" y="66" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#2e6b24">Leave untouched</text>
-  </g>
-
-  <g class="arch-node" data-title="Patch: Update Diff Only" data-sub="oc patch / --server-side" data-tip="When channel, RHCL CPU/RAM limits, Console plugins, or OdhDashboardConfig flags differ, merge-patch only the changed fields.">
-    <rect x="694" y="97" width="210" height="58" rx="6" fill="#fef0eb" stroke="#f0561d" stroke-width="1.5"/>
-    <text x="799" y="121" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#b83d10">[PATCH] Merge Update Only</text>
-    <text x="799" y="139" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#b83d10">oc patch / --server-side</text>
-  </g>
-
-  <g class="arch-node" data-title="Create: Install Missing" data-sub="NS + 1 OperatorGroup + Sub" data-tip="Create Namespace, verify zero existing OperatorGroups (using OwnNamespace where required), apply Subscription, and wait for CSV Succeeded.">
-    <rect x="694" y="170" width="210" height="58" rx="6" fill="#fcebeb" stroke="#ee0000" stroke-width="1.5"/>
-    <text x="799" y="194" text-anchor="middle" font-family="Red Hat Display, sans-serif" font-size="12" font-weight="700" fill="#a60000">[CREATE] Apply YAML</text>
-    <text x="799" y="212" text-anchor="middle" font-family="Red Hat Mono, monospace" font-size="9.5" fill="#a60000">oc apply -f - / Console +</text>
-  </g>
-</svg>"""
 
 # ---------------------------------------------------------------------------
 # Pure Direct CLI & Standalone Console-Importable YAML Snippets
@@ -1036,20 +851,8 @@ def build_sections() -> str:
         '<section id="arch">'
         + sec_head("__ICO_STD_ARCHITECT__", "Architecture &amp; Dependencies", "Operator Waves &amp; Idempotent CLI / YAML Flow")
         + '<p class="lede">Direct <code>oc</code> commands and Console-importable YAML. Prefer GitOps? Use <a href="gitops-kustomize-runbook.html"><strong>Guide G0 (GitOps)</strong></a>.</p>'
-        + pt.arch_diagram(
-            "Diagram 01 · 4-Wave Operator Dependency Graph (OCP 4.22 / RHOAI 3.6.0)",
-            SVG_DEP_DAG,
-            "4-Wave Operator Dependency Graph",
-            "Required + Optional Operators",
-            "Hover or click any wave box to see exact channels, InstallModes, and hard dependencies.",
-        )
-        + pt.arch_diagram(
-            "Diagram 02 · Idempotent Check-or-Patch Flow (Direct oc or Console + Import YAML)",
-            SVG_IDEMPOTENT,
-            "Idempotent Check-or-Patch Flow",
-            "Zero Wrapper Scripts",
-            "Always check existing Subscriptions and OperatorGroups first — skip compliant installs or merge-patch only diffs.",
-        )
+        + pt.slide(HERE / "waves.yaml")
+        + pt.slide(HERE / "check-first.yaml")
         + '</section>'
     )
 

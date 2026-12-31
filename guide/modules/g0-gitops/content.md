@@ -4,7 +4,7 @@
 
 This module installs the same objects as modules 00 to 08, from Git instead of by hand. Use it when you want to repeat the setup or hand it to Argo CD. Do either this module or the others, not both.
 
-<!-- diagram: diagram.svg | The gitops folder | Select a box | versions.env selects the operators. The script installs them. Each package adds one part of the PoC. -->
+<!-- diagram: diagram.yaml -->
 
 | Folder | What it does |
 | --- | --- |

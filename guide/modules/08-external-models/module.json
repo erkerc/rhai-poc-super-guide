@@ -11,11 +11,11 @@
   "status": "Tested with an OpenAI-compatible model",
   "statusClass": "v",
   "duration": "25–35 min",
-  "summary": "Publish models from OpenAI, Anthropic, Google or another cluster through your MaaS gateway, with your own keys and limits.",
+  "summary": "Publish GPT-6 Luna, Gemini Hydrogen, Claude or a model on another cluster through your MaaS gateway, with your own keys and limits.",
   "capabilities": [
     "OpenAI-compatible",
-    "OpenAI",
-    "Anthropic",
+    "GPT-6 Luna",
+    "Gemini Hydrogen",
     "Token limits"
   ],
   "prerequisites": [
@@ -81,6 +81,6 @@
     "date": "2026-12-31",
     "by": "claude@erkerc",
     "environment": "One OpenShift 4.22.27 cluster with OpenShift AI 3.6.0",
-    "evidence": "GLM 5.3 Flash on another MaaS gateway was published as an ExternalModel with an API key. Chat and tool calls returned 200, a request without a key 401, a key of this subscription for another model 403, and /v1/responses 400. With an AIGuardrail attached, all requests returned 401 until it was removed. The Secret and policy names on the test cluster differ from the manifest. Not run: OpenAI, Anthropic, Gemini, Azure, coding tools."
+    "evidence": "GLM 5.3 Flash on another MaaS gateway was published as an ExternalModel with an API key. Chat and tool calls returned 200, a request without a key 401, a key of this subscription for another model 403, and /v1/responses 400. With an AIGuardrail attached, all requests returned 401 until it was removed. The Secret and policy names on the test cluster differ from the manifest. The objects for GPT-6 Luna and Gemini Hydrogen became ready, but no key was available, so requests returned 503. The API refused the format openai-responses (APIFormatUnsupported). Not run: Anthropic, Azure, coding tools."
   }
 }

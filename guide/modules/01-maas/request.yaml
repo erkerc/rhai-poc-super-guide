@@ -1,0 +1,39 @@
+tag: Models as a Service
+title: The path of one request
+kicker: One address and one key for every model, with a limit for each subscription
+height: 640
+nodes:
+  - {id: clients, at: [0, 108, 320, 128], icon: software-and-technologies/app, title: Clients, sub: "SDKs, agents, tools",
+     tip: "They call https://maas.<domain>/v1 with a key that starts with sk-oai. Every OpenAI-compatible client works."}
+  - id: gw
+    at: [440, 0, 560, 366]
+    kind: dark
+    icon: products/red-hat-connectivity-link
+    title: maas-default-gateway
+    size: 32
+    rows:
+      - {icon: software-and-technologies/secured, text: End of TLS, tip: "Envoy listens on port 443 with the host name maas.<domain>. The proxy gets 2 Gi of memory, because the policy filter needs it."}
+      - {id: auth, icon: objects/key, text: "Authorino: is the key valid?", tip: "Authorino asks maas-api, removes headers that the client made up, and adds the user, the group and the subscription."}
+      - {id: lim, icon: objects/stopwatch, text: "Limitador: tokens left?", tip: "Counts tokens for each subscription and answers 429 when the limit is used up. Redis keeps the counters after a restart."}
+  - {id: own, at: [1200, 0, 464, 110], kind: red, icon: software-and-technologies/deployed-model, title: Models on the cluster, sub: LLMInferenceService in llm,
+     tip: "Qwen on the GPU and a simulator on CPU. Each one names maas-default-gateway as its gateway."}
+  - {id: ext, at: [1200, 128, 464, 110], icon: software-and-technologies/cloud, title: External models, sub: ExternalModel in llm,
+     tip: "OpenAI, Gemini, GLM and others behind the same address, keys and limits. See module 08."}
+  - {id: mon, at: [1200, 256, 464, 110], icon: components/cluster-observability, title: Usage and metrics, sub: Prometheus and Loki,
+     tip: "Tokens, requests and rejected requests for each user, subscription and model."}
+  - {id: api, at: [440, 440, 272, 120], kind: lav, title: maas-api, sub: Keys and model list, tip: "Creates, finds and revokes API keys, and answers /v1/models."}
+  - {id: db, at: [0, 440, 320, 120], kind: card, icon: software-and-technologies/data, title: PostgreSQL, sub: Only key hashes, tip: "PostgreSQL 16. The Secret maas-db-config must exist before you turn on MaaS."}
+  - {id: ctl, at: [728, 440, 272, 120], kind: lav, title: maas-controller, sub: Writes the policies, tip: "Turns subscriptions and access policies into Kuadrant policies and routes."}
+  - {id: crs, at: [1200, 440, 464, 120], kind: card, icon: media-and-documents/checklist, title: Your objects, sub: Subscription and access policy, tip: "MaaSSubscription, MaaSAuthPolicy and MaasTenantConfig in models-as-a-service. Keep them in Git."}
+lines:
+  - {from: clients, to: gw, color: red, dot: true}
+  - {from: gw, to: own, color: red, dot: true}
+  - {from: gw, to: ext, color: red, dot: true}
+  - {from: gw, to: mon}
+  - {from: gw, to: api}
+  - {from: ctl, to: gw}
+  - {from: api, to: db}
+  - {from: crs, to: ctl}
+chips:
+  - ga: Keys, subscriptions and limits
+  - ga: Usage logs

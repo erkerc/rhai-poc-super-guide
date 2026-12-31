@@ -1,0 +1,307 @@
+# Search tools for agents and the Playground: Red Hat documentation and the web.
+# The Offline Knowledge Portal runs in the cluster and answers without internet access. Its MCP server is a
+# Developer Preview. Documentation, errata and CVEs need no key. The optional Secret rhokp-access-key adds
+# Knowledgebase solutions and articles.
+apiVersion: v1
+kind: Service
+metadata:
+  name: rhokp
+  namespace: mcp-server
+spec:
+  selector:
+    app: rhokp
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+# Only pods in mcp-server reach the portal. Clients use the bridge below.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rhokp
+  namespace: mcp-server
+spec:
+  podSelector:
+    matchLabels:
+      app: rhokp
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector: {}
+      ports:
+        - port: 8080
+          protocol: TCP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rhokp
+  namespace: mcp-server
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: rhokp
+  template:
+    metadata:
+      labels:
+        app: rhokp
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: rhokp
+          image: registry.redhat.io/offline-knowledge-portal/rhokp-rhel9:latest
+          env:
+            - name: ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rhokp-access-key
+                  key: access-key
+                  optional: true
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: "1"
+              memory: 2Gi
+            limits:
+              memory: 4Gi
+---
+# The Playground in 3.6 keeps an event stream (GET) open, and some MCP servers refuse it with 405.
+# This bridge passes every POST on to TARGET, keeps the stream open, and adds TOKEN if there is one.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcp-bridge
+  namespace: mcp-server
+data:
+  server.py: |
+    import os
+    import time
+    import urllib.error
+    import urllib.request
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    TARGET, TOKEN = os.environ["TARGET"], os.environ.get("TOKEN", "")
+    PASS = ("content-type", "accept", "mcp-protocol-version", "mcp-session-id")
+
+
+    class Handler(BaseHTTPRequestHandler):
+        def reply(self, status, body=b"", kind="application/json", session=None):
+            self.send_response(status)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(body)))
+            if session:
+                self.send_header("Mcp-Session-Id", session)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            if self.path == "/health":
+                return self.reply(200)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            try:
+                while True:
+                    self.wfile.write(b": ping\n\n")
+                    self.wfile.flush()
+                    time.sleep(15)
+            except OSError:
+                pass
+
+        def do_DELETE(self):
+            self.reply(200)
+
+        def do_POST(self):
+            size = int(self.headers.get("Content-Length", 0))
+            if not 0 < size <= 1 << 20:
+                return self.reply(413)
+            head = {k: v for k, v in self.headers.items() if k.lower() in PASS}
+            head["User-Agent"] = "mcp-bridge"
+            if TOKEN:
+                head["Authorization"] = "Bearer " + TOKEN
+            try:
+                with urllib.request.urlopen(urllib.request.Request(TARGET, self.rfile.read(size), head), timeout=60) as r:
+                    self.reply(r.status, r.read(), r.headers.get("Content-Type") or "application/json", r.headers.get("Mcp-Session-Id"))
+            except urllib.error.HTTPError as e:
+                self.reply(e.code, e.read())
+            except OSError:
+                self.reply(502, b'{"error":"the MCP server behind the bridge does not answer"}')
+
+
+    ThreadingHTTPServer(("0.0.0.0", 9090), Handler).serve_forever()
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: redhat-docs-gateway
+  namespace: mcp-server
+data:
+  extension-name: mcp-gateway-one
+  extension-namespace: mcp-system
+  gateway-name: mcp-gateway
+  gateway-namespace: gateway-system
+  prefix: docs_
+  section-name: mcps
+---
+apiVersion: mcp.x-k8s.io/v1beta1
+kind: MCPServer
+metadata:
+  name: redhat-docs
+  namespace: mcp-server
+spec:
+  source:
+    type: ContainerImage
+    containerImage:
+      ref: registry.access.redhat.com/ubi9/python-311:latest
+  config:
+    port: 9090
+    path: /mcp
+    arguments: [python3, /opt/bridge/server.py]
+    env:
+      - name: TARGET
+        value: http://rhokp.mcp-server.svc.cluster.local:8080/mcp
+    storage:
+      - path: /opt/bridge
+        permissions: ReadOnly
+        source:
+          type: ConfigMap
+          configMap:
+            name: mcp-bridge
+  mcp:
+    stateless: true
+  gateway:
+    provider: kuadrant
+    configRef: redhat-docs-gateway
+  network:
+    ingressFrom:
+      - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: redhat-ods-applications}}
+      - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: mcp-system}}
+      - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: gateway-system}}
+      - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: llm}}
+  runtime:
+    replicas: 1
+    health:
+      readinessProbe:
+        httpGet: {path: /health, port: 9090}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: duckduckgo-gateway
+  namespace: mcp-server
+data:
+  extension-name: mcp-gateway-one
+  extension-namespace: mcp-system
+  gateway-name: mcp-gateway
+  gateway-namespace: gateway-system
+  prefix: ddg_
+  section-name: mcps
+---
+# DuckDuckGo often refuses servers in a data center as bots. Then the tool search says "No results were found".
+apiVersion: mcp.x-k8s.io/v1beta1
+kind: MCPServer
+metadata:
+  name: duckduckgo
+  namespace: mcp-server
+spec:
+  source:
+    type: ContainerImage
+    containerImage:
+      ref: docker.io/mcp/duckduckgo:latest
+  config:
+    port: 8080
+    path: /mcp
+    # Version 0.5.0 answers 421 to every host name except localhost, and it has no option for that.
+    # So we start it from Python and add the names that the cluster uses.
+    arguments:
+      - python
+      - -c
+      - |
+        import duckduckgo_mcp_server.server as s
+        s.mcp.settings.transport_security.allowed_hosts += [
+            "duckduckgo.mcp-server.svc.cluster.local:8080", "duckduckgo.mcp-server.svc:8080", "duckduckgo.mcp.local"]
+        s.main()
+      - --transport
+      - streamable-http
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --search-backend
+      - httpx
+  gateway:
+    provider: kuadrant
+    configRef: duckduckgo-gateway
+  network:
+    ingressFrom:
+      - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: redhat-ods-applications}}
+      - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: mcp-system}}
+      - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: gateway-system}}
+      - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: llm}}
+  runtime:
+    replicas: 1
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-search-gateway
+  namespace: mcp-server
+data:
+  extension-name: mcp-gateway-one
+  extension-namespace: mcp-system
+  gateway-name: mcp-gateway
+  gateway-namespace: gateway-system
+  prefix: search_
+  section-name: mcps
+---
+# A hosted search service through the bridge. Queries leave the cluster.
+# Parallel needs no key for light use. For Tavily, set TARGET to https://mcp.tavily.com/mcp/ and create the Secret.
+apiVersion: mcp.x-k8s.io/v1beta1
+kind: MCPServer
+metadata:
+  name: web-search
+  namespace: mcp-server
+spec:
+  source:
+    type: ContainerImage
+    containerImage:
+      ref: registry.access.redhat.com/ubi9/python-311:latest
+  config:
+    port: 9090
+    path: /mcp
+    arguments: [python3, /opt/bridge/server.py]
+    env:
+      - name: TARGET
+        value: https://search.parallel.ai/mcp
+      - name: TOKEN
+        valueFrom:
+          secretKeyRef: {name: web-search-key, key: api-key, optional: true}
+    storage:
+      - path: /opt/bridge
+        permissions: ReadOnly
+        source:
+          type: ConfigMap
+          configMap:
+            name: mcp-bridge
+  mcp:
+    stateless: true
+  gateway:
+    provider: kuadrant
+    configRef: web-search-gateway
+  network:
+    ingressFrom:
+      - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: redhat-ods-applications}}
+      - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: mcp-system}}
+      - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: gateway-system}}
+      - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: llm}}
+  runtime:
+    replicas: 1
+    health:
+      readinessProbe:
+        httpGet: {path: /health, port: 9090}

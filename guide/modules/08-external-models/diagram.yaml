@@ -1,0 +1,39 @@
+tag: External models
+title: One endpoint for your models and rented ones
+kicker: The user's key ends at the gateway. The provider's key starts there.
+height: 560
+nodes:
+  - {id: sdk, at: [0, 0, 376, 104], icon: software-and-technologies/app, title: Applications, sub: /v1/chat/completions, mono: true,
+     tip: "Any OpenAI-compatible client and the Playground. They use the MaaS address and a MaaS key. Tokens count toward the subscription."}
+  - {id: claude, at: [0, 128, 376, 104], icon: people-and-connections/developer, title: Claude Code, sub: /v1/messages, mono: true,
+     tip: "Technology Preview. The request passes through without translation, so the model needs the format messages. MaaS doesn't count these tokens in 3.6. We didn't run it."}
+  - {id: codex, at: [0, 256, 376, 104], icon: software-and-technologies/code, title: Codex, sub: /v1/responses, mono: true,
+     tip: "Technology Preview. The model needs the format openai-responses. 3.6.0 refused this format in our test."}
+  - id: gw
+    at: [500, 0, 560, 440]
+    kind: dark
+    icon: software-and-technologies/gateway
+    title: MaaS gateway
+    size: 34
+    rows:
+      - {id: r1, icon: objects/key, text: Check the user's key, tip: "Authorino checks the MaaS key and the access policy. Without a key, the answer is 401."}
+      - {id: r2, icon: objects/stopwatch, text: Check the token limit, tip: "Limitador counts tokens for each subscription and answers 429 when the limit is used up."}
+      - {id: r3, icon: diagrams-and-graphs/merge, text: Find the provider, tip: "The gateway reads the model name, finds the ExternalModel, and translates the format if the provider needs it."}
+      - {id: r4, icon: software-and-technologies/password, text: Swap in the provider's key, tip: "The gateway removes the user's key and adds the key from the Secret of the ExternalProvider. Users never see it."}
+  - {id: own, at: [1240, 0, 424, 128], kind: red, icon: software-and-technologies/deployed-model, title: Your own models, sub: Qwen on your GPUs,
+     tip: "Models from module 02 use the same address, the same keys and the same limits."}
+  - {id: compat, at: [1240, 156, 424, 128], icon: software-and-technologies/api, title: Any compatible API, sub: "GLM, tested",
+     tip: "Every endpoint with an OpenAI-compatible API on port 443. We ran GLM 5.3 Flash on another MaaS gateway."}
+  - {id: cloud, at: [1240, 312, 424, 128], icon: software-and-technologies/cloud, title: Cloud providers, sub: "OpenAI, Gemini, Anthropic",
+     tip: "The manifests are in guide/manifests/external-models. Each provider needs its own Secret."}
+lines:
+  - {from: sdk, to: gw}
+  - {from: claude, to: gw}
+  - {from: codex, to: gw}
+  - {from: gw, to: own, color: red, dot: true}
+  - {from: gw, to: compat, color: red, dot: true}
+  - {from: gw, to: cloud, color: red, dot: true}
+chips:
+  - ga: External models
+  - ga: Token limits for chat completions
+  - tp: Messages and Responses APIs

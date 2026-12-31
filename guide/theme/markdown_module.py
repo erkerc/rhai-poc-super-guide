@@ -106,9 +106,8 @@ class Page:
             return "\n" + self.hold((self.dir / m.group(1)).read_text(encoding="utf-8")) + "\n"
 
         def diagram(m: re.Match) -> str:
-            name, title, sub, tip = [x.strip() for x in m.group(1).split("|")]
-            svg = (self.dir / name).read_text(encoding="utf-8")
-            return "\n" + self.hold(pt.arch_diagram(title, svg, title, sub, tip)) + "\n"
+            return "\n" + self.hold(pt.slide(self.dir / m.group(1).strip())) + "\n"
+
         fields = "".join(
             f'<label>{hlib.escape(v["label"])}<input data-var-input="{k}" value="{hlib.escape(v["default"])}" spellcheck="false"></label>'
             for k, v in self.vars.items())

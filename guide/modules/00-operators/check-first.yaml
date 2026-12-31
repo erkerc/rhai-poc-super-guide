@@ -1,0 +1,17 @@
+tag: Platform
+title: Check first, then change
+kicker: The commands are safe to run again on a cluster that already has some operators
+height: 400
+nodes:
+  - {id: a, at: [0, 128, 360, 128], num: 1, title: Look, sub: "What is installed?", tip: "oc get sub,og,csv -A shows the operators, their channels and sources."}
+  - {id: b, at: [440, 128, 360, 128], num: 2, title: Compare, sub: Channel and settings, tip: "Compare the channel and the source with the table on this page. oc diff shows the change before you make it."}
+  - {id: q, at: [880, 128, 264, 128], kind: dark, icon: software-and-technologies/completed-product, title: "Is it there?", tip: "The same three answers for each operator."}
+  - {id: s, at: [1264, 0, 400, 112], kind: ok, title: The same, sub: Leave it alone, tip: "Nothing to do."}
+  - {id: p, at: [1264, 136, 400, 112], title: Different, sub: Change only the difference, tip: "Use server-side apply, so settings from others stay."}
+  - {id: c, at: [1264, 272, 400, 112], kind: red, title: Missing, sub: Apply the YAML, tip: "oc apply, or Import YAML in the console."}
+lines:
+  - {from: a, to: b}
+  - {from: b, to: q}
+  - {from: q, to: s}
+  - {from: q, to: p}
+  - {from: q, to: c, color: red, dot: true}

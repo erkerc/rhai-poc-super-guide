@@ -1,17 +1,22 @@
-# Two replicas behind the llm-d scheduler. Needs two free L40S GPUs.
-# The empty scheduler block turns on the default OpenShift AI 3.6 routing.
+# Qwen on two GPUs, behind the llm-d scheduler. It replaces qwen38-single-gpu.yaml: the name is the same,
+# so the MaaS model, the subscriptions and the keys stay. The empty scheduler block turns on the default
+# OpenShift AI 3.6 routing.
 apiVersion: serving.kserve.io/v1alpha2
 kind: LLMInferenceService
 metadata:
-  name: qwen3-8-27b-int4-ha
+  name: qwen3-8-27b-int4
   namespace: llm
   annotations:
-    openshift.io/display-name: Qwen3.8 27B INT4 (two replicas)
+    openshift.io/display-name: Qwen3.8 27B INT4 (2x L40S)
     security.opendatahub.io/enable-auth: "true"
     opendatahub.io/hardware-profile-name: nvidia-gpu-l40s-48gb
     opendatahub.io/hardware-profile-namespace: redhat-ods-applications
 spec:
   replicas: 2
+  # Both GPUs are busy, so an update stops one pod before it starts the next. The other one keeps answering.
+  rolloutStrategy:
+    maxSurge: 0
+    maxUnavailable: 1
   model:
     uri: pvc://qwen3-8-27b-int4-pvc/Qwen3.8-27B-INT4
     name: RedHatAI/Qwen3.8-27B-INT4
@@ -22,9 +27,8 @@ spec:
       refs:
         - name: maas-default-gateway
           namespace: openshift-ingress
-  # Prefix caching is off on purpose. Qwen3.8 mixes linear and full attention. With caching and this
-  # draft model on, a repeated prompt of more than about 8,000 tokens came back broken. Module 02
-  # compares both options.
+  # Prefix caching is on here, because the scheduler uses it to choose a replica. The draft model is off:
+  # with both, a repeated prompt of more than about 8,000 tokens came back broken. Module 02 compares them.
   template:
     nodeSelector:
       node.kubernetes.io/instance-type: g6e.2xlarge
@@ -42,13 +46,10 @@ spec:
               --max-model-len 32768
               --max-num-seqs 16
               --gpu-memory-utilization 0.90
-              --no-enable-prefix-caching
+              --enable-prefix-caching
               --enable-auto-tool-choice
               --tool-call-parser qwen3_xml
               --reasoning-parser qwen3
-              --speculative-config.method dspark
-              --speculative-config.model /mnt/draft
-              --speculative-config.num_speculative_tokens 7
         resources:
           requests:
             cpu: "2"
@@ -58,13 +59,3 @@ spec:
             cpu: "7"
             memory: 40Gi
             nvidia.com/gpu: "1"
-        volumeMounts:
-          - name: draft-model
-            mountPath: /mnt/draft
-            subPath: Qwen3.8-27B-speculator.dspark
-            readOnly: true
-    volumes:
-      - name: draft-model
-        persistentVolumeClaim:
-          claimName: qwen3-8-27b-int4-pvc
-          readOnly: true

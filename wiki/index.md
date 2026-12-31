@@ -9,6 +9,7 @@ New here? Read [Ways of working](pages/ways-of-working.md), then [Content rules]
 - [How agents talk to each other](pages/agent-communication.md)
 - [Red Hat logos, icons and pictures](pages/brand-assets.md)
 - [Content rules](pages/content-rules.md)
+- [Diagram style](pages/diagram-style.md)
 - [Set up the Red Hat documentation MCP server](pages/docs-mcp-setup.md)
 - [Module authoring](pages/module-authoring.md)
 - [Release management](pages/release-management.md)
@@ -106,6 +107,7 @@ New here? Read [Ways of working](pages/ways-of-working.md), then [Content rules]
 - [Red Hat OpenShift AI Operator](pages/rhoai-operator.md) · rhoai-3.5
 - [RHOAI project](pages/rhoai-project.md) · rhoai-3.5
 - [RHOAI workbench](pages/rhoai-workbench.md) · rhoai-3.5
+- [Search tools for agents](pages/search-tools-for-agents.md) · rhoai-3.6
 
 ## Procedures
 

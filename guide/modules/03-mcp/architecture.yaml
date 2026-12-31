@@ -1,0 +1,44 @@
+tag: MCP
+title: One front door to every tool
+kicker: The MCP gateway checks who calls, shows only allowed tools, and records every call
+height: 620
+nodes:
+  - {id: agent, at: [0, 0, 330, 110], icon: software-and-technologies/robot, title: Agents, sub: OGX and your own,
+     tip: "Agents connect to one address and present a token. In this guide, the OGX server in llm uses the service account poc-client."}
+  - {id: insp, at: [0, 134, 330, 110], icon: software-and-technologies/command-line, title: Test clients, sub: MCP Inspector and curl,
+     tip: "scripts/check_mcp.py runs the same calls: sign in, list the tools, call one."}
+  - {id: play, at: [0, 400, 330, 110], icon: software-and-technologies/ai-experience, title: Playground, sub: Gen AI studio,
+     tip: "The Playground calls the servers directly in the cluster and doesn't use the gateway. The network rules of each server let it in."}
+  - id: gw
+    at: [500, 0, 540, 356]
+    kind: dark
+    icon: products/red-hat-connectivity-link
+    title: MCP gateway
+    size: 34
+    rows:
+      - {icon: people-and-connections/employee-badge, text: "Who is calling?", tip: "The listener mcp checks the token with an AuthPolicy. No token or a wrong audience gives 401."}
+      - {icon: objects/filter-funnel, text: Show only allowed tools, tip: "An MCPVirtualServer lists a few tools from several servers. The policy on the listener mcps decides on each call."}
+      - {icon: media-and-documents/report, text: Record every call, tip: "The gateway log has the user, the tool, the server and the request ID."}
+  - id: srv
+    at: [1200, 0, 464, 510]
+    kind: card
+    title: Servers in mcp-server
+    rows:
+      - {icon: products/red-hat-openshift, text: OpenShift, tip: "Read projects, pods, logs and events. Its ClusterRole view stops every change."}
+      - {icon: products/red-hat-ai-all-products-in-family, text: OpenShift AI, tip: "Read projects, models, workbenches and the model catalog."}
+      - {icon: media-and-documents/book, text: Red Hat documentation, tip: "Search in the product documentation. It runs in the cluster and needs an access key."}
+      - {icon: objects/globe, text: Web search, tip: "DuckDuckGo search and page text. Community software. Queries leave the cluster."}
+      - {icon: objects/puzzle-piece, text: Your own tools, tip: "poc-status and the mortgage tools are small Python examples."}
+  - {id: op, at: [500, 400, 540, 110], kind: lav, icon: components/operator, title: MCP Lifecycle Operator, sub: "Makes a server from each MCPServer object",
+     tip: "Creates the Deployment, the Service, the network policy and the gateway registration. It adds no sign-in of its own."}
+lines:
+  - {from: agent, to: gw, color: red, dot: true}
+  - {from: insp, to: gw}
+  - {from: gw, to: srv, color: red, dot: true}
+  - {from: op, to: srv}
+  - {path: [[330, 455], [415, 455], [415, 535], [1120, 535], [1120, 480], [1200, 480]]}
+labels:
+  - {at: [560, 562], text: "Playground: directly, inside the cluster", size: 22}
+chips:
+  - ga: MCP Lifecycle Operator
+  - ga: MCP gateway in Connectivity Link

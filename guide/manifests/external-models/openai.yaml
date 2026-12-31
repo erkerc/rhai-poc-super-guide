@@ -1,5 +1,5 @@
-# OpenAI. Needs the Secret openai-api-key in llm and the variable OPENAI_MODEL.
-# openai-external is translated and counts tokens. openai-responses passes requests through (Technology Preview).
+# OpenAI GPT-6 Luna. Needs the Secret openai-api-key in llm.
+# For another model, change targetModel and the names.
 apiVersion: inference.opendatahub.io/v1alpha1
 kind: ExternalProvider
 metadata:
@@ -16,13 +16,13 @@ spec:
 apiVersion: inference.opendatahub.io/v1alpha1
 kind: ExternalModel
 metadata:
-  name: openai-external
+  name: gpt-6-luna
   namespace: llm
 spec:
   externalProviderRefs:
     - ref:
         name: openai
-      targetModel: ${OPENAI_MODEL}
+      targetModel: gpt-6-luna
       apiFormat: openai-chat
       path: /v1/chat/completions
       weight: 100
@@ -30,42 +30,15 @@ spec:
 apiVersion: maas.opendatahub.io/v1alpha1
 kind: MaaSModelRef
 metadata:
-  name: openai-external
+  name: gpt-6-luna
   namespace: llm
   annotations:
-    openshift.io/display-name: OpenAI (external)
+    openshift.io/display-name: GPT-6 Luna (OpenAI)
     opendatahub.io/genai-use-case: chat
 spec:
   modelRef:
     kind: ExternalModel
-    name: openai-external
----
-apiVersion: inference.opendatahub.io/v1alpha1
-kind: ExternalModel
-metadata:
-  name: openai-responses
-  namespace: llm
-spec:
-  externalProviderRefs:
-    - ref:
-        name: openai
-      targetModel: ${OPENAI_MODEL}
-      apiFormat: openai-responses
-      path: /v1/responses
-      weight: 100
----
-apiVersion: maas.opendatahub.io/v1alpha1
-kind: MaaSModelRef
-metadata:
-  name: openai-responses
-  namespace: llm
-  annotations:
-    openshift.io/display-name: OpenAI Responses API (external)
-    opendatahub.io/genai-use-case: agents
-spec:
-  modelRef:
-    kind: ExternalModel
-    name: openai-responses
+    name: gpt-6-luna
 ---
 apiVersion: maas.opendatahub.io/v1alpha1
 kind: MaaSSubscription
@@ -84,12 +57,7 @@ spec:
     organizationId: poc-demo
     costCenter: cc-external-llms
   modelRefs:
-    - name: openai-external
-      namespace: llm
-      tokenRateLimits:
-        - limit: 100000
-          window: 1h
-    - name: openai-responses
+    - name: gpt-6-luna
       namespace: llm
       tokenRateLimits:
         - limit: 100000
@@ -107,7 +75,5 @@ spec:
     groups:
       - name: system:authenticated
   modelRefs:
-    - name: openai-external
-      namespace: llm
-    - name: openai-responses
+    - name: gpt-6-luna
       namespace: llm

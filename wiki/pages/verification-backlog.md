@@ -26,18 +26,20 @@ What is still open after the first run of the guide on OpenShift AI 3.6.0 and Op
 | --- | --- |
 | G0 GitOps | The three scripts from start to end, and Argo CD. All packages build |
 | 01 MaaS | Redis persistence |
-| 02 GPU | Two replicas, KEDA, prefill and decode, Kueue, node cache, DRA. They need more GPUs |
-| 03 MCP | Steps with an external identity provider |
+| 02 GPU | KEDA, prefill and decode, Kueue, node cache, DRA. They need more GPUs |
+| 03 MCP | Steps with an external identity provider. Web search with an own key, for example Tavily |
 | 04 Agents | Document upload (RAG) and saved agents in the Playground, OpenShell, `run_demo.py`, `check_mcp.py` and `check_ogx_mcp.py` as files |
 | 05 MLflow | PostgreSQL and high availability |
 | 06 EvalHub | Full collections, a run started in the dashboard, the GuideLLM results page |
 | 07 Workbenches | code-server, GitHub Copilot, a custom image |
-| 08 External models | OpenAI, Anthropic and Gemini. An OpenAI-compatible endpoint was tested |
+| 08 External models | Requests to GPT-6 Luna and Gemini Hydrogen (no key yet), Anthropic, Azure |
 | 09 GPU sharing | All of it. It comes from documentation |
 | 10 Navigator | Group token limit, laptop clients |
 
 ## Problems in the product or its documentation
 
+- `ExternalModel` refuses the documented format `openai-responses` with `APIFormatUnsupported`. See [[externalmodel]].
+- The Playground has no setting for the default model. It opens the first one by name.
 - One gateway pod handles 8 requests at a time. See [[maas-http-500-errors]].
 - vLLM 0.31.0 returns broken text for repeated long prompts when prefix caching and the draft model are on. See [[prefix-caching-with-hybrid-models]]. Report it to the vLLM team with that test.
 - The **Agent traces** page needs a role binding that the product doesn't create. See [[enabling-playground-tracing]].

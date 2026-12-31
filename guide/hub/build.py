@@ -24,8 +24,10 @@ HUB_EXTRA_CSS = r"""
 
 /* Banner */
 .hub-shell{padding-top:84px}
-.hub-shell .banner{margin:0 0 6px;min-height:206px}
-.hub-shell .banner h1{font-size:clamp(28px,2.9vw,38px)}
+.hub-shell .banner{margin:0 0 6px;min-height:300px}
+.hub-shell .bn-text{padding-left:38px}
+.hub-shell .bn-run{stroke-width:6}
+.hub-shell .banner h1{font-size:clamp(28px,3.4vw,46px)}
 .hub-progress{display:flex;align-items:center;gap:12px;margin-top:18px;font:600 14.5px var(--font-display);color:#fff}
 .hub-progress .hub-pbar{width:180px;height:8px;border-radius:4px;background:#3a3a3e;overflow:hidden}
 .hub-progress .hub-pbar i{display:block;height:100%;width:0;background:var(--red);border-radius:4px;transition:width .3s ease}
@@ -113,95 +115,6 @@ HUB_EXTRA_CSS = r"""
 """
 
 
-# Deck preference: show OGX, not Llama Stack, for the agentic AI and RAG layer.
-_MAP_NODES = [
-    # module, code, title, detail lines, x, y, width, style, href, tip
-    ('workbenches', '07', 'Workbenches &amp; IDEs', ['Jupyter · VS Code', 'Connected to MaaS'], 248, 54, 214, 'light', 'guides/workbenches-runbook.html',
-     '07 Workbenches &amp; IDEs — JupyterLab or VS Code in llm, connected to Qwen, MLflow, the registry and EvalHub.'),
-    ('evalhub', '06', 'EvalHub &amp; SLOs', ['LMEval · Garak', 'GuideLLM'], 478, 54, 214, 'light', 'guides/evalhub-runbook.html',
-     '06 EvalHub &amp; Benchmarking — quality and safety evaluations, a pass or fail gate, and GuideLLM speed tests.'),
-    ('agents', '04', 'Agents &amp; Guardrails', ['Playground · OGX', 'Safety'], 708, 54, 214, 'light', 'guides/agent-management-runbook.html',
-     '04 Agent Management &amp; Guardrails — Playground, OGX, NeMo Guardrails, a sample agent and a sandbox.'),
-    ('mlflow', '05', 'MLflow &amp; Registry', ['Traces · Experiments', 'Catalog'], 938, 54, 214, 'light', 'guides/mlflow-runbook.html',
-     '05 MLflow &amp; Model Registry — MLflow 3.17 experiments, traces and prompts, and versions in the Model Registry.'),
-    ('maas', '01', 'Models-as-a-Service (MaaS) Gateway', ['API Keys · Token Quotas', 'Prometheus · Loki Usage Logs'], 248, 248, 444, 'dark', 'maas-guide/maas-poc-runbook.html',
-     '01 Models-as-a-Service — API keys, token limits, usage logs and one gateway for all models.'),
-    ('mcp', '03', 'MCP Gateway, Lifecycle &amp; Registry', ['Tool Catalog · Virtual MCP', 'OAuth/Authorino · Audit'], 708, 248, 444, 'dark', 'guides/mcp-management-runbook.html',
-     '03 MCP Management — MCP servers in mcp-server, and a gateway that checks identity and allows tools per user.'),
-    ('gpu', '02', 'GPU Serving', ['vLLM · llm-d', 'CephFS storage'], 248, 442, 214, 'light', 'guides/gpu-management-runbook.html',
-     '02 GPU Management &amp; Serving — Qwen3.8 27B INT4 on one L40S, from CephFS storage.'),
-    ('gpu-sharing', '09', 'GPU Sharing', ['MIG · Time-slicing', 'Hardware profiles'], 478, 442, 214, 'light', 'guides/gpu-sharing-runbook.html',
-     '09 GPU Sharing — MIG, time-slicing and hardware profiles for H100, H200 and B300. From documentation; not run on a cluster yet.'),
-    ('external-models', '08', 'External Models', ['OpenAI · Gemini', 'Any OpenAI-compatible'], 708, 442, 214, 'light', 'guides/external-models-runbook.html',
-     '08 External Models — a remote model behind the same gateway, keys and limits as Qwen.'),
-    ('navigator', '10', 'Navigator Demo', ['Size · Plan · Publish', 'Any MCP client'], 938, 442, 214, 'light', 'guides/navigator-demo-runbook.html',
-     '10 Navigator Demo — from a sentence to a sized model in llm, through MCP tools.'),
-]
-
-
-def _map_node(mod, code, title, lines, x, y, w, style, href, tip) -> str:
-    fill, stroke, dash, head, sub, num = {
-        "light": ("#ffffff", "#dedbe6", "", "#1b0d33", "#3c3f42", "#ee0000"),
-        "dark": ("#2e2050", "#2e2050", "", "#ffffff", "#cfc8e3", "#ff9a9a"),
-        "slot": ("#ffffff", "#5e40be", ' stroke-dasharray="7 5"', "#4a2fa3", "#3c3f42", "#5e40be"),
-    }[style]
-    link = f' data-href="{href}"' if href else ""
-    disp, text = "Red Hat Display,Arial,sans-serif", "Red Hat Text,Arial,sans-serif"
-    out = (
-        f'<g class="arch-node" data-mod="{mod}"{link} data-tip="{tip}">'
-        f'<rect x="{x}" y="{y}" width="{w}" height="94" rx="14" fill="{fill}" stroke="{stroke}" stroke-width="2"{dash}/>'
-        f'<text x="{x + 16}" y="{y + 32}" font-family="{disp}" font-size="21" font-weight="500" fill="{num}">{code}</text>'
-        f'<text x="{x + (50 if len(code) > 1 else 36)}" y="{y + 31}" font-family="{disp}" font-size="16" font-weight="700" fill="{head}">{title}</text>'
-    )
-    for i, line in enumerate(lines):
-        out += f'<text x="{x + 16}" y="{y + 57 + i * 20}" font-family="{text}" font-size="14" fill="{sub}">{line}</text>'
-    return out + "</g>"
-
-
-def build_e2e_svg() -> str:
-    """Clickable end-to-end architecture map, drawn as the deck's layered stack."""
-    def layer(y: int, title: list[str], sub: str, dark: bool = False) -> str:
-        bg, head, soft = ("#1b0d33", "#ffffff", "#cfc8e3") if dark else ("#f3f2f5", "#1b0d33", "#5f6368")
-        t = f'<rect x="0" y="{y}" width="1172" height="150" rx="20" fill="{bg}"/>'
-        y0 = y + 62 - (len(title) - 2) * 12
-        for i, line in enumerate(title):
-            t += f'<text x="26" y="{y0 + i * 24}" font-family="Red Hat Display,Arial,sans-serif" font-size="19" font-weight="700" fill="{head}">{line}</text>'
-        return t if not sub else t + f'<text x="26" y="{y0 + len(title) * 24 + 2}" font-family="Red Hat Text,Arial,sans-serif" font-size="14" fill="{soft}">{sub}</text>'
-
-    def arrow(d: str, color: str = "red", dash: bool = False) -> str:
-        c = {"red": "#ee0000", "gray": "#5f6368"}[color]
-        da = ' stroke-dasharray="6 5"' if dash else ""
-        return f'<path d="{d}" fill="none" stroke="{c}" stroke-width="2.4"{da} marker-end="url(#map-{color})"/>'
-
-    marks = "".join(
-        f'<marker id="map-{n}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">'
-        f'<path d="M0,0.5 L10,5 L0,9.5 z" fill="{c}"/></marker>' for n, c in (("red", "#ee0000"), ("gray", "#5f6368"))
-    )
-    svg = (
-        '<svg viewBox="0 0 1172 560" xmlns="http://www.w3.org/2000/svg" role="img" '
-        'aria-label="Red Hat AI Enterprise PoC End-to-End Architecture">'
-        f"<defs>{marks}</defs>"
-        + layer(22, ["Experience and", "consumption"], "")
-        + layer(216, ["Governance,", "gateway and", "telemetry"], "RHCL · Kuadrant · Envoy", True)
-        + layer(410, ["Accelerators,", "serving and", "storage"], "OpenShift AI 3.6")
-        + "".join(_map_node(*n) for n in _MAP_NODES)
-        + arrow("M355 148 V245")                                   # workbenches -> MaaS
-        + arrow("M585 148 V245", "gray", True)                     # EvalHub -> MaaS
-        + arrow("M735 148 V194 H665 V245")                         # agents -> MaaS
-        + arrow("M815 148 V245")                                   # agents -> MCP
-        + arrow("M585 54 V38 H1045 V51", "gray")                   # EvalHub -> MLflow
-        + arrow("M355 342 V439")                                   # MaaS -> GPU serving
-        + arrow("M663 342 V394 H815 V439")                                   # MaaS -> external models
-        + arrow("M1045 442 V345", "gray", True)                    # Navigator -> MCP
-        + "</svg>"
-    )
-    return (
-        f'<div class="arch-card"><div class="arch-svg-wrap">{svg}</div>'
-        '<div class="arch-inspector"><strong class="ai-t"></strong>'
-        '<span class="ai-d">Select a component to find its module.</span></div></div>'
-    )
-
-
 def build_hub() -> Path:
     reg = poc_theme.load_registry()
     assets = poc_theme.load_brand_assets()
@@ -283,7 +196,7 @@ make build
 make check
 
 # The hub card, menu entry and progress bar come from module.json.
-# To place the module on the map, add one line to _MAP_NODES in guide/hub/build.py."""
+# To place the module on the map, add a box to guide/hub/map.yaml."""
 
     plugin_drawer = poc_theme.fold_code(
         "Add a module",
@@ -335,32 +248,13 @@ make check
       function show(){{
         nodes.forEach(function(o){{ o.classList.remove('selected'); }});
         n.classList.add('selected');
-        var d = insp.querySelector('.ai-d');
-        var t = insp.querySelector('.ai-t');
-        var s = insp.querySelector('.ai-s');
-        var txt = n.getAttribute('data-tip') || '';
-        var parts = txt.split(' — ');
-        if (t && parts.length > 1) {{
-          t.textContent = parts[0];
-          if (s) s.textContent = n.getAttribute('data-mod') || '';
-          if (d) d.textContent = parts.slice(1).join(' — ');
-        }} else if (d) {{
-          d.textContent = txt;
-        }}
+        insp.querySelector('.ai-t').textContent = n.dataset.title;
+        insp.querySelector('.ai-d').textContent = n.dataset.tip;
       }}
-      n.addEventListener('mouseenter', show);
-      n.addEventListener('click', function(){{
-        show();
-        var mid = n.getAttribute('data-mod');
-        if (mid && mid !== 'pluggable') {{
-          var target = document.getElementById('card-' + mid);
-          if (target) {{
-            target.scrollIntoView({{behavior: 'smooth', block: 'center'}});
-            target.classList.add('found');
-            setTimeout(function(){{ target.classList.remove('found'); }}, 1600);
-          }}
-        }}
-      }});
+      function open(){{ location.href = n.dataset.href; }}
+      ['mouseenter', 'focus'].forEach(function(e){{ n.addEventListener(e, show); }});
+      n.addEventListener('click', open);
+      n.addEventListener('keydown', function(e){{ if (e.key === 'Enter') open(); }});
     }});
   }});
 
@@ -512,7 +406,7 @@ make check
 
   <section id="architecture">
     <h2>Platform architecture</h2>
-    {build_e2e_svg()}
+    {poc_theme.slide(GUIDE_DIR / "hub/map.yaml")}
   </section>
 
   <section id="validation">
