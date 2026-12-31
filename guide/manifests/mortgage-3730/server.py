@@ -1,5 +1,6 @@
 """Read-only demo tools for fictional Fed Aura application 3730."""
 import json
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -60,7 +61,22 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        self.reply(200 if self.path == "/health" else 405)
+        if self.path == "/health":
+            return self.reply(200)
+        if self.path.split("?")[0] != "/mcp":
+            return self.reply(404)
+        # The Playground drops servers that refuse this event stream
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        try:
+            while True:
+                self.wfile.write(b": ping\n\n")
+                self.wfile.flush()
+                time.sleep(15)
+        except OSError:
+            pass
 
     def do_POST(self):
         if self.path.split("?")[0] != "/mcp":

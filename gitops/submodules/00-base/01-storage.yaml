@@ -199,3 +199,99 @@ spec:
       - name: data
         persistentVolumeClaim:
           claimName: poc-ogx-db-data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: poc-evalhub-db-data
+  namespace: evalhub
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 4Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: poc-evalhub-db
+  namespace: evalhub
+spec:
+  selector:
+    app: poc-evalhub-db
+  ports:
+  - port: 5432
+    targetPort: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: poc-evalhub-db
+  namespace: evalhub
+spec:
+  podSelector:
+    matchLabels:
+      app: poc-evalhub-db
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector: {}
+    ports:
+    - port: 5432
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: poc-evalhub-db
+  namespace: evalhub
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: &id001
+      app: poc-evalhub-db
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - name: postgres
+        image: registry.redhat.io/rhel9/postgresql-16:latest
+        ports:
+        - containerPort: 5432
+        env:
+        - name: POSTGRESQL_USER
+          value: evalhub
+        - name: POSTGRESQL_DATABASE
+          value: evalhub
+        - name: POSTGRESQL_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: poc-evalhub-db-credentials
+              key: password
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/pgsql/data
+        readinessProbe:
+          exec:
+            command:
+            - pg_isready
+            - -h
+            - 127.0.0.1
+            - -U
+            - evalhub
+            - -d
+            - evalhub
+        resources:
+          requests:
+            memory: 128Mi
+            cpu: 50m
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: poc-evalhub-db-data

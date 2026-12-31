@@ -22,6 +22,9 @@ spec:
       refs:
         - name: maas-default-gateway
           namespace: openshift-ingress
+  # Prefix caching is off on purpose. Qwen3.8 mixes linear and full attention. With caching and this
+  # draft model on, a repeated prompt of more than about 8,000 tokens came back broken. Module 02
+  # compares both options.
   template:
     nodeSelector:
       node.kubernetes.io/instance-type: g6e.2xlarge
@@ -39,7 +42,7 @@ spec:
               --max-model-len 32768
               --max-num-seqs 16
               --gpu-memory-utilization 0.90
-              --enable-prefix-caching
+              --no-enable-prefix-caching
               --enable-auto-tool-choice
               --tool-call-parser qwen3_xml
               --reasoning-parser qwen3

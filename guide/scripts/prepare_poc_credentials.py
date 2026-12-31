@@ -31,6 +31,12 @@ def main():
                             ("llm", "poc-ogx-db-credentials")]:
         if not exists(namespace, name):
             create(namespace, name, {"password": secrets.token_urlsafe(36)})
+    if not exists("evalhub", "poc-evalhub-db-credentials"):
+        password = secrets.token_urlsafe(36)
+        create("evalhub", "poc-evalhub-db-credentials", {
+            "password": password,
+            "db-url": "postgresql://evalhub:" + password
+                      + "@poc-evalhub-db.evalhub.svc.cluster.local:5432/evalhub?sslmode=disable"})
     host = oc("-n", "openshift-ingress", "get", "route", "maas-gateway-route", "-o", "jsonpath={.spec.host}")
     domain = oc("get", "ingress.config.openshift.io", "cluster", "-o", "jsonpath={.spec.domain}")
     if host != "maas." + domain:

@@ -22,3 +22,19 @@ spec:
       value: https://s3-openshift-storage.REPLACE_CLUSTER_DOMAIN
     - name: AWS_DEFAULT_REGION
       value: us-east-1
+---
+# Lets the trace collector write Playground traces into the MLflow workspace llm.
+# Without it, the collector log shows HTTP Status Code 403 and no trace arrives.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: playground-traces-mlflow
+  namespace: llm
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: mlflow-operator-mlflow-integration
+subjects:
+  - kind: ServiceAccount
+    name: data-science-collector-collector
+    namespace: redhat-ods-monitoring

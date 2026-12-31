@@ -30,6 +30,16 @@ metadata:
     security.opendatahub.io/enable-auth: 'true'
   namespace: llm
 spec:
+  # Lets the Playground (the gen-ai pod of the dashboard) call this server
+  networkPolicy:
+    additionalIngress:
+      - listeners: [Public]
+        namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: redhat-ods-applications
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: gen-ai
   nemoConfigs:
     - name: nemo-quickstart-config
       configMaps:

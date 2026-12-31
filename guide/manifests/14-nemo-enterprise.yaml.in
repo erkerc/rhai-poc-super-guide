@@ -213,6 +213,16 @@ metadata:
 spec:
   exposeRoute: true
   replicas: 1
+  # Lets the Playground (the gen-ai pod of the dashboard) call this server
+  networkPolicy:
+    additionalIngress:
+      - listeners: [Public]
+        namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: redhat-ods-applications
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: gen-ai
   nemoConfigs:
     - name: poc-enterprise-guard
       default: true
