@@ -17,6 +17,7 @@ SOURCE, TARGET = ROOT / "guide/manifests", ROOT / "gitops/submodules"
 
 PACKAGES = {
     "00-base": ["00-projects.yaml", "01-storage.yaml"],
+    "01-workaround-usage-dashboard": ["workarounds/usage-dashboard-missing-tokens.yaml"],  # not supported, never in an overlay
     "02-gpu": ["qwen38-hardware-profile.yaml", "qwen38-cache.yaml", "qwen38-download.yaml", "qwen38-single-gpu.yaml", "qwen38-maas.yaml"],
     "03-mcp": ["07-mcp-server.yaml", "08-mcp-gateway.yaml"],
     "04-agents": ["05-ogx.yaml.in", "14-nemo-enterprise.yaml.in"],

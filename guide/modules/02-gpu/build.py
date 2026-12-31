@@ -707,6 +707,8 @@ The topology selector in the dashboard is a Technology Preview. Set <code>llmdTe
   {pt.inline_code("Verify DCGM Exporter pods &amp; OpenShift AI 3.6 GPUaaS dashboard flags", CMD_TELEMETRY_CHECK)}
   {pt.shot("gpu-in-use", "Infrastructure page: one of one accelerators in use", "<strong>Observe &amp;amp; monitor → Infrastructure</strong>. vLLM reserves its memory at the start, so memory is at 86% without any request.")}
   {pt.shot("llm-utilization", "LLM Utilization tab with GPU utilization over time", "<strong>Observe &amp;amp; monitor → Metrics → LLM Utilization</strong> during a load test.")}
+  {pt.shot("llm-traffic", "LLM Traffic tab with error rate, requests and tokens per second", "<strong>LLM Traffic</strong> over six hours: errors, requests and tokens per second. The peaks are load tests.")}
+  {pt.shot("llm-performance", "LLM Performance tab with time to first token, request latency and inter-token latency", "<strong>LLM Performance</strong> over one hour: P50, P95 and P99 of the latency, and the KV cache below. Pick a short time range, because one slow request changes the scale.")}
   {pt.fold_code("Add NVIDIA's GPU dashboard to the OpenShift console", CMD_GPU_DASHBOARD, "Bash")}
   {pt.shot("gpu-dashboard", "NVIDIA DCGM Exporter Dashboard with the temperature of two GPUs", "OpenShift console: <strong>Observe → Dashboards → NVIDIA DCGM Exporter Dashboard</strong>, with the project <strong>All Projects</strong>. It shows temperature, power, clocks, utilization and memory. The rise on the right is a load test.")}
   {pt.fold_code("Core PromQL Queries (DCGM GPU, vLLM KV Cache, Kueue Queues)", PROMQL_QUERIES, "PromQL")}

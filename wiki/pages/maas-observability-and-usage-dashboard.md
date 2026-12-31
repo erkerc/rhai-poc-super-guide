@@ -276,14 +276,21 @@ Cause: the panels run `unwrap tokens_total`. One record with `tokens_total="-"` 
 | `/v1/messages`, `"stream": true` | correct | correct |
 | `/v1/messages`, not streaming | `-` | `-` |
 
-Observed in the EnvoyFilter `maas-model-access-logs`, which the MaaS controller writes: the filter that reads JSON answers is chosen by the path at the start of the filter chain, and only for `/v1/chat/completions`, `/v1/completions` and `/v1/embeddings`. The access log is written for `/v1/chat/completions` at the end. Inferred: the gateway changes `/v1/messages` to `/v1/chat/completions` in between, so the request is logged, but nobody read its tokens. The script for streaming runs later in the chain, after the change, and works.
+It doesn't depend on a guardrail or on external models: we saw it with an external model before any guardrail existed, with a model that has a guardrail, and with one that has none. Not tested: a cluster that has neither.
+
+Observed in the configuration:
+
+1. The EnvoyFilter `maas-model-access-logs`, which the MaaS controller writes, picks the filter that reads tokens by the path at the start of the chain. It knows `/v1/chat/completions`, `/v1/completions` and `/v1/embeddings`.
+2. The ConfigMap `payload-processing-plugins` then rewrites `/v1/messages` to `/v1/chat/completions`. The only condition is the path.
+3. The access log checks the path at the end, so it writes a record, but without tokens and model.
+4. The script for streaming answers runs after the rewrite, so streaming works.
 
 What to do:
 
 - Select models in the **Model** filter. `model=~".*"` includes `-`, a list of names doesn't. Tested: all panels had numbers again.
 - In your own LogQL, add `| tokens_total!="-"` before `unwrap`. Tested.
 - Turn on streaming in clients of `/v1/messages`.
-- Don't edit the dashboard or the EnvoyFilter. The controller owns both.
+- For a lab only, not supported: `guide/manifests/workarounds/usage-dashboard-missing-tokens.yaml` makes three panels of each dashboard skip these records. Applied on December 31, 2026: no error with all filters on **All**. The controller had not reverted it when we looked a few minutes later. We don't know what an operator update does.
 
 The documentation says that token limits don't apply to `/v1/messages` and `/v1/responses` (https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_usage_reference). It doesn't mention the dashboard. We found no known issue for it.
 
