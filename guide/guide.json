@@ -3,7 +3,7 @@
   "release": {
     "rhoaiMinor": "3.6",
     "revision": 1,
-    "status": "in-verification"
+    "status": "ready"
   },
   "repoUrl": "https://github.com/erkerc/rhai-poc-super-guide.git",
   "title": "Red Hat AI Enterprise PoC",

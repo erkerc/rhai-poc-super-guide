@@ -22,18 +22,18 @@ MINOR, REVISION = TOP["release"]["rhoaiMinor"], TOP["release"]["revision"]
 TAG = f"rhoai-{MINOR}-r{REVISION}"
 
 
-def modules() -> list[dict]:
+def modules(drafts: bool = False) -> list[dict]:
     found = [json.loads(p.read_text(encoding="utf-8")) for p in (ROOT / "guide/modules").glob("*/module.json")]
-    return sorted(found, key=lambda m: m["order"])
+    return sorted((m for m in found if drafts or not m.get("draft")), key=lambda m: m["order"])
 
 
 def status() -> int:
     print(f"Next release: {TAG} ({TOP['release']['status']})\n")
     print(f"{'':4} {'Module':18} {'Status':13} {'RHOAI':7} {'Date':11} {'By':16} Owner")
-    for m in modules():
+    for m in modules(drafts=True):
         v = m["verification"]
         cells = [v["status"], v.get("rhoai") or "-", v.get("date") or "-", v.get("by") or "-"]
-        print(f"{m['code']:4} {m['shortTitle'][:18]:18} {cells[0]:13} {cells[1]:7} {cells[2]:11} {cells[3]:16} {m['owner']}")
+        print(f"{m['code']:4} {m['shortTitle'][:18]:18} {cells[0]:13} {cells[1]:7} {cells[2]:11} {cells[3]:16} {m['owner']}{'  (draft, not in the release)' if m.get('draft') else ''}")
     return 0
 
 

@@ -3,9 +3,13 @@
 
     python3 tools/build.py                    # everything, from an empty site/
     python3 tools/build.py 09-gpu-sharing     # one module, plus the hub
+
+A module with "draft": true in module.json is built only by name.
 """
 from __future__ import annotations
 
+import json
+import os
 import shutil
 import subprocess
 import sys
@@ -29,9 +33,13 @@ def main() -> int:
     for files in GUIDE.glob("modules/*/files"):  # module files that are served next to the page
         shutil.copytree(files, SITE, dirs_exist_ok=True)
     failed = []
-    for name in ["hub", *(names or known)]:
+    drafts = [n for n in known if json.loads((GUIDE / "modules" / n / "module.json").read_text(encoding="utf-8")).get("draft")]
+    if drafts and not names:
+        print(f"skip {', '.join(drafts)} (draft)")
+    env = {**os.environ, "GUIDE_DRAFTS": " ".join(names)}
+    for name in ["hub", *(names or [n for n in known if n not in drafts])]:
         script = GUIDE / ("hub" if name == "hub" else f"modules/{name}") / "build.py"
-        run = subprocess.run([sys.executable, str(script)], capture_output=True, text=True)
+        run = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, env=env)
         print(f"{'ok  ' if run.returncode == 0 else 'FAIL'} {name}")
         if run.returncode:
             failed.append(name)

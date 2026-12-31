@@ -31,14 +31,21 @@ BRAND_DIR = GUIDE_DIR / "theme/assets"
 
 
 def load_registry() -> dict:
-    """guide.json plus every modules/*/module.json, sorted by order. No central list to edit."""
+    """guide.json plus every modules/*/module.json, sorted by order. No central list to edit.
+
+    A module with "draft": true is left out, unless you build it by name.
+    """
     registry = json.loads((GUIDE_DIR / "guide.json").read_text(encoding="utf-8"))
     modules = []
     for path in GUIDE_DIR.glob("modules/*/module.json"):
         module = json.loads(path.read_text(encoding="utf-8"))
         module["dir"] = path.parent.name
-        modules.append(module)
+        if not module.get("draft") or module["dir"] in os.environ.get("GUIDE_DRAFTS", "").split():
+            modules.append(module)
     registry["modules"] = sorted(modules, key=lambda m: m["order"])
+    shown = {m["id"] for m in modules}
+    for track in registry["tracks"]:
+        track["modules"] = [m for m in track["modules"] if m in shown]
     return registry
 
 def load_brand_assets() -> dict[str, str]:

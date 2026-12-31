@@ -34,7 +34,7 @@
   "storageKey": "rh_ai_poc_v1_evalhub",
   "totalSteps": 6,
   "navLabel": "06 · EvalHub & LLM Evaluation",
-  "owner": "unassigned",
+  "owner": "erkerc",
   "source": "content.md",
   "page": {
     "h1": "Is the model good, safe and fast enough?",
@@ -79,11 +79,14 @@
     ]
   },
   "verification": {
-    "status": "needs-review",
+    "status": "partial",
     "rhoai": "3.6.0",
     "date": "2026-12-31",
     "by": "claude@erkerc",
     "environment": "One OpenShift 4.22.27 cluster with OpenShift AI 3.6.0",
-    "evidence": "Jobs in llm completed with all five providers: guidellm (57 output tokens/s, 8 requests), lm_evaluation_harness, lighteval, inspect and garak (10 questions each). One job with four benchmarks took 90 seconds and passed with 0.85. The gate script passed that job and stopped one without a threshold. A GuideLLM sweep with 1, 4, 8 and 16 streams ran through MaaS without errors after the gateway was scaled to four pods; before that, more than 8 parallel requests per gateway pod returned HTTP 500. EvalHub kept its runs in PostgreSQL, and the dashboard showed the run with 85%. The oc commands were run as API calls. Not run: full collections, results viewer, oc process, a run started in the dashboard."
+    "evidence": "Jobs in llm completed with all five providers: guidellm (57 output tokens/s, 8 requests), lm_evaluation_harness, lighteval, inspect and garak (10 questions each). One job with four benchmarks took 90 seconds and passed with 0.85. The gate script passed that job and stopped one without a threshold. A GuideLLM sweep with 1, 4, 8 and 16 streams ran through MaaS without errors after the gateway was scaled to four pods; before that, more than 8 parallel requests per gateway pod returned HTTP 500. EvalHub kept its runs in PostgreSQL, and the dashboard showed the run with 85%. The oc commands were run as API calls. Not run: full collections, results viewer, oc process, a run started in the dashboard.",
+    "knownGaps": [
+      "Full collections, the GuideLLM results viewer and a run started in the dashboard were not run"
+    ]
   }
 }

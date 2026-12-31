@@ -36,10 +36,10 @@
   "storageKey": "maas_poc_rh_steps_v1",
   "totalSteps": 10,
   "navLabel": "01 · MaaS (Models-as-a-Service)",
-  "owner": "unassigned",
+  "owner": "erkerc",
   "source": "page.html",
   "verification": {
-    "status": "needs-review",
+    "status": "partial",
     "rhoai": "3.6.0",
     "date": "2026-12-31",
     "by": "claude@erkerc",

@@ -13,8 +13,7 @@ nodes:
   - {id: mlflow, mod: mlflow, link: guides/mlflow-runbook.html, at: [1304, 30, 338, 130], num: "05", title: MLflow, sub: "Traces and versions", tip: "Experiments, traces, prompts and the Model Registry."}
   - {id: maas, mod: maas, link: maas-guide/maas-poc-runbook.html, at: [230, 236, 696, 130], kind: red, num: "01", title: Models as a Service, sub: "One gateway for all models: keys, limits, usage", size: 32, tip: "API keys, token limits, usage logs and one gateway for all models."}
   - {id: mcp, mod: mcp, link: guides/mcp-management-runbook.html, at: [946, 236, 696, 130], num: "03", flat: true, title: MCP gateway, sub: "One gateway for all tools: identity, permission, log", size: 32, tip: "MCP servers in mcp-server and a gateway that allows tools for each user."}
-  - {id: gpu, mod: gpu, link: guides/gpu-management-runbook.html, at: [230, 442, 338, 130], num: "02", title: Qwen on GPU, sub: "vLLM and llm-d", tip: "Qwen3.8 27B INT4 on L40S, from CephFS storage."}
-  - {id: gpu-sharing, mod: gpu-sharing, link: guides/gpu-sharing-runbook.html, at: [588, 442, 338, 130], num: "09", title: GPU sharing, sub: "MIG, time-slicing", tip: "For H100, H200 and B300. From documentation, not run yet."}
+  - {id: gpu, mod: gpu, link: guides/gpu-management-runbook.html, at: [230, 442, 696, 130], num: "02", title: Qwen on GPU, sub: "vLLM on one or two L40S, with llm-d", size: 32, tip: "Qwen3.8 27B INT4 on L40S, from CephFS storage."}
   - {id: external-models, mod: external-models, link: guides/external-models-runbook.html, at: [946, 442, 338, 130], num: "08", title: External, sub: "OpenAI, Gemini, GLM", tip: "Models of other providers behind the same gateway, keys and limits."}
   - {id: navigator, mod: navigator, link: guides/navigator-demo-runbook.html, at: [1304, 442, 338, 130], num: "10", title: Navigator, sub: "Size, plan, publish", tip: "From a sentence to a sized model in llm, through MCP tools."}
 lines:

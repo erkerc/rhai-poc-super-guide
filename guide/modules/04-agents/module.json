@@ -53,10 +53,10 @@
   },
   "verificationScript": "check_ogx_mcp.py",
   "navLabel": "04 · Agent Management",
-  "owner": "unassigned",
+  "owner": "erkerc",
   "source": "build.py",
   "verification": {
-    "status": "needs-review",
+    "status": "partial",
     "rhoai": "3.6.0",
     "date": "2026-12-31",
     "by": "claude@erkerc",

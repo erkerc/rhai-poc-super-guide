@@ -13,9 +13,8 @@ confidence: tested
 
 What is still open after the first run of the guide on OpenShift AI 3.6.0 and OpenShift 4.22.27 on December 31, 2026. Move items to issues, and delete them here when they are done.
 
-## Before the first release
+## Open tasks
 
-- [ ] Assign an owner to every module, and add them to `.github/CODEOWNERS`.
 - [ ] Add a license, and check the brand rules for the logos and icons.
 - [ ] A person other than the author reviews each module and sets its status.
 - [ ] Follow the guide once from an empty cluster with `oc`. The 3.6 run used the Kubernetes API, so a few shell scripts were not run as written.
@@ -33,7 +32,7 @@ What is still open after the first run of the guide on OpenShift AI 3.6.0 and Op
 | 06 EvalHub | Full collections, a run started in the dashboard, the GuideLLM results page |
 | 07 Workbenches | code-server, GitHub Copilot, a custom image |
 | 08 External models | Requests to GPT-6 Luna and Gemini Hydrogen (no key yet), Anthropic, Azure |
-| 09 GPU sharing | All of it. It comes from documentation |
+| 09 GPU sharing | All of it. It is a draft and not in the release |
 | 10 Navigator | Group token limit, laptop clients |
 
 ## Problems in the product or its documentation

@@ -2,19 +2,28 @@
 
 One section per release tag, newest first. Day-to-day changes are in [wiki/log](wiki/log/).
 
-## rhoai-3.6-r1 (unreleased)
+## rhoai-3.6-r1
 
-Target: OpenShift AI 3.6.0 on OpenShift 4.22.
+First release. Target: OpenShift AI 3.6.0 on OpenShift 4.22.
 
-- Hub with 12 modules in the order of their dependencies, run on one OpenShift AI 3.6.0 cluster. Each module lists what was tested.
+**Tested with:** OpenShift 4.22.27, OpenShift AI 3.6.0, Connectivity Link 1.5.3 and one or two NVIDIA L40S, on one cluster on AWS, December 30 and 31, 2026. An agent ran the modules. No person has run them from start to end yet, so every module has the status `partial`.
+
+### Content
+
+- 11 modules in the order of their dependencies. Each one lists what was tested.
 - One project for models, agents and evaluations (`llm`), and one for MCP servers (`mcp-server`).
-- Qwen3.8 27B INT4 on one L40S, and an external model behind the same gateway.
-- One or two GPUs for Qwen, with measurements for both.
-- Search tools for agents: Red Hat documentation in the cluster, and web search.
+- Qwen3.8 27B INT4 on one or two GPUs, with measurements for both, and an external model behind the same gateway.
 - Files for GPT-6 Luna and Gemini Hydrogen behind the MaaS gateway.
-- Diagrams in the style of our slides, drawn from YAML files.
-- Dashboard screenshots and traces of tool calls in the modules, taken on the same cluster.
+- Search tools for agents: Red Hat documentation in the cluster, and web search.
+- Playground, agents, guardrails, MLflow, Model Registry, EvalHub and workbenches in one project.
 - GitOps packages are copies of the guide manifests.
-- Module 09, GPU sharing, comes from documentation and was not run.
+- Diagrams in the style of our slides, dashboard screenshots, and traces of tool calls.
 - Preview features are labeled in the text, under the banner of each module and on the hub.
-- Known gaps: see the verification backlog in the wiki.
+
+### Known gaps
+
+- GPT-6 Luna and Gemini Hydrogen: the objects became ready, but no request reached the providers yet.
+- GitOps: the scripts and Argo CD were not run from start to end.
+- Not run: identity provider for the MCP gateway, KEDA, prefill and decode, Kueue, and the upgrade from 3.5.
+- GPU sharing (MIG and time-slicing) isn't in this release. It comes from documentation and was never run.
+- `knownGaps` in each `module.json` and the [verification backlog](https://github.com/erkerc/rhai-poc-super-guide/blob/main/wiki/pages/verification-backlog.md) have the full list.

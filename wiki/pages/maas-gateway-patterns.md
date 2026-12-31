@@ -157,7 +157,7 @@ showing `reencrypt` termination.
 ### Gateway replica count grows to the HPA ceiling
 
 **Observed, `confidence: tested`, 2026-10-27, RHOAI 3.6.0-ea.2 / RHCL
-1.5.0, lab:** `maas-default-gateway-openshift-default` had ten
+1.5.0, a lab cluster:** `maas-default-gateway-openshift-default` had ten
 replicas. Its Gateway-owned HPA had min=2/max=10, CPU utilization target=80%,
 and measured 437m CPU against a 100m container request (437%). The HPA
 reported `ScalingLimited=True`, reason `TooManyReplicas`. The Gateway

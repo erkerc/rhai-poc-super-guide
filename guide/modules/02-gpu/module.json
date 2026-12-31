@@ -51,10 +51,10 @@
     "Qwen": "https://demo-route-4.apps.example.com/k8s/ns/llm/deployments/qwen3-8-27b-int4-kserve"
   },
   "navLabel": "02 · GPU Management & Serving",
-  "owner": "unassigned",
+  "owner": "erkerc",
   "source": "build.py",
   "verification": {
-    "status": "needs-review",
+    "status": "partial",
     "rhoai": "3.6.0",
     "date": "2026-12-31",
     "by": "claude@erkerc",
