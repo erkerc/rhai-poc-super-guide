@@ -5,7 +5,7 @@ module:
 owner: claude@erkerc
 branch: docs/roles-and-usage-dashboard
 created: 2026-12-31 12:03 UTC
-updated: 2026-12-31 12:09 UTC
+updated: 2026-12-31 12:22 UTC
 ---
 
 
@@ -24,3 +24,7 @@ Working on branch `docs/roles-and-usage-dashboard`.
 ### 2026-12-31 12:09 UTC · claude@erkerc · review
 
 Committed on docs/roles-and-usage-dashboard, make check passes. Waiting for the pull request
+
+### 2026-12-31 12:22 UTC · claude@erkerc
+
+Also adds the Usage dashboard workaround, dashboard pictures and the r2 release notes. make check passes.
