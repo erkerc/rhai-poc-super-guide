@@ -26,6 +26,7 @@ First release. Target: OpenShift AI 3.6.0 on OpenShift 4.22.
 
 - GPT-6 Luna and Gemini Hydrogen: the objects became ready, but no request reached the providers yet.
 - Gateway guardrails: external models return 401 while one is on (3.6.0), and long prompts are slow. Checks on answers were not run. A lab workaround for external models is in its own package. It is not officially supported.
+- Usage dashboard: a request to `/v1/messages` without streaming has no token count (3.6.0) and breaks the panels while the Model filter is on All. Module 01 shows what to do.
 - GitOps: the scripts and Argo CD were not run from start to end.
 - Not run: identity provider for the MCP gateway, KEDA, prefill and decode, Kueue, and the upgrade from 3.5.
 - GPU sharing (MIG and time-slicing) isn't in this release. It comes from documentation and was never run.

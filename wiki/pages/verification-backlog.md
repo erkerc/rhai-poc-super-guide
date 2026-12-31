@@ -38,6 +38,7 @@ What is still open after the first run of the guide on OpenShift AI 3.6.0 and Op
 
 ## Problems in the product or its documentation
 
+- **Usage dashboard fails after `/v1/messages` without streaming (3.6.0).** The usage log has `-` instead of a number, and `unwrap` fails for the whole panel. Report it. See [[maas-observability-and-usage-dashboard]].
 - `ExternalModel` refuses the documented format `openai-responses` with `APIFormatUnsupported`. See [[externalmodel]].
 - The Playground has no setting for the default model. It opens the first one by name.
 - One gateway pod handles 8 requests at a time. See [[maas-http-500-errors]].

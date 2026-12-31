@@ -1,13 +1,15 @@
 ---
 type: procedure
 products: [rhoai, odh, rhcl]
-versions: [rhoai-3.5]
+versions: [rhoai-3.5, rhoai-3.6]
 sources:
   - raw/rhoai/3.5/govern-llm-access-with-models-as-a-service.md#L249-263
   - raw/rhoai/3.5/govern-llm-access-with-models-as-a-service.md#L1674-1882
   - raw/maas/docs/content/observability/setup.md#L14-184
   - raw/maas/docs/content/install/prerequisites.md#L66-84
   - raw/maas/docs/content/install/troubleshooting.md#L72-109
+  - https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_usage_reference
+  - observed:2026-12-31 lab cluster, RHOAI 3.6.0, usage logs in Loki
   - observed:2026-10-02 live RHOAI 3.5.1 cluster, captureUser removed then
     reapplied via MaasTenantConfig only, with PromQL verification against the
     Thanos querier backing dashboard-3-maas-usage-admin
@@ -259,6 +261,31 @@ Tokens and Total Requests; the Token Consumption by User table populates only
 with `captureUser: true`.
 
 ## Failure
+
+### Tested on 3.6.0: Usage shows a Loki error 400
+
+**`confidence: tested`**, 2026-12-31, RHOAI 3.6.0, `spec.monitoring.usageLogs`.
+
+What you see: **Total tokens**, the chart and the table show `Loki query_range error: 400 Bad Request - pipeline error: 'SampleExtractionErr'`, with `strconv.ParseFloat: parsing "-"`. The other panels work. Loki, its pods and the storage are healthy.
+
+Cause: the panels run `unwrap tokens_total`. One record with `tokens_total="-"` fails the whole query. We sent single requests to a model on the cluster and read the records:
+
+| Request | `model` | `tokens_total` |
+| --- | --- | --- |
+| `/v1/chat/completions`, with and without streaming, with tools | correct | correct |
+| `/v1/messages`, `"stream": true` | correct | correct |
+| `/v1/messages`, not streaming | `-` | `-` |
+
+Observed in the EnvoyFilter `maas-model-access-logs`, which the MaaS controller writes: the filter that reads JSON answers is chosen by the path at the start of the filter chain, and only for `/v1/chat/completions`, `/v1/completions` and `/v1/embeddings`. The access log is written for `/v1/chat/completions` at the end. Inferred: the gateway changes `/v1/messages` to `/v1/chat/completions` in between, so the request is logged, but nobody read its tokens. The script for streaming runs later in the chain, after the change, and works.
+
+What to do:
+
+- Select models in the **Model** filter. `model=~".*"` includes `-`, a list of names doesn't. Tested: all panels had numbers again.
+- In your own LogQL, add `| tokens_total!="-"` before `unwrap`. Tested.
+- Turn on streaming in clients of `/v1/messages`.
+- Don't edit the dashboard or the EnvoyFilter. The controller owns both.
+
+The documentation says that token limits don't apply to `/v1/messages` and `/v1/responses` (https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_usage_reference). It doesn't mention the dashboard. We found no known issue for it.
 
 ### Tested: rejection data present while the UI is reported empty
 

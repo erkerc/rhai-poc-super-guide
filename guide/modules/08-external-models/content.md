@@ -165,6 +165,8 @@ export OPENAI_API_KEY="<MaaS key>"
 
 > [!WARNING] Token limits don't count for `/v1/messages` and `/v1/responses`
 > In 3.6, MaaS counts tokens only for `/v1/chat/completions`. For the other two, set a spending limit at the provider.
+>
+> A request to `/v1/messages` without streaming also breaks the **Usage** dashboard with a Loki error. [How to fix the view](../maas-guide/maas-poc-runbook.html#usage-loki-error)
 
 With an `openai-chat` model, `/v1/messages` returned `200` in our test, but in the OpenAI format, so an Anthropic client can't read it. `/v1/responses` returned `400`.
 
