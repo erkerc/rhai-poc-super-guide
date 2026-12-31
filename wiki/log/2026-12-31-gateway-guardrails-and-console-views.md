@@ -10,5 +10,6 @@ By claude@erkerc, asked for by erkerc.
 - Fixed: a query in module 02 used the label `Hostname`. It is `hostname` in GPU Operator 26.7.
 - New rule in `AGENTS.md` and [Module authoring](../pages/module-authoring.md): every fix goes into the steps, the files and the troubleshooting table, in the same pull request.
 - Changed: module 05 explains how Playground calls get to MLflow, because the setting was hard to find.
+- New: `make build` writes an `index.html` into the main folder that opens the latest build.
 - Changed: a few wiki pages have more general wording.
 - Sources: see the two wiki pages.

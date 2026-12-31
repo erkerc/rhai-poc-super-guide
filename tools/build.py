@@ -44,7 +44,12 @@ def main() -> int:
         if run.returncode:
             failed.append(name)
             print("\n".join((run.stdout + run.stderr).splitlines()[-8:]))
-    print(f"\nOpen {SITE.relative_to(ROOT)}/index.html" if not failed else f"\nFailed: {', '.join(failed)}")
+    # A page in the main folder that opens the latest build, because people look for it there. Not in Git.
+    (ROOT / "index.html").write_text(
+        '<!doctype html><meta charset="utf-8"><title>PoC super guide</title>\n'
+        '<meta http-equiv="refresh" content="0; url=site/index.html">\n'
+        '<p>Open <a href="site/index.html">the latest build of the guide</a>.</p>\n', encoding="utf-8")
+    print("\nOpen index.html (it opens site/index.html)" if not failed else f"\nFailed: {', '.join(failed)}")
     return bool(failed)
 
 
