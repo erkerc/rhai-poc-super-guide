@@ -92,6 +92,14 @@ The release lead does this, or asks an agent to do it.
 
 Never move or delete a published tag. If a release is wrong, publish the next revision.
 
+## The website
+
+The workflow `pages` publishes the built guide to <https://erkerc.github.io/rhai-poc-super-guide/> after every merge to `main`. The website follows `main`, not the tags. A tested version is the zip file of a release.
+
+- It needs **Settings → Pages → Source: GitHub Actions** once. Without it, the job `deploy` fails and nothing else is affected.
+- Everything in `site/` becomes public. The [[content-rules]] hold for it as for the repository.
+- To take it offline, use **Settings → Pages → Unpublish site**, and disable the workflow under **Actions**. Otherwise, the next merge publishes it again.
+
 ## Move to a new OpenShift AI release
 
 When a new minor release is GA:

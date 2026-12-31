@@ -8,9 +8,11 @@ An interactive, offline guide for OpenShift AI proofs of concept and demos, with
 
 ## Use the guide
 
-The built pages, and `index.html` with them, aren't in Git. Get them in one of two ways.
+The built pages, and `index.html` with them, aren't in Git. Get them in one of three ways.
 
-**Read it, without any tools:** download the zip file of the [latest release](https://github.com/erkerc/rhai-poc-super-guide/releases/latest), unzip it, and open `index.html` in a browser.
+**Read it online:** <https://erkerc.github.io/rhai-poc-super-guide/>. It shows `main`, which can be newer than the last release.
+
+**Read it offline, without any tools:** download the zip file of the [latest release](https://github.com/erkerc/rhai-poc-super-guide/releases/latest), unzip it, and open `index.html` in a browser.
 
 **Build it from source:**
 
