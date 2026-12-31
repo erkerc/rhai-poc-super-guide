@@ -109,9 +109,19 @@ class Board:
                 (self.dir / ".gitattributes").write_text("tasks/*.md merge=union\n", encoding="utf-8")  # keep both messages
                 git("add", "-A", cwd=self.dir)
                 git("commit", "--quiet", "-m", "Describe the board", cwd=self.dir)
-        if has_remote and git("rebase", "--quiet", self.shared, cwd=self.dir, check=False).returncode:
-            git("rebase", "--abort", cwd=self.dir, check=False)
-            raise BoardError("your offline board changes conflict with the shared board. Ask a person to resolve the 'board' branch")
+        elif git("rev-parse", "--git-dir", cwd=self.dir, check=False).returncode:
+            # Written with an absolute path by an agent in a container. A relative path works everywhere.
+            (self.dir / ".git").write_text("gitdir: ../worktrees/board\n", encoding="utf-8")
+            broken = git("rev-parse", "--git-dir", cwd=self.dir, check=False)
+            if broken.returncode:
+                raise BoardError(f"the board folder {self.dir} is broken: {broken.stderr.strip()}")
+        if has_remote:
+            run = git("rebase", "--quiet", self.shared, cwd=self.dir, check=False)
+            if run.returncode:
+                conflict = bool(git("diff", "--name-only", "--diff-filter=U", cwd=self.dir, check=False).stdout.strip())
+                git("rebase", "--abort", cwd=self.dir, check=False)
+                raise BoardError("your offline board changes conflict with the shared board. Ask a person to resolve the 'board' branch"
+                                 if conflict else f"can't update the board: {run.stderr.strip()}")
 
     def change(self, message: str, action) -> object:
         """Apply action to the newest board and publish it. If someone was faster, start again."""

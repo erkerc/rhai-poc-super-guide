@@ -2,6 +2,24 @@
 
 One section per release tag, newest first. Day-to-day changes are in [wiki/log](wiki/log/).
 
+## rhoai-3.6-r3
+
+Fixes from the first test round. Same test environment as `rhoai-3.6-r1`.
+
+### Changes
+
+- Module 00 says which dashboard features are Technology Preview or Developer Preview. They are not the product defaults.
+- Module 02 no longer uses Kueue cohorts, which Red Hat does not support in 3.6. If you applied the old queues, apply the new ones.
+- Prefill and decode, the llm-d batch API and two dashboard flags have a preview label.
+- GitOps: Authorino trusts the service CA, and Connectivity Link has the same memory settings as in module 00.
+- Module 01 keeps existing database passwords when you run a step again.
+- Eight new dashboard pictures, a module switcher in module 01, and a better layout on small screens.
+
+### Known gaps
+
+- Nobody has run the GitOps scripts from start to end on an empty cluster yet.
+- All known gaps of `rhoai-3.6-r2` are still open.
+
 ## rhoai-3.6-r2
 
 Corrections for OpenShift AI 3.6.0. Same test environment as `rhoai-3.6-r1`.

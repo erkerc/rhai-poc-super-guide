@@ -107,6 +107,7 @@ HUB_EXTRA_CSS = r"""
   .mod-sum,.mod-foot{grid-column:1/3}
   .mod-bar{display:none}
   .hub-search{flex:1 1 100%}
+  .hub-body .topbar .chip{display:none}
   .hub-progress .hub-pbar{width:auto;flex:1}
   .hub-progress span{white-space:nowrap}
   .hub-shell section h2{font-size:25px}

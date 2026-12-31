@@ -32,6 +32,7 @@ def main() -> None:
     module = next(m for m in pt.load_registry()["modules"] if m["id"] == "maas")
     banner = pt.banner_html(module["code"], "Models as a Service", "Publish a model and call it with a subscription key.")
     page = page.replace("<!-- build:banner -->", banner + pt.support_html(module))
+    page = page.replace("<!-- build:modules -->", pt.module_options("maas", OUT_HTML.parent.name))
     for image in (MODULE_DIR / "images").iterdir():
         page = page.replace(f"__IMG_{image.name}__", pt.data_uri_file(image))
     for key, uri in pt.load_brand_assets().items():

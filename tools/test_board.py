@@ -54,6 +54,11 @@ def main() -> None:
         assert "is working on 03-mcp" in board(b, "claim", second, "--branch", "y", *other, ok=False)
         assert "not posted" in board(a, "say", task, "see api.lab.acme-corp.io", *me, ok=False)
 
+        # an agent in a container saved a path that doesn't exist on this computer
+        (a / ".git/board/.git").write_text("gitdir: /sessions/gone/.git/worktrees/board\n")
+        (a / ".git/worktrees/board/gitdir").write_text("/sessions/gone/.git/board/.git\n")
+        assert "Check module 03" in board(a, "list")
+
         board(a, "list")
         hub.rename(root / "gone")  # offline, then back
         assert "this computer only" in board(a, "say", second, "written offline", *me)

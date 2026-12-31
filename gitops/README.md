@@ -18,7 +18,7 @@ Versions seen on OpenShift 4.22.27 in December 2026.
 
 | Operator Package | Catalog | InstallMode | Recommended Channel | Alternative Channels | Dependencies |
 |---|---|---|---|---|---|
-| `openshift-cert-manager-operator` | `redhat-operators` | AllNamespaces | `stable-v1` (v1.21.0) | `stable-v1.21`, `stable-v1.20`, `stable-v1.19` | None |
+| `openshift-cert-manager-operator` | `redhat-operators` | AllNamespaces | `stable-v1` (v1.21.1) | `stable-v1.21`, `stable-v1.20`, `stable-v1.19` | None |
 | `leader-worker-set` | `redhat-operators` | **OwnNamespace** | `stable-v1.1` (v1.1.1) | — | None |
 | `cluster-observability-operator` | `redhat-operators` | AllNamespaces | `stable` (v1.5.8) | `fast` | None |
 | `loki-operator` | **`redhat-operators`** | AllNamespaces | `stable-6.7` (v6.7.2) | `stable-6.6`, `stable-6.5` | S3 bucket (ODF/NooBaa) |

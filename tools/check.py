@@ -74,8 +74,9 @@ def links() -> list[str]:
         soups[p.resolve()] = BeautifulSoup(p.read_text(encoding="utf-8"), "html.parser")
     ids = {p: {t["id"] for t in s.find_all(id=True)} for p, s in soups.items()}
     for p, soup in soups.items():
-        for a in soup.find_all("a", href=True):
-            href = unquote(a["href"])
+        targets = [a["href"] for a in soup.find_all("a", href=True)]
+        targets += [o["value"] for o in soup.select("#modSwitcher option[value]")]
+        for href in map(unquote, targets):
             if re.match(r"[a-z][a-z0-9+.-]*:", href):
                 continue
             target, _, anchor = href.partition("#")
@@ -87,12 +88,25 @@ def links() -> list[str]:
     return errors
 
 
+class UniqueKeys(yaml.SafeLoader):
+    """YAML allows a key once. The default loader and oc take the last one without a word."""
+
+    def construct_mapping(self, node, deep=False):
+        seen = set()
+        for key, _ in node.value:
+            if key.tag != "tag:yaml.org,2002:merge" and isinstance(key, yaml.ScalarNode):
+                if key.value in seen:
+                    raise yaml.constructor.ConstructorError(None, None, f"duplicate key '{key.value}' in line {key.start_mark.line + 1}", key.start_mark)
+                seen.add(key.value)
+        return super().construct_mapping(node, deep)
+
+
 def manifests() -> list[str]:
     errors = sync_gitops.check()
     for base in (GUIDE / "manifests", ROOT / "gitops"):
         for path in [*base.rglob("*.yaml"), *base.rglob("*.yml")]:
             try:
-                list(yaml.safe_load_all(path.read_text(encoding="utf-8")))
+                list(yaml.load_all(path.read_text(encoding="utf-8"), Loader=UniqueKeys))
             except yaml.YAMLError as e:
                 errors.append(f"{path.relative_to(ROOT)}: {str(e).splitlines()[0]}")
     tool = shutil.which("kustomize") or shutil.which("oc") or shutil.which("kubectl")

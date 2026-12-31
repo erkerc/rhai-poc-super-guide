@@ -2,7 +2,7 @@
 
 ## Two ways to install {#arch kicker="Overview" icon="ICO_STD_ARCHITECT" nav="Overview" num="–"}
 
-This module installs the same objects as modules 00 to 08, from Git instead of by hand. Use it when you want to repeat the setup or hand it to Argo CD. Do either this module or the others, not both.
+This module installs the objects of modules 00 to 08 and 11 from Git instead of by hand. Two parts of module 01 are not in the packages: Redis for lasting token counters, and usage logs. Step 4 says what that means. Use it when you want to repeat the setup or hand it to Argo CD. Do either this module or the others, not both.
 
 <!-- diagram: diagram.yaml -->
 
@@ -11,10 +11,10 @@ This module installs the same objects as modules 00 to 08, from Git instead of b
 | `gitops/versions.env` | Operator channels and options |
 | `gitops/overlays` | The operators only: namespaces, operator groups and subscriptions |
 | `gitops/scripts` | Installs the operators, then OpenShift AI and its settings, and checks the result |
-| `gitops/submodules` | One Kustomize package per module, 00 to 08 |
+| `gitops/submodules` | One Kustomize package per module, 00 to 08 and 11, plus two unsupported workarounds |
 
 > [!NOTE] One source for the YAML
-> The packages 00 and 02 to 08 are copies of `guide/manifests`. `make gitops` writes them and `make check` fails if they differ. Don't edit the copies.
+> All packages except 01 are copies of `guide/manifests`. `make gitops` writes them and `make check` fails if they differ. Don't edit the copies.
 
 ## Choose the operators {#step2 step kicker="Prepare" icon="ICO_STD_CONTROL_PANEL" nav="Choose operators" num="01"}
 
@@ -35,7 +35,7 @@ The defaults are the versions that this guide was tested with. Set `ENABLE_NVIDI
 ./scripts/verify-deps.sh                 # must end with 0 FAIL(s)
 ```
 
-The script leaves a correct subscription alone. It waits for each operator before it creates objects that need it. It also makes two changes that YAML alone can't: it turns on TLS for Authorino, and restarts the OpenTelemetry operator once if the dashboards need it.
+The script leaves a correct subscription alone. It waits for each operator before it creates objects that need it. It also makes three changes that YAML alone can't: it turns on TLS for Authorino, lets Authorino trust the service CA of the cluster, and restarts the OpenTelemetry operator once if the dashboards need it.
 
 > [!WARNING] An overlay alone isn't a platform
 > `oc apply -k overlays/poc-gpu-full` installs operators and nothing else. OpenShift AI itself, the hardware detection and the dashboard settings come from the script, or from [module 00](platform-operators-runbook.html).
@@ -80,7 +80,7 @@ package 07-workbenches
 
 | Package | Creates | Check it with |
 | --- | --- | --- |
-| `00-base` | Projects, the MLflow bucket, two small databases | [Module 00](platform-operators-runbook.html) |
+| `00-base` | Projects, the MLflow bucket, three small databases | [Module 00](platform-operators-runbook.html) |
 | `01-maas` | MaaS database, gateways, route, simulator model | [Module 01](../maas-guide/maas-poc-runbook.html) |
 | `02-gpu` | Hardware profile, CephFS volume, download, Qwen | [Module 02](gpu-management-runbook.html) |
 | `03-mcp` | MCP servers in `mcp-server`, the MCP gateway, the Playground list | [Module 03](mcp-management-runbook.html) |
@@ -91,6 +91,11 @@ package 07-workbenches
 | `08-external-models` | One external model | [Module 08](external-models-runbook.html) |
 | `11-gateway-guardrails` | Checks for the MaaS gateway. They are off until you switch them on for a model | [Module 11](gateway-guardrails-runbook.html) |
 | `11-workaround-external-models` | **Not officially supported.** Lab workaround for guardrails with external models | [Module 11](gateway-guardrails-runbook.html#workaround) |
+| `01-workaround-usage-dashboard` | **Not officially supported.** Lab workaround for a Loki error in the Usage dashboard. Apply it as shown below | [Module 01](../maas-guide/maas-poc-runbook.html#workaround) |
+
+> [!NOTE] What package 01 leaves out
+> - **Token counters stay in memory.** A restart of Limitador resets every token budget. Step 04 of [module 01](../maas-guide/maas-poc-runbook.html) adds Redis.
+> - **Usage logs stay off,** so the **Usage** dashboard is empty. Step 10 of module 01 turns them on.
 
 For package 08, replace two more values:
 
@@ -98,6 +103,12 @@ For package 08, replace two more values:
 oc kustomize submodules/08-external-models \
   | sed "s/REPLACE_EXTERNAL_HOST/maas.example.com/; s/REPLACE_EXTERNAL_MODEL/glm-5-3-flash/" \
   | oc apply -f -
+```
+
+The package `01-workaround-usage-dashboard` holds only the changed queries of two dashboards that the product created. It needs server-side apply, not the `package` function:
+
+```bash
+oc apply --server-side --force-conflicts --field-manager=poc-guide -k submodules/01-workaround-usage-dashboard
 ```
 
 > [!WARNING] Package 01 replaces the monitoring ConfigMap
@@ -148,5 +159,5 @@ spec:
 ## What was tested {#tested kicker="Evidence" icon="ICO_STD_QUESTION" nav="What was tested" num="–"}
 
 - All packages and overlays build with Kustomize 5.4.3.
-- The objects in the packages are the ones that modules 00 to 08 used on an OpenShift 4.22.27 cluster with OpenShift AI 3.6.0. They were applied there by module, not with these commands.
-- Not run for 3.6: the three scripts from start to end, and Argo CD.
+- The objects in the packages are the ones that modules 00 to 08 and 11 used on an OpenShift 4.22.27 cluster with OpenShift AI 3.6.0. They were applied there by module, not with these commands.
+- Not run for 3.6: the three scripts from start to end, and Argo CD. The memory settings for Connectivity Link are the ones of module 00. Our cluster ran with half of them, without a restart in 19 hours.

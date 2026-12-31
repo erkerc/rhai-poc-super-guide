@@ -84,6 +84,9 @@ done
 K_RDY="$(oc get kuadrant kuadrant -n kuadrant-system -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)"
 [[ "${K_RDY}" == "True" ]] && pass "Kuadrant/kuadrant" "Ready=True" || fail "Kuadrant/kuadrant" "Ready=${K_RDY:-missing}"
 
+A_CA="$(oc get deployment authorino -n kuadrant-system -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="SSL_CERT_FILE")].value}' 2>/dev/null || true)"
+[[ "${A_CA}" == */service-ca.crt ]] && pass "Authorino trusts the service CA" "SSL_CERT_FILE set" || fail "Authorino trusts the service CA" "SSL_CERT_FILE missing on kuadrant-system/authorino; run apply-idempotent.sh"
+
 K_PLUG="$(oc get console.operator.openshift.io cluster -o jsonpath='{.spec.plugins[*]}' 2>/dev/null || true)"
 [[ " ${K_PLUG} " == *" kuadrant-console-plugin "* ]] && pass "RHCL Console Plugin" "kuadrant-console-plugin enabled" || warn "RHCL Console Plugin" "kuadrant-console-plugin not enabled in Console/cluster"
 

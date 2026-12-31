@@ -14,6 +14,8 @@ EvalHub runs evaluations as jobs in your project and stores the results in MLflo
 | `garak` | Attacks: prompt injection, jailbreaks, OWASP LLM Top 10 | 9 |
 | `guidellm` | Speed: latency and throughput | 7 |
 
+We counted the benchmarks with the API of EvalHub 3.6.0. The [EvalHub reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_reference) lists 24 for `lighteval` and 8 for `garak`.
+
 EvalHub 3.6 can also run `ruler`, `ifbench` and `followbench`, and `garak-kfp` through AI Pipelines. We didn't use them.
 
 ## Start EvalHub {#cluster-execution step kicker="Install" icon="ICO_COMP_OPERATOR" nav="Start EvalHub" num="01"}
@@ -35,7 +37,7 @@ Look for `workspaces_enabled=true`.
 
 EvalHub serves every project with the label `evalhub.trustyai.opendatahub.io/tenant`. `manifests/00-projects.yaml` sets it on `llm`. The operator then creates the roles in `llm`, so its service accounts can start jobs.
 
-PostgreSQL from `01-storage.yaml` (module 04) keeps the job list. The script `prepare_poc_credentials.py` creates its Secret.
+PostgreSQL from `01-storage.yaml` (module 05) keeps the job list. The script `prepare_poc_credentials.py` creates its Secret.
 
 > [!WARNING] After an upgrade from 3.5
 > EvalHub 3.6 ignores `MLFLOW_INSECURE_SKIP_VERIFY`. If your cluster uses the default self-signed ingress certificate, jobs fail with `x509: certificate signed by unknown authority`. Copy `ca-bundle.crt` from the ConfigMap `default-ingress-cert` in `openshift-config-managed` to a ConfigMap in `evalhub`, name it in `spec.mlflow.tls.caBundle`, and restart EvalHub.

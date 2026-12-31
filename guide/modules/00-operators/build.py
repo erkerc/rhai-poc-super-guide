@@ -618,7 +618,10 @@ oc login --token="<cluster-admin-token>" --server="<api-server-url>"
 # If platform.dsc.storage-version flags v1 in storedVersions, run:
 # /opt/rhai-cli/bin/rhai-cli migrate run --migration dsc.storage-version.migrate --target-version 3.6.0"""
 
-YAML_DASHBOARD_CONFIG = """# RHOAI 3.6 Dashboard UI Features (apply AFTER DataScienceCluster creates odh-dashboard-config)
+YAML_DASHBOARD_CONFIG = """# Dashboard features for this guide. Apply it after the DataScienceCluster has created odh-dashboard-config.
+# These are not the product defaults. Status of each flag:
+# https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/reference-dashboard_reference_details
+# New 3.6 installations reject the old keys externalModels and maasAuthPolicies.
 # Note: Connection verification (formerly connectionTest) is now GA and always enabled in 3.6.
 apiVersion: opendatahub.io/v1alpha
 kind: OdhDashboardConfig
@@ -627,37 +630,40 @@ metadata:
   namespace: redhat-ods-applications
 spec:
   dashboardConfig:
+    # General features
     observabilityDashboard: true
-    externalVectorStores: true
-    vLLMDeploymentOnMaaS: true
-    llmdTemplates: true
-    llmGatewayField: true
-    aiAssetCustomEndpoints: true
     disableLMEval: false
-    promptManagement: true
     autorag: true
-    deploymentWizardYAMLViewer: true
-    genAiTracing: true
-    agentConfigManagement: true
-    genAiAgentDeployment: true
     projectRBAC: true
-    agentsCatalog: true
-    toolCalling: true
-    agentOps: true
     genAiStudio: true
     automl: true
     trainingJobs: true
     gpuaas: true
-    # Fresh RHOAI 3.6 CEL rejects legacy externalModels & maasAuthPolicies keys; omit on new installs
-    mcpRegistry: true
-    globalProjectPrompts: true
     roleManagement: true
-    modelAsService: true
-    guardrails: true
-    mcpCatalog: true
-    workbenchesV2: false
-    featureStoreAdmin: false
     disableTracking: false
+    # On by default. The dashboard reference lists these flags as Technology Preview.
+    llmGatewayField: true
+    modelAsService: true
+    promptManagement: true
+    # Technology Preview, off by default. This guide turns them on.
+    aiAssetCustomEndpoints: true
+    deploymentWizardYAMLViewer: true
+    genAiTracing: true
+    globalProjectPrompts: true
+    guardrails: true
+    llmdTemplates: true
+    mcpCatalog: true
+    mcpRegistry: true
+    toolCalling: true
+    vLLMDeploymentOnMaaS: true
+    featureStoreAdmin: false
+    # Developer Preview, off by default. Red Hat does not support these. Leave them out in production.
+    agentConfigManagement: true
+    agentOps: true
+    agentsCatalog: true
+    externalVectorStores: true
+    genAiAgentDeployment: true
+    workbenchesV2: false
   genAiStudioConfig:
     aiAssetCustomEndpoints:
       clusterDomains: []
@@ -739,8 +745,8 @@ WIDGET_HTML = """
     <label style="display:flex;flex-direction:column;gap:4px;font:600 12px var(--font-display);color:var(--muted)">
       cert-manager Channel
       <select id="selCert" style="padding:6px 8px;border:1px solid var(--line-strong);border-radius:5px;background:var(--surface);color:var(--ink);font:500 12.5px var(--font-mono)">
-        <option value="stable-v1" selected>stable-v1 (v1.21.0)</option>
-        <option value="stable-v1.21">stable-v1.21 (v1.21.0)</option>
+        <option value="stable-v1" selected>stable-v1 (v1.21.1)</option>
+        <option value="stable-v1.21">stable-v1.21 (v1.21.1)</option>
         <option value="stable-v1.20">stable-v1.20 (v1.20.1)</option>
         <option value="stable-v1.19">stable-v1.19 (v1.19.2)</option>
       </select>
@@ -867,7 +873,7 @@ def build_sections() -> str:
         + pt.fold_code("Direct oc pre-flight &amp; live OLM PackageManifest channel discovery", CMD_PREFLIGHT, "Bash / oc")
         + pt.fold_note(
             "OCP 4.21–4.22 OLMv1 Console Redirect Advisory",
-            "<p>On OpenShift 4.21+, OperatorHub may redirect NFD and NVIDIA GPU Operator installs to a <code>ClusterExtensions</code> page. Importing the OLMv0 YAML manifests below (via <code>oc apply -f -</code> or Console <strong>+ Import YAML</strong>) bypasses this redirect cleanly.</p>",
+            "<p>On OpenShift 4.21+, <strong>Ecosystem → Software Catalog</strong> may redirect NFD and NVIDIA GPU Operator installs to a <code>ClusterExtensions</code> page. Importing the OLMv0 YAML manifests below (via <code>oc apply -f -</code> or Console <strong>+ Import YAML</strong>) bypasses this redirect cleanly.</p>",
             kind="warn",
             hint="OLMv1 note",
         )
@@ -885,7 +891,7 @@ def build_sections() -> str:
             """<table class="tbl">
               <thead><tr><th>Package</th><th>Catalog</th><th>InstallMode</th><th>Recommended</th><th>Other Channels</th><th>Scope</th></tr></thead>
               <tbody>
-                <tr><td><code>openshift-cert-manager-operator</code></td><td><code>redhat-operators</code></td><td>AllNamespaces</td><td><code>stable-v1</code> (v1.21.0)</td><td><code>stable-v1.21/1.20/1.19</code></td><td><span class="chip v">Required</span></td></tr>
+                <tr><td><code>openshift-cert-manager-operator</code></td><td><code>redhat-operators</code></td><td>AllNamespaces</td><td><code>stable-v1</code> (v1.21.1)</td><td><code>stable-v1.21/1.20/1.19</code></td><td><span class="chip v">Required</span></td></tr>
                 <tr><td><code>leader-worker-set</code></td><td><code>redhat-operators</code></td><td><strong>OwnNamespace</strong></td><td><code>stable-v1.1</code> (v1.1.1)</td><td><code>stable-v1.0</code></td><td><span class="chip v">Required</span></td></tr>
                 <tr><td><code>cluster-observability-operator</code></td><td><code>redhat-operators</code></td><td>AllNamespaces</td><td><code>stable</code> (v1.5.8)</td><td><code>fast</code></td><td><span class="chip v">Required</span></td></tr>
                 <tr><td><code>loki-operator</code></td><td><strong><code>redhat-operators</code></strong></td><td>AllNamespaces</td><td><code>stable-6.7</code> (v6.7.2)</td><td><code>stable-6.6</code>, <code>stable-6.5</code></td><td><span class="chip v">Required</span></td></tr>
@@ -957,7 +963,7 @@ def build_sections() -> str:
         + pt.fold_code("Restart the OpenTelemetry operator once", CMD_OTEL_RESTART, "Bash / oc")
         + pt.fold_code("YAML 4D: User workload monitoring", YAML_UWM, "YAML · Importable")
         + pt.fold_code("YAML 4E: DataScienceCluster v3", YAML_DSC, "YAML · Importable")
-        + pt.fold_code("YAML 4F: OdhDashboardConfig UI Features (RHOAI 3.6 defaults — edit booleans to override)", YAML_DASHBOARD_CONFIG, "YAML · Importable")
+        + pt.fold_code("YAML 4F: Dashboard features, with Technology Preview and Developer Preview", YAML_DASHBOARD_CONFIG, "YAML · Importable")
         + pt.fold_code("Check the observability dashboards", CMD_DASHBOARDS, "Bash / oc")
         + pt.shot("cluster-metrics", "Observability metrics, Cluster tab",
                   "<strong>Observe &amp; monitor → Metrics</strong> when monitoring works. The LLM tabs fill after modules 01 and 02.")
@@ -999,6 +1005,8 @@ def build_sections() -> str:
         + sec_head("__ICO_COMP_OBSERVABILITY__", "Step 07 · Verify All Dependencies", "Confirm CSVs, CRDs, RHCL, DSC, Dashboard Flags, CephFS &amp; GPU", "s7")
         + '<p class="lede">Verify all CSVs, CRDs, RHCL, DSC, CephFS RWX, and GPU nodes.</p>'
         + pt.fold_code("Direct oc dependency verification commands (copy &amp; run)", CMD_VERIFY_DIRECT, "Bash / oc")
+        + pt.shot("installed-operators", "Installed Operators page in the OpenShift console",
+                  "OpenShift console: <strong>Ecosystem → Installed Operators</strong>, with the project <strong>All Projects</strong>.")
         + pt.fold_note(
             "Results on a new OpenShift 4.22.27 cluster",
             LIVE_LOG_HTML,
@@ -1035,11 +1043,17 @@ def build_sections() -> str:
         + '<tr data-cat="rhoai"><td><code>ValidatingAdmissionPolicy authorize-cr-writes.observability.openshift.io denied request</code></td><td>Cluster Observability Operator 1.5.8 requires explicit write permission</td><td>Apply YAML 4C. The message names any other permission that is missing.</td></tr>'
         + '<tr data-cat="rhoai"><td>DSCI reports <code>mTLS is enabled with useCertManager but cert-manager is not available</code></td><td>The OpenTelemetry operator started before OpenShift AI granted it access to cert-manager</td><td>Delete the operator pods in <code>openshift-opentelemetry-operator</code>. OLM reverts a rollout restart.</td></tr>'
         + '<tr data-cat="rhoai"><td><strong>Observe &amp; monitor → Metrics</strong> says that no dashboards were found</td><td>The dashboard operator had no permission to create them, or Perses was not ready when they were created</td><td>Apply YAML 4C, then run the block <strong>Check the observability dashboards</strong> in step 06.</td></tr>'
+        + '<tr data-cat="rhoai"><td><strong>Observe &amp; monitor → Infrastructure → Quota usage</strong> shows <code>404 page not found</code></td><td>Kueue is not installed. YAML 4E sets it to <code>Removed</code></td><td>Nothing to fix. Step 06 of module 02 sets up Kueue if you want quotas.</td></tr>'
+        + '<tr data-cat="rhoai"><td>The <strong>Workloads</strong> tab warns that training jobs could not be loaded</td><td>Trainer is set to <code>Removed</code>, so the cluster has no training job API</td><td>Nothing to fix. The other workloads in the list are complete.</td></tr>'
         + '<tr data-cat="rhcl"><td>The OpenShift console has no menu <strong>Connectivity Link</strong> or <strong>MCP management</strong></td><td>The operator installs its console plugin, but leaves it disabled</td><td>Run part 4 of the last block in step 04, wait for the console rollout and reload the browser tab.</td></tr>'
         + '<tr data-cat="gpu"><td><strong>GPU utilization</strong> is empty or shows an error</td><td>GPU Operator 26.7 renamed its metrics. OpenShift AI 3.6 collects the old names</td><td>Apply YAML 3C-1 and set <code>dcgmExporter.config.name</code> in the ClusterPolicy. Data appears after about a minute.</td></tr>'
         + '<tr data-cat="gpu"><td><strong>LLM Utilization → GPU utilization</strong> shows <code>Bad Request</code> when you open the page</td><td>In 3.6.0 the first query can start before the project list is loaded</td><td>Select <strong>Refresh</strong> at the top right.</td></tr>'
         + '<tr data-cat="rhoai"><td>The model, MCP and agent catalogs show an error after the cluster was stopped and started</td><td><code>Catalog/catalog</code> reports <code>DataImageInitializationFailed</code> and keeps <code>model-catalog</code> at 0 replicas</td><td>Run <strong>Restart the catalog</strong> below.</td></tr>'
         + '</tbody></table>'
+        + pt.shot("infrastructure-quota-usage", "Quota usage tab with the message 404 page not found",
+                  "<strong>Quota usage</strong> without Kueue. This is expected.")
+        + pt.shot("llm-utilization-error", "GPU utilization panel with the message Bad Request",
+                  "<strong>LLM Utilization</strong> right after you open the page. Select <strong>Refresh</strong>.")
         + pt.fold_code("Restart the catalog", CMD_CATALOG, "Bash / oc")
         + '</section>'
     )

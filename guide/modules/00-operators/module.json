@@ -26,10 +26,16 @@
   "support": {
     "tp": [
       "OLMv1 catalog, on by default in OpenShift 4.21 and later",
-      "Observability dashboards"
+      "Observability dashboards",
+      "Dashboard features that YAML 4F turns on: custom endpoints, tracing, guardrails, tool calling, MCP catalog and registry, global prompts, topology templates, YAML viewer, vLLM on MaaS"
     ],
-    "dp": [],
-    "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes"
+    "dp": [
+      "Dashboard features that YAML 4F turns on: agent catalog, Agent Ops, agent configuration and deployment, external vector stores"
+    ],
+    "source": [
+      "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes",
+      "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/reference-dashboard_reference_details"
+    ]
   },
   "storageKey": "rh_ai_poc_v1_operators",
   "totalSteps": 7,

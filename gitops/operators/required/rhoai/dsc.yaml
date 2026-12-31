@@ -5,7 +5,6 @@
 #   feastoperator             -> data.featureStore + data.dataRegistry
 #   kserve.modelsAsService    -> aigateway.modelsAsAService
 #   trainingoperator, llamastackoperator, kserve.wva -> removed
-apiVersion: datasciencecluster.opendatahub.io/v2; see Module 00.)
 apiVersion: datasciencecluster.opendatahub.io/v3
 kind: DataScienceCluster
 metadata:

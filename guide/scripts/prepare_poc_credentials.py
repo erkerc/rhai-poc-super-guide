@@ -2,9 +2,10 @@
 import argparse
 import json
 import secrets
+import ssl
 import subprocess
 import uuid
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args):
@@ -15,6 +16,15 @@ def oc(*args):
 
 def exists(namespace, name):
     return bool(oc("-n", namespace, "get", "secret", name, "--ignore-not-found", "-o", "name"))
+
+def ingress_trust():
+    """Trust public CAs and the ingress CA of this cluster, which is self-signed by default."""
+    context = ssl.create_default_context()
+    bundle = oc("-n", "openshift-config-managed", "get", "configmap", "default-ingress-cert",
+                "--ignore-not-found", "-o", "jsonpath={.data.ca-bundle\\.crt}")
+    if bundle:
+        context.load_verify_locations(cadata=bundle)
+    return context
 
 def create(namespace, name, fields):
     manifest = {"apiVersion": "v1", "kind": "Secret",
@@ -41,7 +51,7 @@ def main():
     domain = oc("get", "ingress.config.openshift.io", "cluster", "-o", "jsonpath={.spec.domain}")
     if host != "maas." + domain:
         raise ValueError("Verify the MaaS route hostname against the cluster ingress domain.")
-    opener = build_opener(NoRedirect)
+    opener = build_opener(NoRedirect, HTTPSHandler(context=ingress_trust()))
     token = oc("whoami", "-t")
     for namespace in ("llm",):
         found = exists(namespace, "poc-qwen-key")

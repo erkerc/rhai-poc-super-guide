@@ -190,7 +190,7 @@ SHARED_JS = r"""
   const expBtn = document.getElementById("toggleAllFolds");
   if (expBtn) {
     expBtn.addEventListener("click", () => {
-      const all = Array.from(document.querySelectorAll("details.fold"));
+      const all = Array.from(document.querySelectorAll("details.fold, details.module-platform"));
       const anyClosed = all.some(d => !d.open);
       all.forEach(d => d.open = anyClosed);
       expBtn.textContent = anyClosed ? "Collapse all" : "Expand all";
@@ -875,6 +875,15 @@ def _compact_sections(sections_html: str) -> str:
     return out_html
 
 
+def module_options(module_id: str, folder: str = "guides") -> str:
+    """Options of the module switcher, with links that work from the folder of the page."""
+    opts = ['<option value="../index.html">← AI PoC Super Guide Hub</option>']
+    for m in load_registry()["modules"]:
+        sel = " selected" if m["id"] == module_id else ""
+        opts.append(f'<option value="{os.path.relpath(m["href"], folder)}"{sel}>{hlib.escape(m["navLabel"])}</option>')
+    return "".join(opts)
+
+
 def render_subguide(
     *,
     module_id: str,
@@ -894,11 +903,6 @@ def render_subguide(
 ) -> Path:
     """Assemble and write a complete, offline Red Hat-branded sub-guide HTML file."""
     assets = load_brand_assets()
-
-    opts = ['<option value="../index.html">← AI PoC Super Guide Hub</option>']
-    for m in load_registry()["modules"]:
-        sel = " selected" if m["id"] == module_id else ""
-        opts.append(f'<option value="{os.path.relpath(m["href"], "guides")}"{sel}>{hlib.escape(m["navLabel"])}</option>')
 
     sku_html = "".join(
         f'<span class="sku-badge"><img class="rh-ico s18" src="{assets[ico]}" alt="">{hlib.escape(lbl)}</span>'
@@ -939,7 +943,7 @@ def render_subguide(
   </div>
   <div class="tb-right">
     <select id="modSwitcher" class="tb-select" aria-label="Switch module">
-      {''.join(opts)}
+      {module_options(module_id)}
     </select>
     <div class="tb-prog" title="Step completion saved in browser">
       <div class="tb-bar"><div class="tb-fill" id="progFill"></div></div>

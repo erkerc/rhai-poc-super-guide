@@ -96,7 +96,7 @@ td:first-child{font-weight:600}
 
 @media (max-width:1180px){.ver-pill,#resetProg{display:none}}
 @media (max-width:960px){
-  .rail-brand,.rail-bar,.rail-phase,.rail-foot{display:none}
+  .rail-brand,.rail-bar,.rail-phase,.rail-foot,.brand-title{display:none}
   .rail nav{display:flex}.rail nav ol{display:flex}
   .map{grid-template-columns:1fr}
   .hop-track{grid-template-columns:repeat(2,minmax(0,1fr))}

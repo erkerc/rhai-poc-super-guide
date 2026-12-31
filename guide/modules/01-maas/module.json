@@ -28,9 +28,13 @@
     "tp": [
       "Observability dashboards",
       "Praxis ExtProc, which replaces IPP automatically",
-      "Inference priority for subscriptions"
+      "Inference priority for subscriptions",
+      "MaaS option for vLLM deployments in the dashboard (vLLMDeploymentOnMaaS)"
     ],
-    "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes",
+    "source": [
+      "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes",
+      "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/reference-dashboard_reference_details"
+    ],
     "dp": []
   },
   "storageKey": "maas_poc_rh_steps_v1",
@@ -47,7 +51,8 @@
     "evidence": "An agent ran the module on a new cluster: gateways, PostgreSQL, Redis, simulator, Qwen, an external model, discovery, keys, chat and usage logs. Revoked keys returned 403 after about 60 seconds. With the default two gateway pods, 8 parallel requests passed and every further one got HTTP 500; with four pods and a round-robin route, 32 of 32 passed. The Metrics, Usage, MaaS governance and API key pages were opened in a browser. The Usage dashboard failed with a Loki error after non-streaming requests to /v1/messages; the Model filter and the workaround both brought the numbers back. A person has to run the page before it is verified.",
     "knownGaps": [
       "Development and production tiers, bulk revoke, Node.js and LangChain examples were not run",
-      "Non-streaming requests to /v1/messages have no token count in the usage logs (3.6.0), and break the Usage dashboard while its Model filter is on All. The unsupported workaround was applied through the API, not with the oc command"
+      "Non-streaming requests to /v1/messages have no token count in the usage logs (3.6.0), and break the Usage dashboard while its Model filter is on All. The unsupported workaround was applied through the API, not with the oc command",
+      "The check for existing Secrets in steps 03 and 04 was tested for shell syntax only"
     ]
   }
 }
