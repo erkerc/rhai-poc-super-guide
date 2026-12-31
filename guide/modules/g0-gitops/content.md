@@ -89,6 +89,7 @@ package 07-workbenches
 | `06-evalhub` | EvalHub in its own project | [Module 06](evalhub-runbook.html) |
 | `07-workbenches` | Workbench `poc-workbench` in `llm` | [Module 07](workbenches-runbook.html) |
 | `08-external-models` | One external model | [Module 08](external-models-runbook.html) |
+| `11-gateway-guardrails` | Checks for the MaaS gateway. They are off until you switch them on for a model | [Module 11](gateway-guardrails-runbook.html) |
 
 For package 08, replace two more values:
 

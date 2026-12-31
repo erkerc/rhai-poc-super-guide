@@ -24,6 +24,7 @@ PACKAGES = {
     "06-evalhub": ["06-evalhub.yaml.in"],
     "07-workbenches": ["15-workbench.yaml.in"],
     "08-external-models": ["external-models/openai-compatible.yaml.in"],
+    "11-gateway-guardrails": ["12-maas-guardrails.yaml", "12-maas-guardrails-external-models.yaml"],
 }
 # Guide variables become placeholders that `sed` or an overlay replaces.
 VALUES = {

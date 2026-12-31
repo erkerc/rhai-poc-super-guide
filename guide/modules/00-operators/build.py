@@ -323,7 +323,9 @@ oc -n kuadrant-system rollout status deployment/authorino --timeout=3m
 
 # 4. Enable the console plugin. This keeps the plugins that are already enabled.
 oc get console.operator.openshift.io cluster -o jsonpath='{.spec.plugins[*]}' | grep -qw kuadrant-console-plugin || \\
-  oc patch console.operator.openshift.io cluster --type=json -p '[{"op":"add","path":"/spec/plugins/-","value":"kuadrant-console-plugin"}]'"""
+  oc patch console.operator.openshift.io cluster --type=json -p '[{"op":"add","path":"/spec/plugins/-","value":"kuadrant-console-plugin"}]'
+oc -n openshift-console rollout status deployment/console --timeout=5m
+# Reload the browser tab. The menu now has Connectivity Link and MCP management."""
 
 YAML_NFD = """# OPTIONAL: Node Feature Discovery (OwnNamespace! Required prerequisite before NVIDIA GPU Operator)
 apiVersion: v1
@@ -924,6 +926,8 @@ def build_sections() -> str:
         + pt.fold_code("YAML 2A: RHCL 1.5 Subscription (openshift-operators)", YAML_RHCL, "YAML · Importable")
         + pt.fold_code("YAML 2B: Kuadrant/kuadrant Operand CR (apply after rhcl-operator CSV Succeeded)", YAML_KUADRANT_CR, "YAML · Importable")
         + pt.fold_code("Wait for Kuadrant, enable Authorino TLS &amp; the Console Plugin", CMD_RHCL_VERIFY_PLUGIN, "Bash / oc")
+        + pt.shot("connectivity-link-overview", "Connectivity Link overview with four healthy gateways",
+                  "The console plugin adds the menu <strong>Connectivity Link</strong>: gateways with their traffic and errors, policies, and a map of all of them. The gateways appear after modules 01 and 03.")
         + '</section>'
     )
 
@@ -1031,6 +1035,7 @@ def build_sections() -> str:
         + '<tr data-cat="rhoai"><td><code>ValidatingAdmissionPolicy authorize-cr-writes.observability.openshift.io denied request</code></td><td>Cluster Observability Operator 1.5.8 requires explicit write permission</td><td>Apply YAML 4C. The message names any other permission that is missing.</td></tr>'
         + '<tr data-cat="rhoai"><td>DSCI reports <code>mTLS is enabled with useCertManager but cert-manager is not available</code></td><td>The OpenTelemetry operator started before OpenShift AI granted it access to cert-manager</td><td>Delete the operator pods in <code>openshift-opentelemetry-operator</code>. OLM reverts a rollout restart.</td></tr>'
         + '<tr data-cat="rhoai"><td><strong>Observe &amp; monitor → Metrics</strong> says that no dashboards were found</td><td>The dashboard operator had no permission to create them, or Perses was not ready when they were created</td><td>Apply YAML 4C, then run the block <strong>Check the observability dashboards</strong> in step 06.</td></tr>'
+        + '<tr data-cat="rhcl"><td>The OpenShift console has no menu <strong>Connectivity Link</strong> or <strong>MCP management</strong></td><td>The operator installs its console plugin, but leaves it disabled</td><td>Run part 4 of the last block in step 04, wait for the console rollout and reload the browser tab.</td></tr>'
         + '<tr data-cat="gpu"><td><strong>GPU utilization</strong> is empty or shows an error</td><td>GPU Operator 26.7 renamed its metrics. OpenShift AI 3.6 collects the old names</td><td>Apply YAML 3C-1 and set <code>dcgmExporter.config.name</code> in the ClusterPolicy. Data appears after about a minute.</td></tr>'
         + '<tr data-cat="gpu"><td><strong>LLM Utilization → GPU utilization</strong> shows <code>Bad Request</code> when you open the page</td><td>In 3.6.0 the first query can start before the project list is loaded</td><td>Select <strong>Refresh</strong> at the top right.</td></tr>'
         + '<tr data-cat="rhoai"><td>The model, MCP and agent catalogs show an error after the cluster was stopped and started</td><td><code>Catalog/catalog</code> reports <code>DataImageInitializationFailed</code> and keeps <code>model-catalog</code> at 0 replicas</td><td>Run <strong>Restart the catalog</strong> below.</td></tr>'

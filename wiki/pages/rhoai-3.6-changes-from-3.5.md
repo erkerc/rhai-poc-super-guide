@@ -51,7 +51,7 @@ Read from the dashboard on 2026-12-31. The guide uses these names.
 
 1. **RHCL 1.5.0 stream cutoffs (45–50s):** RHOAI 3.6 enables `maas-telemetry` by default; upgrade RHCL to **1.5.1+** (`stable-1.5`).
 2. **RHCL `MissingDependency` startup cache (fails open):** Restart `kuadrant-operator-controller-manager` with `-l app=kuadrant,control-plane=controller-manager` after GatewayClass/Istio CRDs are ready.
-3. **`ExternalModel` + `AIGuardrail` 401/403:** Do not attach `AIGuardrail` to a tenant that also serves `ExternalModel` CRs in 3.6.0.
+3. **`ExternalModel` + `AIGuardrail` 401/403:** One attached `AIGuardrail` makes every `ExternalModel` of the tenant return 401 in 3.6.0. Cause and workaround: [[gateway-guardrails-per-model]].
 4. **GCP `oauth2` / AWS `sigv4` `ExternalProvider` failure:** `ai-gateway-controller` accepts only `apikey`/`bearer_token` in 3.6.0 (use Bedrock Mantle `bedrock-openai` with `apikey`, or remain on 3.5).
 5. **MCP Gateway cross-namespace HTTP 504:** Set explicit `MCPServer.spec.network.ingressFrom` peers including the Gateway data-plane namespace.
 6. **EvalHub MLflow `x509` 400 after upgrade:** Populate `EvalHub.spec.mlflow.tls.caBundle` from `openshift-config-managed/default-ingress-cert` and restart EvalHub pods.

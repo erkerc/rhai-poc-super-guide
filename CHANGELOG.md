@@ -10,10 +10,12 @@ First release. Target: OpenShift AI 3.6.0 on OpenShift 4.22.
 
 ### Content
 
-- 11 modules in the order of their dependencies. Each one lists what was tested.
+- 12 modules in the order of their dependencies. Each one lists what was tested.
 - One project for models, agents and evaluations (`llm`), and one for MCP servers (`mcp-server`).
 - Qwen3.8 27B INT4 on one or two GPUs, with measurements for both, and an external model behind the same gateway.
 - Files for GPT-6 Luna and Gemini Hydrogen behind the MaaS gateway.
+- Guardrails in the MaaS gateway with a switch for each model, for local and external models.
+- OpenShift console: Connectivity Link and MCP management menus, and NVIDIA's GPU dashboard.
 - Search tools for agents: Red Hat documentation in the cluster, and web search.
 - Playground, agents, guardrails, MLflow, Model Registry, EvalHub and workbenches in one project.
 - GitOps packages are copies of the guide manifests.
@@ -23,6 +25,7 @@ First release. Target: OpenShift AI 3.6.0 on OpenShift 4.22.
 ### Known gaps
 
 - GPT-6 Luna and Gemini Hydrogen: the objects became ready, but no request reached the providers yet.
+- Gateway guardrails need a workaround for external models in 3.6.0, and long prompts are slow. Checks on answers were not run.
 - GitOps: the scripts and Argo CD were not run from start to end.
 - Not run: identity provider for the MCP gateway, KEDA, prefill and decode, Kueue, and the upgrade from 3.5.
 - GPU sharing (MIG and time-slicing) isn't in this release. It comes from documentation and was never run.

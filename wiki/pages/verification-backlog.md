@@ -34,6 +34,7 @@ What is still open after the first run of the guide on OpenShift AI 3.6.0 and Op
 | 08 External models | Requests to GPT-6 Luna and Gemini Hydrogen (no key yet), Anthropic, Azure |
 | 09 GPU sharing | All of it. It is a draft and not in the release |
 | 10 Navigator | Group token limit, laptop clients |
+| 11 Gateway guardrails | `guardrail.py` against a cluster, checks on answers, a policy for a tenant, several replicas |
 
 ## Problems in the product or its documentation
 
@@ -44,11 +45,13 @@ What is still open after the first run of the guide on OpenShift AI 3.6.0 and Op
 - The **Agent traces** page needs a role binding that the product doesn't create. See [[enabling-playground-tracing]].
 - After a cluster stop and start, `Catalog/catalog` stayed at `DataImageInitializationFailed`, and all catalog pages failed. Module 00 has the fix.
 - **LLM Utilization** shows `Bad Request` for the GPU panel on the first load. **Refresh** fixes it.
-- Gateway guardrails break external models on the same tenant in 3.6.0.
+- One gateway guardrail makes all external models return 401 in 3.6.0. We have a workaround, not a fix: [[gateway-guardrails-per-model]]. Report it to Red Hat support with the order of the filters.
+- With a gateway guardrail, `/v1/responses`, `/v1/completions` and messages with a list of parts fail. The same page.
+- NVIDIA's GPU dashboard is empty with our metrics list, because the exporter returns one name per unit: [[openshift-console-gpu-and-gateway-views]].
 - The internal addresses of the Model Registry and EvalHub are closed for workbenches. Use the routes.
 - The documentation says both that pip packages survive a workbench restart and that they don't. In our test they didn't.
 - The EvalHub API needs `benchmarks[].id`. The documentation shows `benchmark_id`, which returns 400.
-- The Red Hat blog calls Navigator a developer preview, and the 3.6 release notes don't mention it. Confirm the status before anyone shows it to a customer. See [[navigator]].
+- The Red Hat blog calls Navigator a developer preview, and the 3.6 release notes don't mention it. Confirm the status before anyone shows it outside the team. See [[navigator]].
 
 ## Images
 

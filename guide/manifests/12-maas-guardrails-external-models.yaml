@@ -1,0 +1,102 @@
+# Workaround for OpenShift AI 3.6.0, needed only if you publish external models. Not a documented setting.
+#
+# As soon as one guardrail is attached, the gateway sends external models through its filter `ipp` too.
+# That filter removes the header `authorization`, where the gateway has just put the provider's key.
+# The provider then answers 401. These three small filters keep the provider's key across that step:
+#   client:  remember the header that the user sent, so that it can never go to the provider
+#   save:    keep the header only if the gateway replaced it with the provider's key
+#   restore: put the provider's key back after `ipp`
+# Remove this file after an update that fixes the problem.
+apiVersion: networking.istio.io/v1alpha3
+kind: EnvoyFilter
+metadata:
+  name: poc-guardrails-keep-provider-key
+  namespace: openshift-ingress
+spec:
+  priority: 30
+  workloadSelector:
+    labels:
+      gateway.networking.k8s.io/gateway-name: maas-default-gateway
+  configPatches:
+    - applyTo: HTTP_FILTER
+      match:
+        context: GATEWAY
+        listener:
+          filterChain:
+            filter:
+              name: envoy.filters.network.http_connection_manager
+              subFilter:
+                name: envoy.filters.http.ext_proc.external-model
+      patch:
+        operation: INSERT_BEFORE
+        value:
+          name: poc.keep-provider-key.client
+          typed_config:
+            "@type": type.googleapis.com/envoy.extensions.filters.http.lua.v3.Lua
+            default_source_code:
+              inline_string: |
+                function envoy_on_request(h)
+                  local route = h:streamInfo():routeName() or ""
+                  if not string.find(route, ".external-model-", 1, true) then return end
+                  local meta = h:streamInfo():dynamicMetadata()
+                  for _, name in ipairs({"authorization", "x-api-key"}) do
+                    local value = h:headers():get(name)
+                    if value then meta:set("poc.client-key", name, value) end
+                  end
+                end
+    - applyTo: HTTP_FILTER
+      match:
+        context: GATEWAY
+        listener:
+          filterChain:
+            filter:
+              name: envoy.filters.network.http_connection_manager
+              subFilter:
+                name: envoy.filters.http.ext_proc.ipp
+      patch:
+        operation: INSERT_BEFORE
+        value:
+          name: poc.keep-provider-key.save
+          typed_config:
+            "@type": type.googleapis.com/envoy.extensions.filters.http.lua.v3.Lua
+            default_source_code:
+              inline_string: |
+                function envoy_on_request(h)
+                  local route = h:streamInfo():routeName() or ""
+                  if not string.find(route, ".external-model-", 1, true) then return end
+                  local meta = h:streamInfo():dynamicMetadata()
+                  local client = meta:get("poc.client-key") or {}
+                  for _, name in ipairs({"authorization", "x-api-key"}) do
+                    local value = h:headers():get(name)
+                    if value and value ~= client[name] then
+                      meta:set("poc.provider-key", name, value)
+                    end
+                    if client[name] then meta:set("poc.client-key", name, "") end
+                  end
+                end
+    - applyTo: HTTP_FILTER
+      match:
+        context: GATEWAY
+        listener:
+          filterChain:
+            filter:
+              name: envoy.filters.network.http_connection_manager
+              subFilter:
+                name: envoy.filters.http.ext_proc.ipp
+      patch:
+        operation: INSERT_AFTER
+        value:
+          name: poc.keep-provider-key.restore
+          typed_config:
+            "@type": type.googleapis.com/envoy.extensions.filters.http.lua.v3.Lua
+            default_source_code:
+              inline_string: |
+                function envoy_on_request(h)
+                  local meta = h:streamInfo():dynamicMetadata()
+                  local saved = meta:get("poc.provider-key")
+                  if not saved then return end
+                  for name, value in pairs(saved) do
+                    h:headers():replace(name, value)
+                    meta:set("poc.provider-key", name, "")
+                  end
+                end

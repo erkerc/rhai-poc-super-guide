@@ -32,6 +32,7 @@
         "evalhub",
         "workbenches",
         "external-models",
+        "gateway-guardrails",
         "gpu-sharing",
         "navigator"
       ]
@@ -47,6 +48,7 @@
         "gpu",
         "evalhub",
         "external-models",
+        "gateway-guardrails",
         "gpu-sharing",
         "navigator"
       ]
@@ -63,7 +65,8 @@
         "mcp",
         "agents",
         "mlflow",
-        "external-models"
+        "external-models",
+        "gateway-guardrails"
       ]
     },
     {

@@ -177,6 +177,7 @@ New here? Read [Ways of working](pages/ways-of-working.md), then [Content rules]
 - [Enabling OpenShift AI MCP (`rhoai-mcp`) on RHOAI 3.5](pages/enabling-rhoai-mcp-on-rhoai-3.5.md) · rhoai-3.5, rhoai-3.6-ea2, ocp-4.22
 - [Enabling the MCP Lifecycle Operator](pages/enabling-the-mcp-lifecycle-operator.md) · rhoai-3.5, ocp-4.22
 - [Exporting metrics to external observability tools](pages/exporting-metrics-to-external-tools.md) · rhoai-3.5
+- [Gateway guardrails with a switch for each model](pages/gateway-guardrails-per-model.md) · rhoai-3.6
 - [Enabling and importing custom workbench images](pages/importing-custom-workbench-images.md) · rhoai-3.5
 - [Installing Connectivity Link](pages/installing-connectivity-link.md) · rhcl-1.4, ocp-4.19, ocp-4.22
 - [Installing the distributed workloads components](pages/installing-distributed-workloads-components.md) · rhoai-3.5
@@ -206,6 +207,7 @@ New here? Read [Ways of working](pages/ways-of-working.md), then [Content rules]
 - [Migrating to the Red Hat build of Kueue Operator](pages/migrating-to-red-hat-build-of-kueue-operator.md) · rhoai-3.5
 - [Mirroring images to a private registry for a disconnected installation](pages/mirroring-images-for-disconnected-install.md) · rhoai-3.5, ocp-4.20
 - [NeMo Guardrails standalone quickstart](pages/nemo-guardrails-standalone-quickstart.md) · rhoai-3.5
+- [GPU and gateway views in the OpenShift console](pages/openshift-console-gpu-and-gateway-views.md) · rhoai-3.6
 - [Enabling MaaS on an OpenShift AI cluster that is already running](pages/patching-an-existing-rhoai-install-for-maas.md) · rhoai-3.5, ocp-4.19, maas-0.1.0
 - [Preparing for MaaS tier-to-subscription migration](pages/preparing-for-maas-tier-to-subscription-migration.md) · rhoai-3.3, rhoai-3.4, rhoai-3.5
 - [Registering an external MCP server](pages/registering-external-mcp-servers.md) · rhcl-1.4

@@ -5,3 +5,4 @@ resources:
   - operatorgroup.yaml
   - subscription.yaml
   - dcgm-metrics.yaml
+  - gpu-dashboard.yaml

@@ -26,4 +26,4 @@ Search with `python3 tools/assets.py find gpu`.
 | [illustrations](illustrations/README.md) | 5 |
 | [logos](logos/README.md) | 2 |
 | [logos/products](logos/products/README.md) | 139 |
-| [screenshots/rhoai-3.6](screenshots/rhoai-3.6/README.md) | 27 |
+| [screenshots/rhoai-3.6](screenshots/rhoai-3.6/README.md) | 32 |

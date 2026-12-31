@@ -30,8 +30,8 @@ oc -n models-as-a-service patch maastenantconfig default-tenant --type=merge \
 oc -n models-as-a-service wait maastenantconfig/default-tenant --for=condition=Ready --timeout=5m
 ```
 
-> [!CAUTION] No guardrails on a tenant with external models
-> When an `AIGuardrail` is attached to the tenant or to any subscription in 3.6.0, every external model returns `401` or `403`. We saw it with GLM, and it worked again after we removed the guardrail. Models on the cluster aren't affected. Use guardrails in the application instead (module 04).
+> [!CAUTION] Guardrails need a workaround first
+> When an `AIGuardrail` is attached to the tenant or to any subscription in 3.6.0, every external model returns `401`. [Module 11](gateway-guardrails-runbook.html#external) explains why, and has a small file that fixes it. With it, you can check prompts to external models too.
 
 ## Store the provider key {#key step kicker="Prepare" icon="ICO_STD_CHECKLIST" nav="Store the key" num="02"}
 
@@ -171,7 +171,7 @@ With an `openai-chat` model, `/v1/messages` returned `200` in our test, but in t
 ## Limits to plan for {#limits kicker="Reference" icon="ICO_STD_SCALES" nav="Limits" num="–"}
 
 - **Shared key:** All users share the provider's key. If the provider's limit is reached, the model stops for everyone.
-- **Data:** Prompts leave the cluster. Clear this with the customer first.
+- **Data:** Prompts leave the cluster. Clear this with the owner of the data first. [Module 11](gateway-guardrails-runbook.html) can mask personal data before a prompt leaves.
 - **Load:** Each gateway pod handles 8 requests at a time (module 01, troubleshooting). A slow provider keeps these places busy.
 - **Streaming:** When the gateway translates between two formats, the answer arrives in one piece. With the same format on both sides, it streams.
 - **Dashboard:** The documentation asks for `externalModels: true` in `OdhDashboardConfig`. The API of a new 3.6.0 installation refuses this key. The model works without it.
@@ -181,7 +181,7 @@ With an `openai-chat` model, `/v1/messages` returned `200` in our test, but in t
 | What you see | Cause | What to do |
 | --- | --- | --- |
 | `500`, `credentials not found` | The Secret has no label, or the key isn't under `api-key` | Create it as in step 2 |
-| `401` or `403` with a good key, for external models only | An `AIGuardrail` is attached | Remove it from the tenant and all subscriptions |
+| `401` or `403` with a good key, for external models only | An `AIGuardrail` is attached | Apply the workaround in [module 11](gateway-guardrails-runbook.html#external) |
 | `401` for every external request on a new cluster | API translation is off | Step 1 |
 | `401` from the provider | The provider's key is wrong or old | Replace the Secret |
 | `MaaSModelRef` stays `Pending` | The subscription or the access policy is missing | Both must name the model |

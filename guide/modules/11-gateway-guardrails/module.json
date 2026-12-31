@@ -1,0 +1,68 @@
+{
+  "id": "gateway-guardrails",
+  "order": 11,
+  "code": "11",
+  "title": "Gateway Guardrails",
+  "shortTitle": "Gateway Guardrails",
+  "category": "Governance",
+  "href": "guides/gateway-guardrails-runbook.html",
+  "icon": "ICO_STD_SCALES",
+  "badgeType": "comp",
+  "status": "Tested with a local and an external model",
+  "statusClass": "v",
+  "duration": "20–30 min",
+  "summary": "Check every prompt in the MaaS gateway, and switch the checks on or off for each model.",
+  "capabilities": [
+    "Switch per model",
+    "Prompt injection",
+    "Personal data",
+    "External models"
+  ],
+  "prerequisites": [
+    "Module 01 MaaS",
+    "One model in a subscription",
+    "2 CPU cores and 4 GiB"
+  ],
+  "support": {
+    "tp": [],
+    "dp": [],
+    "source": "https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/secure-protect_ai_applications_with_maas_guardrails"
+  },
+  "storageKey": "rh_ai_poc_v1_gateway-guardrails",
+  "totalSteps": 4,
+  "navLabel": "11 · Gateway Guardrails",
+  "owner": "erkerc",
+  "source": "content.md",
+  "page": {
+    "h1": "Guardrails with a switch for each model",
+    "subtitle": "Check prompts in the MaaS gateway, for your own models and for external ones. No client changes.",
+    "badges": [
+      ["v", "Generally available in 3.6"],
+      ["", "Tested with Qwen and GLM"],
+      ["", "Workaround for external models"]
+    ],
+    "products": [
+      ["ICO_RH_AI", "Red Hat OpenShift AI 3.6.0"],
+      ["ICO_RH_CONNECTIVITY_LINK", "Connectivity Link 1.5.3"]
+    ],
+    "components": [
+      ["ICO_COMP_OPERATOR", "NeMo Guardrails"],
+      ["ICO_STD_ORCHESTRATION", "MaaS gateway"]
+    ]
+  },
+  "verification": {
+    "status": "partial",
+    "rhoai": "3.6.0",
+    "date": "2026-12-31",
+    "by": "claude@erkerc",
+    "environment": "One OpenShift 4.22.27 cluster with OpenShift AI 3.6.0",
+    "evidence": "One AIGuardrail with three checks (prompt injection, safety, own PII rules) was switched on and off for Qwen3.8 27B on the cluster and for GLM 5.3 Flash on another MaaS gateway, each alone and both together. With the check on, 4 of 5 injection prompts returned 403 and 12 of 12 ordinary prompts 200, for GLM also through the Playground. Tool calls and streaming worked. GLM answered with the placeholder EMAIL_ADDRESS, so it never saw the address. Without the EnvoyFilter, GLM returned 401 as soon as any guardrail was on. With a guardrail on, /v1/responses and /v1/completions returned 500, and messages with a list of parts 502 or 403. Times were measured on two CPU types.",
+    "knownGaps": [
+      "scripts/guardrail.py was tested against recorded cluster objects. On the cluster, the same change was made through the API",
+      "The policy ran with a timeout of 30s, the file sets 60s",
+      "Checks on answers (Output) and guardrails for a whole tenant were not run",
+      "The EnvoyFilter for external models is our own workaround, not a documented setting",
+      "Not measured: more than one replica of the check server"
+    ]
+  }
+}

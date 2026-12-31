@@ -5,7 +5,7 @@ versions: []
 sources:
   - guide/theme/markdown_module.py
   - guide/theme/poc_theme.py
-verified: 2026-12-30
+verified: 2026-12-31
 confidence: agreed
 ---
 
@@ -22,7 +22,7 @@ make build M=11-my-topic
 open site/guides/my-topic-runbook.html
 ```
 
-Use the next free number. To show the module on the hub's map, add a line to `_MAP_NODES` in `guide/hub/build.py`. To put it in a track, add its id to `guide/guide.json`. Both are shared files, so mention them in the pull request.
+Use the next free number. To show the module on the hub's map, add a box to `guide/hub/map.yaml`. To put it in a track, add its id to `guide/guide.json`. Both are shared files, so mention them in the pull request.
 
 ## Three kinds of source
 
@@ -73,9 +73,26 @@ Keep real files in `guide/manifests/<topic>/` and include them, so that readers 
 
 Every page needs at least one diagram. Describe it in YAML; the build draws it. The rules are in [[diagram-style]]. Never draw an SVG by hand.
 
-After every step in which a model calls tools, show the answer and then its trace from **Observe & monitor → Agent traces**. The trace proves which tools ran, and it is what a customer asks for next. Crop it to the trace, and use only your own test questions.
+After every step in which a model calls tools, show the answer and then its trace from **Observe & monitor → Agent traces**. The trace proves which tools ran, and it is what people ask for next. Crop it to the trace, and use only your own test questions.
+
+## When something didn't work at first
+
+Every fix goes into the guide, in the same pull request. The test: a reader with an empty cluster follows the page and never sees your problem.
+
+| What you did | Where it goes |
+| --- | --- |
+| Changed a command or a file until it worked | The step and `guide/manifests/`, then `make gitops`. Replace the version that failed |
+| Applied or patched something by hand on the cluster | A command in the step, or a file. Check your history for what you forgot |
+| Found the cause of an error | A row under Troubleshooting: what you see, cause, what to do. The text of the error helps people who search |
+| Learned why it happens | The wiki page of the topic, with `observed:` and the date |
+| Worked around a problem in the product | The step, marked as our workaround, with the condition for removing it. Also [[verification-backlog]] |
+| Answered a question about the guide | The module, where the reader looked for it |
+
+Example: NVIDIA's GPU dashboard stayed empty. Module 02 now has the command with the two changed metric names, the reason in one sentence and a troubleshooting row. The analysis is in [[openshift-console-gpu-and-gateway-views]].
 
 ## Before you ask for a review
+
+- Everything that you fixed on the cluster is in the step, in the files and under Troubleshooting.
 
 - Every command was copied from the page and run, or the page says that it wasn't.
 - The page has preconditions, a way to check the result, and a cleanup.

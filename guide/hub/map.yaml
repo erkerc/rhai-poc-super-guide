@@ -11,18 +11,19 @@ nodes:
   - {id: evalhub, mod: evalhub, link: guides/evalhub-runbook.html, at: [588, 30, 338, 130], num: "06", title: Evaluation, sub: "Quality, safety, speed", tip: "Tests with a pass or fail gate, and GuideLLM load tests."}
   - {id: agents, mod: agents, link: guides/agent-management-runbook.html, at: [946, 30, 338, 130], num: "04", title: Agents, sub: "Playground, guardrails", tip: "Playground, OGX, NeMo Guardrails, an example agent and a sandbox."}
   - {id: mlflow, mod: mlflow, link: guides/mlflow-runbook.html, at: [1304, 30, 338, 130], num: "05", title: MLflow, sub: "Traces and versions", tip: "Experiments, traces, prompts and the Model Registry."}
-  - {id: maas, mod: maas, link: maas-guide/maas-poc-runbook.html, at: [230, 236, 696, 130], kind: red, num: "01", title: Models as a Service, sub: "One gateway for all models: keys, limits, usage", size: 32, tip: "API keys, token limits, usage logs and one gateway for all models."}
-  - {id: mcp, mod: mcp, link: guides/mcp-management-runbook.html, at: [946, 236, 696, 130], num: "03", flat: true, title: MCP gateway, sub: "One gateway for all tools: identity, permission, log", size: 32, tip: "MCP servers in mcp-server and a gateway that allows tools for each user."}
+  - {id: maas, mod: maas, link: maas-guide/maas-poc-runbook.html, at: [230, 236, 456, 130], kind: red, num: "01", title: Models as a Service, sub: "Keys, limits, usage", size: 30, tip: "API keys, token limits, usage logs and one gateway for all models."}
+  - {id: gateway-guardrails, mod: gateway-guardrails, link: guides/gateway-guardrails-runbook.html, at: [706, 236, 440, 130], num: "11", flat: true, title: Guardrails, sub: "A switch for each model", size: 30, tip: "Checks every prompt in the MaaS gateway, for your own and for external models."}
+  - {id: mcp, mod: mcp, link: guides/mcp-management-runbook.html, at: [1166, 236, 476, 130], num: "03", flat: true, title: MCP gateway, sub: "Identity, permission, log", size: 30, tip: "MCP servers in mcp-server and a gateway that allows tools for each user."}
   - {id: gpu, mod: gpu, link: guides/gpu-management-runbook.html, at: [230, 442, 696, 130], num: "02", title: Qwen on GPU, sub: "vLLM on one or two L40S, with llm-d", size: 32, tip: "Qwen3.8 27B INT4 on L40S, from CephFS storage."}
   - {id: external-models, mod: external-models, link: guides/external-models-runbook.html, at: [946, 442, 338, 130], num: "08", title: External, sub: "OpenAI, Gemini, GLM", tip: "Models of other providers behind the same gateway, keys and limits."}
   - {id: navigator, mod: navigator, link: guides/navigator-demo-runbook.html, at: [1304, 442, 338, 130], num: "10", title: Navigator, sub: "Size, plan, publish", tip: "From a sentence to a sized model in llm, through MCP tools."}
 lines:
   - {from: workbenches, to: maas}
-  - {from: evalhub, to: maas, x: 757}
-  - {from: agents, to: mcp, color: red, dot: true}
-  - {path: [[1000, 160], [1000, 198], [860, 198], [860, 236]], color: red, dot: true}
+  - {from: evalhub, to: maas, x: 620}
+  - {from: agents, to: mcp, x: 1225, color: red, dot: true}
+  - {path: [[1000, 160], [1000, 198], [660, 198], [660, 236]], color: red, dot: true}
   - {from: maas, to: gpu, color: red, dot: true}
-  - {path: [[860, 366], [860, 404], [1080, 404], [1080, 442]], color: red, dot: true}
+  - {path: [[660, 366], [660, 404], [1080, 404], [1080, 442]], color: red, dot: true}
   - {from: navigator, to: mcp}
 labels:
   - {at: [28, 88], text: Build, size: 30}
