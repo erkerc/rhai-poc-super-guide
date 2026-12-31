@@ -1,0 +1,251 @@
+# Generated from guide/manifests/workarounds/usage-dashboard-missing-tokens.yaml by tools/sync_gitops.py. Edit that file.
+# NOT OFFICIALLY SUPPORTED. A workaround of this guide for OpenShift AI 3.6.0, for labs only.
+# Red Hat does not document or support this change. Module 01 works without it: use the Model filter.
+# It lets the Usage and My Usage dashboards skip log records without a token count.
+#
+# 3.6.0 logs a request to /v1/messages without streaming with "-" instead of a number. The dashboards add up
+# all token counts, and one "-" makes Loki refuse the whole query. This file changes three panels of each
+# dashboard: `tokens_total!="-"` in the queries of Total tokens and the chart, and `ne .tokens_total "-"` in the table.
+# The skipped requests are missing from the total.
+#
+# The file has only the queries, so use server-side apply. It keeps the rest of the dashboards:
+#   oc apply --server-side --force-conflicts --field-manager=poc-guide -f usage-dashboard-missing-tokens.yaml
+# The MaaS controller owns the dashboards. After an update, check the queries, and don't apply this file again
+# if the product has the fix.
+apiVersion: perses.dev/v1alpha2
+kind: PersesDashboard
+metadata:
+  name: dashboard-4-maas-usage-logs-admin
+  namespace: redhat-ods-monitoring
+spec:
+  config:
+    panels:
+      totalTokens:
+        kind: Panel
+        spec:
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: LokiTimeSeriesQuery
+                  spec:
+                    datasource:
+                      kind: LokiDatasource
+                      name: usage-logs-all
+                    query: >-
+                      sum(sum_over_time({service_name="models-as-a-service", subscription=~"$subscription", model=~"$model", response_type="hit"}
+                      | user_id=~"$user"
+                      | tokens_total!="-"
+                      | label_format api_key="{{.key_name}} ({{.user_id}})"
+                      | label_format __ak_sel="${api_key:regexliteral}"
+                      | label_format __ak_keep="{{if eq .__ak_sel \"(\\\\.\\\\*)\"}}true{{else if (count (printf \"^%s$\" .__ak_sel) .api_key)}}true{{else}}false{{end}}"
+                      | __ak_keep="true"
+                      | unwrap tokens_total [$__range])) or vector(0)
+      tokenConsumptionOverTime:
+        kind: Panel
+        spec:
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: LokiTimeSeriesQuery
+                  spec:
+                    datasource:
+                      kind: LokiDatasource
+                      name: usage-logs-all
+                    query: >-
+                      sum by (${view_by:raw}) (sum_over_time({service_name="models-as-a-service", subscription=~"$subscription", model=~"$model", response_type="hit"}
+                      | user_id=~"$user"
+                      | tokens_total!="-"
+                      | label_format api_key="{{.key_name}} ({{.user_id}})"
+                      | label_format __ak_sel="${api_key:regexliteral}"
+                      | label_format __ak_keep="{{if eq .__ak_sel \"(\\\\.\\\\*)\"}}true{{else if (count (printf \"^%s$\" .__ak_sel) .api_key)}}true{{else}}false{{end}}"
+                      | __ak_keep="true"
+                      | unwrap tokens_total [2h]))
+      tokenConsumptionTable:
+        kind: Panel
+        spec:
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: LokiTimeSeriesQuery
+                  spec:
+                    datasource:
+                      kind: LokiDatasource
+                      name: usage-logs-all
+                    query: >-
+                      sum by (user_id, model, subscription, organization_id, cost_center) (sum_over_time( {service_name="models-as-a-service", subscription=~"$subscription", subscription!="-", model=~"$model"}
+                      | user_id=~"$user"
+                      | label_format api_key="{{.key_name}} ({{.user_id}})"
+                      | label_format __ak_sel="${api_key:regexliteral}"
+                      | label_format __ak_keep="{{if eq .__ak_sel \"(\\\\.\\\\*)\"}}true{{else if (count (printf \"^%s$\" .__ak_sel) .api_key)}}true{{else}}false{{end}}"
+                      | __ak_keep="true"
+                      | label_format user_id="{{.user_id}}{{if eq \"${view_by:raw}\" \"api_key\"}} ({{.key_name}}){{end}}"
+                      | label_format target_tokens=`{{ if and (eq .response_type "hit") (ne .tokens_total "-") }}{{ .tokens_total }}{{ else }}0{{ end }}`
+                      | unwrap target_tokens [$__range]))
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: LokiTimeSeriesQuery
+                  spec:
+                    datasource:
+                      kind: LokiDatasource
+                      name: usage-logs-all
+                    query: >-
+                      sum by (user_id, model, subscription, organization_id, cost_center) (sum_over_time( {service_name="models-as-a-service", subscription=~"$subscription", subscription!="-", model=~"$model"}
+                      | user_id=~"$user"
+                      | label_format api_key="{{.key_name}} ({{.user_id}})"
+                      | label_format __ak_sel="${api_key:regexliteral}"
+                      | label_format __ak_keep="{{if eq .__ak_sel \"(\\\\.\\\\*)\"}}true{{else if (count (printf \"^%s$\" .__ak_sel) .api_key)}}true{{else}}false{{end}}"
+                      | __ak_keep="true"
+                      | label_format user_id="{{.user_id}}{{if eq \"${view_by:raw}\" \"api_key\"}} ({{.key_name}}){{end}}"
+                      | label_format is_hit=`{{ if eq .response_type "hit" }}1{{ else }}0{{ end }}`
+                      | unwrap is_hit [$__range]))
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: LokiTimeSeriesQuery
+                  spec:
+                    datasource:
+                      kind: LokiDatasource
+                      name: usage-logs-all
+                    query: >-
+                      sum by (user_id, model, subscription, organization_id, cost_center) (sum_over_time( {service_name="models-as-a-service", subscription=~"$subscription", subscription!="-", model=~"$model"}
+                      | user_id=~"$user"
+                      | label_format api_key="{{.key_name}} ({{.user_id}})"
+                      | label_format __ak_sel="${api_key:regexliteral}"
+                      | label_format __ak_keep="{{if eq .__ak_sel \"(\\\\.\\\\*)\"}}true{{else if (count (printf \"^%s$\" .__ak_sel) .api_key)}}true{{else}}false{{end}}"
+                      | __ak_keep="true"
+                      | label_format user_id="{{.user_id}}{{if eq \"${view_by:raw}\" \"api_key\"}} ({{.key_name}}){{end}}"
+                      | label_format is_rate_limit=`{{ if eq .response_type "rate_limit" }}1{{ else }}0{{ end }}`
+                      | unwrap is_rate_limit [$__range]))
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: LokiTimeSeriesQuery
+                  spec:
+                    datasource:
+                      kind: LokiDatasource
+                      name: usage-logs-all
+                    query: >-
+                      sum by (user_id, model, subscription, organization_id, cost_center) (sum_over_time( {service_name="models-as-a-service", subscription=~"$subscription", subscription!="-", model=~"$model"}
+                      | user_id=~"$user"
+                      | label_format api_key="{{.key_name}} ({{.user_id}})"
+                      | label_format __ak_sel="${api_key:regexliteral}"
+                      | label_format __ak_keep="{{if eq .__ak_sel \"(\\\\.\\\\*)\"}}true{{else if (count (printf \"^%s$\" .__ak_sel) .api_key)}}true{{else}}false{{end}}"
+                      | __ak_keep="true"
+                      | label_format user_id="{{.user_id}}{{if eq \"${view_by:raw}\" \"api_key\"}} ({{.key_name}}){{end}}"
+                      | label_format is_error=`{{ if eq .response_type "error" }}1{{ else }}0{{ end }}`
+                      | unwrap is_error [$__range]))
+---
+apiVersion: perses.dev/v1alpha2
+kind: PersesDashboard
+metadata:
+  name: dashboard-5-maas-usage-logs
+  namespace: redhat-ods-monitoring
+spec:
+  config:
+    panels:
+      totalTokens:
+        kind: Panel
+        spec:
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: LokiTimeSeriesQuery
+                  spec:
+                    datasource:
+                      kind: LokiDatasource
+                      name: usage-logs-multi-tenancy
+                    query: >-
+                      sum(sum_over_time({service_name="models-as-a-service", subscription=~"$subscription", model=~"$model", response_type="hit"}
+                      | tokens_total!="-"
+                      | label_format __ak_sel="${api_key:regexliteral}"
+                      | label_format __ak_keep="{{if eq .__ak_sel \"(\\\\.\\\\*)\"}}true{{else if (count (printf \"^%s$\" .__ak_sel) .key_name)}}true{{else}}false{{end}}"
+                      | __ak_keep="true"
+                      | unwrap tokens_total [$__range])) or vector(0)
+      tokenConsumptionOverTime:
+        kind: Panel
+        spec:
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: LokiTimeSeriesQuery
+                  spec:
+                    datasource:
+                      kind: LokiDatasource
+                      name: usage-logs-multi-tenancy
+                    query: >-
+                      sum by (${view_by:raw}) (sum_over_time({service_name="models-as-a-service", subscription=~"$subscription", model=~"$model", response_type="hit"}
+                      | tokens_total!="-"
+                      | label_format __ak_sel="${api_key:regexliteral}"
+                      | label_format __ak_keep="{{if eq .__ak_sel \"(\\\\.\\\\*)\"}}true{{else if (count (printf \"^%s$\" .__ak_sel) .key_name)}}true{{else}}false{{end}}"
+                      | __ak_keep="true"
+                      | unwrap tokens_total [2h]))
+      tokenConsumptionTable:
+        kind: Panel
+        spec:
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: LokiTimeSeriesQuery
+                  spec:
+                    datasource:
+                      kind: LokiDatasource
+                      name: usage-logs-multi-tenancy
+                    query: >-
+                      sum by (model, subscription, key_name) (sum_over_time( {service_name="models-as-a-service", subscription=~"$subscription", subscription!="-", model=~"$model"}
+                      | label_format __ak_sel="${api_key:regexliteral}"
+                      | label_format __ak_keep="{{if eq .__ak_sel \"(\\\\.\\\\*)\"}}true{{else if (count (printf \"^%s$\" .__ak_sel) .key_name)}}true{{else}}false{{end}}"
+                      | __ak_keep="true"
+                      | label_format target_tokens=`{{ if and (eq .response_type "hit") (ne .tokens_total "-") }}{{ .tokens_total }}{{ else }}0{{ end }}`
+                      | unwrap target_tokens [$__range]))
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: LokiTimeSeriesQuery
+                  spec:
+                    datasource:
+                      kind: LokiDatasource
+                      name: usage-logs-multi-tenancy
+                    query: >-
+                      sum by (model, subscription, key_name) (sum_over_time( {service_name="models-as-a-service", subscription=~"$subscription", subscription!="-", model=~"$model"}
+                      | label_format __ak_sel="${api_key:regexliteral}"
+                      | label_format __ak_keep="{{if eq .__ak_sel \"(\\\\.\\\\*)\"}}true{{else if (count (printf \"^%s$\" .__ak_sel) .key_name)}}true{{else}}false{{end}}"
+                      | __ak_keep="true"
+                      | label_format is_hit=`{{ if eq .response_type "hit" }}1{{ else }}0{{ end }}`
+                      | unwrap is_hit [$__range]))
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: LokiTimeSeriesQuery
+                  spec:
+                    datasource:
+                      kind: LokiDatasource
+                      name: usage-logs-multi-tenancy
+                    query: >-
+                      sum by (model, subscription, key_name) (sum_over_time( {service_name="models-as-a-service", subscription=~"$subscription", subscription!="-", model=~"$model"}
+                      | label_format __ak_sel="${api_key:regexliteral}"
+                      | label_format __ak_keep="{{if eq .__ak_sel \"(\\\\.\\\\*)\"}}true{{else if (count (printf \"^%s$\" .__ak_sel) .key_name)}}true{{else}}false{{end}}"
+                      | __ak_keep="true"
+                      | label_format is_rate_limit=`{{ if eq .response_type "rate_limit" }}1{{ else }}0{{ end }}`
+                      | unwrap is_rate_limit [$__range]))
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: LokiTimeSeriesQuery
+                  spec:
+                    datasource:
+                      kind: LokiDatasource
+                      name: usage-logs-multi-tenancy
+                    query: >-
+                      sum by (model, subscription, key_name) (sum_over_time( {service_name="models-as-a-service", subscription=~"$subscription", subscription!="-", model=~"$model"}
+                      | label_format __ak_sel="${api_key:regexliteral}"
+                      | label_format __ak_keep="{{if eq .__ak_sel \"(\\\\.\\\\*)\"}}true{{else if (count (printf \"^%s$\" .__ak_sel) .key_name)}}true{{else}}false{{end}}"
+                      | __ak_keep="true"
+                      | label_format is_error=`{{ if eq .response_type "error" }}1{{ else }}0{{ end }}`
+                      | unwrap is_error [$__range]))

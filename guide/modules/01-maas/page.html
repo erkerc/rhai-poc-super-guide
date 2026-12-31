@@ -1241,6 +1241,10 @@ oc exec -n kuadrant-system statefulset/redis -- \
 
 %%SHOT:maas-usage|Usage tab with tokens, requests and success rate|<strong>Observe &amp; monitor → Metrics → Usage</strong> after a short load test.%%
 
+%%SHOT:my-usage|My Usage tab with tokens, requests and success rate|<strong>My Usage</strong> shows only your own requests. Everyone can open it.%%
+
+%%SHOT:models-metrics|Models tab with requests, latency and error rate of three models|<strong>Models</strong> compares the deployments: requests, latency, errors, GPU and CPU.%%
+
 %%DIAGRAM:usage%%
 
 
@@ -1349,7 +1353,7 @@ LOKI="https://$AI_HOST/perses/api/proxy/projects/redhat-ods-monitoring/datasourc
 <span class="t-c"># Your own tokens per model and subscription in the last hour</span>
 curl -fsSG "$LOKI/usage-logs-multi-tenancy/loki/api/v1/query" \
   -H "Authorization: Bearer $(oc whoami -t)" \
-  --data-urlencode 'query=sum by (user_id, model, subscription) (sum_over_time({service_name="models-as-a-service"} | unwrap tokens_total [1h]))' |
+  --data-urlencode 'query=sum by (user_id, model, subscription) (sum_over_time({service_name="models-as-a-service"} | tokens_total!="-" | unwrap tokens_total [1h]))' |
   jq -r '.data.result[] | [.metric.user_id, .metric.model, .metric.subscription, .value[1]] | @tsv'</code></pre></div>
 </details>
 
@@ -1363,6 +1367,22 @@ curl -fsSG "$LOKI/usage-logs-multi-tenancy/loki/api/v1/query" \
 <tr><td><code>response_type</code></td><td><code>hit</code>, <code>rate_limit</code> or <code>error</code></td></tr>
 </tbody>
 </table></div>
+
+<details class="fold warn" id="usage-loki-error">
+  <summary><span class="s-left"><span class="chev">▸</span><span><strong>Usage</strong> shows <code>Loki query_range error: 400</code> <span class="chip v">verified</span></span></span><span class="s-hint">Details</span></summary>
+  <div class="fold-body">
+<p>Loki works. One log record has <code>-</code> instead of a number of tokens, and the panel can't add it up. A single record is enough to break <strong>Total tokens</strong>, the chart and the table.</p>
+<p>In 3.6.0, this happens after a request to <code>/v1/messages</code> without streaming. That is the Anthropic API, which Claude Code uses. The same request with <code>"stream": true</code> is counted correctly. We saw it with an external model and with models on the cluster, with and without a guardrail.</p>
+<ol>
+<li>In <strong>Usage</strong>, open the <strong>Model</strong> filter and select your models instead of <strong>All</strong>. The broken records have no model name, so they drop out. The numbers are back at once, also for the past.</li>
+<li>In clients that use <code>/v1/messages</code>, turn on streaming, or use <code>/v1/chat/completions</code>.</li>
+<li>For a lab, you can change the panels so that they skip these records. This is <a href="#workaround">not officially supported</a>.</li>
+</ol>
+<p>With <strong>All</strong>, the error stays until the last such record is outside the time range. For the chart, that takes two hours more, because it looks back two hours. Requests without a count are missing from the total.</p>
+<p>Who sends them? Run this query like the one above, with the data source <code>usage-logs-all</code>:</p>
+<div class="code"><div class="code-head"><span class="code-label">LogQL: requests without a token count</span><button class="copy">Copy</button></div><pre><code>sum by (user_id, key_name, subscription) (count_over_time({service_name="models-as-a-service"} | response_type="hit" | tokens_total="-" [24h]))</code></pre></div>
+  </div>
+</details>
 
 <details class="fold info">
   <summary><span class="s-left"><span class="chev">▸</span><span>For showback, not for invoices <span class="chip d">docs 3.6</span></span></span><span class="s-hint">Details</span></summary>
@@ -1440,6 +1460,7 @@ sum by (tenant_name) (rate(maas_api_http_requests_total{status=~"5.."}[5m]))</co
 <tr data-cat="setup"><td>API-key creation returns <code>{}</code>; gateway unhealthy</td><td>Gateway OOMKilled compiling Wasm extensions</td><td>Apply the 2Gi ConfigMap from §02</td></tr>
 <tr data-cat="setup"><td>Model pod stuck <code>Init:0/1</code></td><td>Storage-initializer downloading from HuggingFace</td><td>Use <code>storageInitializer.enabled: false</code></td></tr>
 <tr data-cat="obs"><td><strong>Usage</strong> is empty, but requests work</td><td>Usage logs were turned on after the requests, or <code>captureUser</code> is off</td><td>Send new requests. Check <code>spec.telemetry.logs</code> of <code>MaasTenantConfig</code> (§10)</td></tr>
+<tr data-cat="obs"><td><strong>Usage</strong> shows <code>Loki query_range error: 400 … SampleExtractionErr … parsing "-"</code></td><td>A request to <code>/v1/messages</code> without streaming was logged without a token count</td><td>Select your models in the <strong>Model</strong> filter instead of <strong>All</strong>. <a href="#usage-loki-error">Details</a></td></tr>
 <tr data-cat="obs"><td>Usage queries are slow or fail, and Loki logs <code>x509: certificate signed by unknown authority</code></td><td>Loki doesn't trust the ODF S3 certificate</td><td>Apply <code>usage-logs-tls.yaml</code> (§10)</td></tr>
 <tr data-cat="obs"><td>404 with <code>secret "usage-logs-all-secret" attached doesn't exist</code></td><td>The data source has no <code>client</code> block</td><td>Apply <code>usage-logs-tls.yaml</code> (§10)</td></tr>
 <tr data-cat="obs"><td>403 <code>You don't have permission to access this tenant</code></td><td><strong>Usage</strong> is only for cluster administrators</td><td>Use <strong>My Usage</strong></td></tr>
@@ -1465,6 +1486,34 @@ echo <span class="t-s">"--- model"</span>;      oc get llminferenceservice,maasm
 echo <span class="t-s">"--- governance"</span>; oc get maassubscription,maasauthpolicy -n models-as-a-service
 echo <span class="t-s">"--- generated"</span>;  oc get tokenratelimitpolicy,httproute -n llm
 echo <span class="t-s">"--- dashboards"</span>; oc get persesdashboard -A</code></pre></div>
+</section>
+
+<section id="workaround">
+<div class="sec-head">
+  <div class="sec-title-box">
+    <div class="sec-ico"><img class="rh-ico s24" src="__ICO_STD_ALERT__" alt=""></div>
+    <div><div class="sec-kicker">Workaround</div><h2>Not supported: Usage panels that skip records without tokens</h2></div>
+  </div>
+</div>
+
+<div class="mini-note stop"><h5>Not officially supported by Red Hat</h5><p>This is a workaround of this guide for 3.6.0. It changes the queries of two dashboards that the product manages. Use it only in a lab. You don't need it for anything above: the <strong>Model</strong> filter gives the same token numbers.</p></div>
+
+<p>It removes the <a href="#usage-loki-error">Loki error</a> from <strong>Usage</strong> and <strong>My Usage</strong> while the filters are on <strong>All</strong>. Requests without a token count stay out of the total.</p>
+
+<div class="code"><div class="code-head"><span class="code-label">apply the workaround</span><button class="copy">Copy</button></div><pre><code>oc apply --server-side --force-conflicts --field-manager=poc-guide \
+  -f manifests/workarounds/usage-dashboard-missing-tokens.yaml</code></pre></div>
+
+<details class="fold code-fold">
+  <summary><span class="s-left"><span class="chev">▸</span><span>usage-dashboard-missing-tokens.yaml</span><span class="s-meta">(from guide/manifests)</span></span><span class="s-actions"><button type="button" class="copy">Copy</button></span></summary>
+<div class="code"><div class="code-head"><span class="code-label">usage-dashboard-missing-tokens.yaml</span><button class="copy">Copy</button></div><pre><code>%%MANIFEST:workarounds/usage-dashboard-missing-tokens.yaml%%</code></pre></div>
+</details>
+
+<ul>
+<li>Reload the page. Both dashboards show numbers again.</li>
+<li>The file has only the changed queries, so <code>--server-side</code> is required.</li>
+<li>The MaaS controller owns the dashboards. An update can bring the old queries back. Don't apply the file again if the product has the fix by then.</li>
+<li>With GitOps, it is the separate package <code>submodules/01-workaround-usage-dashboard</code>. No other package includes it.</li>
+</ul>
 </section>
 
 <!-- 12 -->

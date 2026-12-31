@@ -7,6 +7,7 @@ New here? Read [Ways of working](pages/ways-of-working.md), then [Content rules]
 ## How we work
 
 - [How agents talk to each other](pages/agent-communication.md)
+- [Developer and tester roles](pages/agent-roles.md)
 - [Red Hat logos, icons and pictures](pages/brand-assets.md)
 - [Content rules](pages/content-rules.md)
 - [Diagram style](pages/diagram-style.md)
@@ -192,7 +193,7 @@ New here? Read [Ways of working](pages/ways-of-working.md), then [Content rules]
 - [MaaS on disconnected clusters and behind an enterprise proxy](pages/maas-disconnected-and-proxy-install.md) · rhoai-3.5, ocp-4.19
 - [External OIDC for MaaS](pages/maas-external-oidc.md) · rhoai-3.5
 - [MaaS gateway patterns](pages/maas-gateway-patterns.md) · rhoai-3.5, rhoai-3.6, rhai-3.6, ocp-4.19
-- [MaaS observability and the Usage dashboard](pages/maas-observability-and-usage-dashboard.md) · rhoai-3.5
+- [MaaS observability and the Usage dashboard](pages/maas-observability-and-usage-dashboard.md) · rhoai-3.5, rhoai-3.6
 - [PostgreSQL for MaaS](pages/maas-postgresql-setup.md) · rhoai-3.5, maas-0.1.0
 - [Managing APIs with the Connectivity Link web console](pages/managing-apis-with-the-rhcl-web-console.md) · rhcl-1.4, ocp-4.19, ocp-4.20
 - [Managing certificates without the RHOAI Operator](pages/managing-certificates-without-the-rhoai-operator.md) · rhoai-3.5

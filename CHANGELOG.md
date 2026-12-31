@@ -2,6 +2,21 @@
 
 One section per release tag, newest first. Day-to-day changes are in [wiki/log](wiki/log/).
 
+## rhoai-3.6-r2
+
+Corrections for OpenShift AI 3.6.0. Same test environment as `rhoai-3.6-r1`.
+
+### Changes
+
+- Module 01 explains the Loki error in the **Usage** dashboard, how to get the numbers back with the **Model** filter, and an unsupported workaround for labs.
+- New pictures of the dashboards: My Usage, Models, LLM Traffic and LLM Performance.
+- Agents have roles: a developer changes the guide, a tester writes reports in `wiki/test-reports/`.
+
+### Known gaps
+
+- Usage dashboard: a request to `/v1/messages` without streaming has no token count (3.6.0). It breaks the token panels while the Model filter is on All, and is missing from the total.
+- All known gaps of `rhoai-3.6-r1` are still open.
+
 ## rhoai-3.6-r1
 
 First release. Target: OpenShift AI 3.6.0 on OpenShift 4.22.
