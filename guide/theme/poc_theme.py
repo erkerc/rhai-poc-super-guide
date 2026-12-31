@@ -76,7 +76,7 @@ def shot(name: str, alt: str, caption: str = "") -> str:
     """A dashboard screenshot from wiki/assets/screenshots/rhoai-3.6, built into the page."""
     src = data_uri_file(GUIDE_DIR.parent / "wiki/assets/screenshots/rhoai-3.6" / f"{name}.jpg")
     cap = f"<figcaption>{caption}</figcaption>" if caption else ""
-    return f'<figure class="shot"><img src="{src}" alt="{hlib.escape(alt)}" loading="lazy">{cap}</figure>'
+    return f'<figure class="shot"><img src="{src}" alt="{hlib.escape(alt)}">{cap}</figure>'
 
 
 def font_css() -> str:
